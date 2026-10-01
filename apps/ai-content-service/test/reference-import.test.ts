@@ -7,7 +7,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import seed from '../src/db/data/biomarker-reference.seed.json';
+import seed from '../src/db/reference-data/biomarker-reference.seed.json';
 import {
   type ReferenceSeedRow,
   buildReport,

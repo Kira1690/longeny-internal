@@ -10,7 +10,7 @@
 
 import { sql } from 'drizzle-orm';
 import type { ReferenceSeedRow, RejectedRow } from '../services/biomarkers/reference-import.js';
-import seed from './data/biomarker-reference.seed.json';
+import seed from './reference-data/biomarker-reference.seed.json';
 import { db } from './index.js';
 import { biomarker_reference } from './schema.js';
 

@@ -1,4 +1,4 @@
-import seed from '../../db/data/biomarker-reference.seed.json';
+import seed from '../../db/reference-data/biomarker-reference.seed.json';
 import type { MarkerDefinition, MarkerDictionary, UnitConversion } from './types.js';
 import { applyConversion, conversionsFor, sameUnit } from './units.js';
 

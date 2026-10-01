@@ -384,7 +384,7 @@ export function buildReport(result: ReferenceImport): ImportReport {
 //
 //   bun run src/services/biomarkers/reference-import.ts <path/to/sheet.csv>
 //
-// Rewrites src/db/data/biomarker-reference.seed.json from the client's sheet. The
+// Rewrites src/db/reference-data/biomarker-reference.seed.json from the client's sheet. The
 // sheet itself is not shipped; the JSON is what the service seeds from.
 
 if (import.meta.main) {
@@ -396,7 +396,7 @@ if (import.meta.main) {
     process.exit(1);
   }
   const out = fileURLToPath(
-    new URL('../../db/data/biomarker-reference.seed.json', import.meta.url),
+    new URL('../../db/reference-data/biomarker-reference.seed.json', import.meta.url),
   );
   const result = parseReferenceCsv(readFileSync(csvPath));
   writeFileSync(
