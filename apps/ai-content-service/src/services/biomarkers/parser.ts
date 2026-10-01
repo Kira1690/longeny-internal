@@ -87,13 +87,16 @@ export function parseRange(
     const low = Number(m[1]);
     const high = Number(m[2]);
     if (low <= high) return { low, high, text: m[0] };
-    return null;
+    return { low: null, high: null, text };
   }
   const upper = /(?:<=|≤|<|up to|upto|less than|below)\s*(\d+(?:\.\d+)?)/i.exec(text);
   if (upper) return { low: null, high: Number(upper[1]), text: upper[0] };
   const lower = /(?:>=|≥|>|more than|above)\s*(\d+(?:\.\d+)?)/i.exec(text);
   if (lower) return { low: Number(lower[1]), high: null, text: lower[0] };
-  return null;
+  // Something was printed in the range column that cannot be read as a range
+  // ("205 285" when OCR drops the dash, "70 - - 140"). Never guess the bounds, but
+  // keep what was printed so a person can still see it.
+  return /\d/.test(text) ? { low: null, high: null, text: text.slice(0, 120) } : null;
 }
 
 // ── Line classification ─────────────────────────────────────────────────────
@@ -286,7 +289,7 @@ function makeReading(
   const labRange = parseRange(row.tail);
   const confidence = confidenceOf({
     mapped: def !== null,
-    range: labRange !== null,
+    range: labRange !== null && (labRange.low !== null || labRange.high !== null),
     ocrConfidence: page.method === 'ocr' ? page.ocrConfidence : null,
     wrapped,
   });

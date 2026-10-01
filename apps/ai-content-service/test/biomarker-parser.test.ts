@@ -343,3 +343,15 @@ describe('when the parser gives a page up (the fallback decision)', () => {
     expect(a).toEqual(b);
   });
 });
+
+describe('printed ranges that cannot be read', () => {
+  test('an unreadable range keeps its text and never invents bounds', () => {
+    expect(parseRange('205 285')).toEqual({ low: null, high: null, text: '205 285' });
+    expect(parseRange('70 - - 140')).toEqual({ low: null, high: null, text: '70 - - 140' });
+    expect(parseRange('')).toBeNull();
+    expect(parseRange('see note')).toBeNull();
+  });
+  test('an inverted range is kept as text only', () => {
+    expect(parseRange('140 - 70')).toEqual({ low: null, high: null, text: '140 - 70' });
+  });
+});
