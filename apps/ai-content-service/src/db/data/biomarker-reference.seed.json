@@ -1,0 +1,6457 @@
+{
+  "source": "client-reference-sheet-2025-10-24",
+  "rows": [
+    {
+      "sourceRowId": 41,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Arthritis",
+      "markerCode": "anti_ccp",
+      "markerName": "Anti CCP (ACCP)",
+      "unit": "U/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<1\", \"1–5\", \"<5\", \"5–20\", \">20\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1,
+          "max": 5
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 4
+        },
+        {
+          "tier": "above_optimal",
+          "min": 5,
+          "max": 20
+        },
+        {
+          "tier": "high",
+          "min": 21,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…4) overlaps sub_optimal (1…); sub_optimal (…5) overlaps above_optimal (5…). As received: Low <1 | Sub-Optimal 1–5 | Optimal <5 | Above Optimal 5–20 | High >20"
+    },
+    {
+      "sourceRowId": 42,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Arthritis",
+      "markerCode": "anti_nuclear_antibodies",
+      "markerName": "Anti Nuclear Antibodies (ANA)",
+      "unit": "AU/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<20\", \"20–40\", \">40\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 19
+        },
+        {
+          "tier": "above_optimal",
+          "min": 20,
+          "max": 40
+        },
+        {
+          "tier": "high",
+          "min": 41,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 43,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "apo_b_apo_a1_ratio",
+      "markerName": "Apo B / Apo A1 Ratio (apo b/a1)",
+      "unit": "Ratio",
+      "sex": "male",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.3\", \"0.3–0.6\", \"<0.6\", \"0.6–0.8\", \">0.8\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.2
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.3,
+          "max": 0.6
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 0.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.6,
+          "max": 0.8
+        },
+        {
+          "tier": "high",
+          "min": 0.9,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.5) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.6…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.6 | Above Optimal 0.6–0.8 | High >0.8"
+    },
+    {
+      "sourceRowId": 44,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "apo_b_apo_a1_ratio",
+      "markerName": "Apo B / Apo A1 Ratio (apo b/a1)",
+      "unit": "Ratio",
+      "sex": "female",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.3\", \"0.3–0.6\", \"<0.5\", \"0.5–0.8\", \">0.8\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.2
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.3,
+          "max": 0.6
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 0.4
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.5,
+          "max": 0.8
+        },
+        {
+          "tier": "high",
+          "min": 0.9,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.4) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.5…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.5 | Above Optimal 0.5–0.8 | High >0.8"
+    },
+    {
+      "sourceRowId": 45,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "apolipoprotein_a1",
+      "markerName": "Apolipoprotein - a1 (apo-a1)",
+      "unit": "mg/dL",
+      "sex": "male",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\"]",
+      "rawRanges": "[\"<120\", \"120–130\", \">130\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 119
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 120,
+          "max": 130
+        },
+        {
+          "tier": "optimal",
+          "min": 131,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 46,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "apolipoprotein_a1",
+      "markerName": "Apolipoprotein A1 (apo-a1)",
+      "unit": "mg/dL",
+      "sex": "female",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\"]",
+      "rawRanges": "[\"<120\", \"120–130\", \">150\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 119
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 120,
+          "max": 130
+        },
+        {
+          "tier": "optimal",
+          "min": 151,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "gap between sub_optimal (…130) and optimal (151…). As received: Low <120 | Sub-Optimal 120–130 | Optimal >150"
+    },
+    {
+      "sourceRowId": 47,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "apolipoprotein_b",
+      "markerName": "Apolipoprotein - b (apo-b)",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"80–90\", \"<80\", \"90–100\", \">100\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "sub_optimal",
+          "min": 80,
+          "max": 90
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 79
+        },
+        {
+          "tier": "above_optimal",
+          "min": 90,
+          "max": 100
+        },
+        {
+          "tier": "high",
+          "min": 101,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…90) overlaps above_optimal (90…). As received: Sub-Optimal 80–90 | Optimal <80 | Above Optimal 90–100 | High >100"
+    },
+    {
+      "sourceRowId": 48,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "homocysteine",
+      "markerName": "Homocysteine",
+      "unit": "µmol/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<5\", \"5–8\", \"5–8\", \"8–10\", \">10\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 5,
+          "max": 8
+        },
+        {
+          "tier": "optimal",
+          "min": 5,
+          "max": 8
+        },
+        {
+          "tier": "above_optimal",
+          "min": 8,
+          "max": 10
+        },
+        {
+          "tier": "high",
+          "min": 11,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…8) overlaps optimal (5…); optimal (…8) overlaps above_optimal (8…). As received: Low <5 | Sub-Optimal 5–8 | Optimal 5–8 | Above Optimal 8–10 | High >10"
+    },
+    {
+      "sourceRowId": 49,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "high_sensitivity_crp",
+      "markerName": "High Sensitivity CRP (hs-crp)",
+      "unit": "mg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.3\", \"0.3–0.6\", \"<0.6\", \"0.6–3.0\", \">3.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.2
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.3,
+          "max": 0.6
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 0.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.6,
+          "max": 3
+        },
+        {
+          "tier": "high",
+          "min": 3.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.5) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.6…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.6 | Above Optimal 0.6–3.0 | High >3.0"
+    },
+    {
+      "sourceRowId": 50,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "lipoprotein_a_lp_a",
+      "markerName": "Lipoprotein (a) [Lp(a)]",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<10\", \"10–30\", \"<30\", \"30–50\", \">50\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 10,
+          "max": 30
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 29
+        },
+        {
+          "tier": "above_optimal",
+          "min": 30,
+          "max": 50
+        },
+        {
+          "tier": "high",
+          "min": 51,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…29) overlaps sub_optimal (10…); sub_optimal (…30) overlaps above_optimal (30…). As received: Low <10 | Sub-Optimal 10–30 | Optimal <30 | Above Optimal 30–50 | High >50"
+    },
+    {
+      "sourceRowId": 51,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "lp_pla2",
+      "markerName": "Lp-PLA2",
+      "unit": "nmol/min/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<120\", \"120–175\", \"<175\", \"175–200\", \">200\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 119
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 120,
+          "max": 175
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 174
+        },
+        {
+          "tier": "above_optimal",
+          "min": 175,
+          "max": 200
+        },
+        {
+          "tier": "high",
+          "min": 201,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…174) overlaps sub_optimal (120…); sub_optimal (…175) overlaps above_optimal (175…). As received: Low <120 | Sub-Optimal 120–175 | Optimal <175 | Above Optimal 175–200 | High >200"
+    },
+    {
+      "sourceRowId": 52,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "total_cholesterol",
+      "markerName": "Total Cholesterol",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<150\", \"150–170\", \"160–200\", \"200–220\", \">220\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 149
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 150,
+          "max": 170
+        },
+        {
+          "tier": "optimal",
+          "min": 160,
+          "max": 200
+        },
+        {
+          "tier": "above_optimal",
+          "min": 200,
+          "max": 220
+        },
+        {
+          "tier": "high",
+          "min": 221,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…170) overlaps optimal (160…); optimal (…200) overlaps above_optimal (200…). As received: Low <150 | Sub-Optimal 150–170 | Optimal 160–200 | Above Optimal 200–220 | High >220"
+    },
+    {
+      "sourceRowId": 53,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "hdl_cholesterol_direct",
+      "markerName": "HDL Cholesterol - Direct",
+      "unit": "mg/dL",
+      "sex": "male",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<40\", \"40–60\", \"60-90\", \"90–100\", \">100\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 39
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 40,
+          "max": 60
+        },
+        {
+          "tier": "optimal",
+          "min": 60,
+          "max": 90
+        },
+        {
+          "tier": "above_optimal",
+          "min": 90,
+          "max": 100
+        },
+        {
+          "tier": "high",
+          "min": 101,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…60) overlaps optimal (60…); optimal (…90) overlaps above_optimal (90…). As received: Low <40 | Sub-Optimal 40–60 | Optimal 60-90 | Above Optimal 90–100 | High >100"
+    },
+    {
+      "sourceRowId": 54,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "hdl_cholesterol_direct",
+      "markerName": "HDL Cholesterol - Direct",
+      "unit": "mg/dL",
+      "sex": "female",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<50\", \"50–60\", \"60-90\", \"90–100\", \">100\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 49
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 50,
+          "max": 60
+        },
+        {
+          "tier": "optimal",
+          "min": 60,
+          "max": 90
+        },
+        {
+          "tier": "above_optimal",
+          "min": 90,
+          "max": 100
+        },
+        {
+          "tier": "high",
+          "min": 101,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…60) overlaps optimal (60…); optimal (…90) overlaps above_optimal (90…). As received: Low <50 | Sub-Optimal 50–60 | Optimal 60-90 | Above Optimal 90–100 | High >100"
+    },
+    {
+      "sourceRowId": 55,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "hdl_ldl_ratio",
+      "markerName": "HDL/LDL Ratio",
+      "unit": "Ratio",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\"]",
+      "rawRanges": "[\"<0.3\", \"0.3–0.4\", \">0.4\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.2
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.3,
+          "max": 0.4
+        },
+        {
+          "tier": "optimal",
+          "min": 0.5,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 56,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "ldl_cholesterol_direct",
+      "markerName": "LDL Cholesterol - Direct",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"70–90\", \"<90\", \"90–110\", \">110\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "sub_optimal",
+          "min": 70,
+          "max": 90
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 89
+        },
+        {
+          "tier": "above_optimal",
+          "min": 90,
+          "max": 110
+        },
+        {
+          "tier": "high",
+          "min": 111,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal (…89) overlaps sub_optimal (70…); sub_optimal (…90) overlaps above_optimal (90…). As received: Sub-Optimal 70–90 | Optimal <90 | Above Optimal 90–110 | High >110"
+    },
+    {
+      "sourceRowId": 57,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "ldl_hdl_ratio",
+      "markerName": "LDL/HDL Ratio",
+      "unit": "Ratio",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<1.5\", \"1.5–2.5\", \"<2.5\", \"2.5–3.0\", \">3.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 1.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1.5,
+          "max": 2.5
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 2.4
+        },
+        {
+          "tier": "above_optimal",
+          "min": 2.5,
+          "max": 3
+        },
+        {
+          "tier": "high",
+          "min": 3.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…2.4) overlaps sub_optimal (1.5…); sub_optimal (…2.5) overlaps above_optimal (2.5…). As received: Low <1.5 | Sub-Optimal 1.5–2.5 | Optimal <2.5 | Above Optimal 2.5–3.0 | High >3.0"
+    },
+    {
+      "sourceRowId": 58,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "non_hdl_cholesterol",
+      "markerName": "Non-HDL Cholesterol",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"80–110\", \"<110\", \"110–130\", \">130\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "sub_optimal",
+          "min": 80,
+          "max": 110
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 109
+        },
+        {
+          "tier": "above_optimal",
+          "min": 110,
+          "max": 130
+        },
+        {
+          "tier": "high",
+          "min": 131,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal (…109) overlaps sub_optimal (80…); sub_optimal (…110) overlaps above_optimal (110…). As received: Sub-Optimal 80–110 | Optimal <110 | Above Optimal 110–130 | High >130"
+    },
+    {
+      "sourceRowId": 59,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "tc_hdl_cholesterol_ratio",
+      "markerName": "TC/HDL Cholesterol Ratio",
+      "unit": "Ratio",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<3.0\", \"3.0–3.5\", \"<3.5\", \"3.5–4.5\", \">4.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 2.9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 3,
+          "max": 3.5
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 3.4
+        },
+        {
+          "tier": "above_optimal",
+          "min": 3.5,
+          "max": 4.5
+        },
+        {
+          "tier": "high",
+          "min": 4.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…3.4) overlaps sub_optimal (3…); sub_optimal (…3.5) overlaps above_optimal (3.5…). As received: Low <3.0 | Sub-Optimal 3.0–3.5 | Optimal <3.5 | Above Optimal 3.5–4.5 | High >4.5"
+    },
+    {
+      "sourceRowId": 60,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "trig_hdl_ratio",
+      "markerName": "Trig/HDL Ratio",
+      "unit": "Ratio",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<1\", \"1–1.5\", \"<1.5\", \"1.5–2.0\", \">2.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1,
+          "max": 1.5
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 1.4
+        },
+        {
+          "tier": "above_optimal",
+          "min": 1.5,
+          "max": 2
+        },
+        {
+          "tier": "high",
+          "min": 2.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…1.4) overlaps sub_optimal (1…); sub_optimal (…1.5) overlaps above_optimal (1.5…). As received: Low <1 | Sub-Optimal 1–1.5 | Optimal <1.5 | Above Optimal 1.5–2.0 | High >2.0"
+    },
+    {
+      "sourceRowId": 61,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "triglycerides",
+      "markerName": "Triglycerides",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<60\", \"60–75\", \"<75\", \"75–100\", \">100\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 59
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 60,
+          "max": 75
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 74
+        },
+        {
+          "tier": "above_optimal",
+          "min": 75,
+          "max": 100
+        },
+        {
+          "tier": "high",
+          "min": 101,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…74) overlaps sub_optimal (60…); sub_optimal (…75) overlaps above_optimal (75…). As received: Low <60 | Sub-Optimal 60–75 | Optimal <75 | Above Optimal 75–100 | High >100"
+    },
+    {
+      "sourceRowId": 62,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Cardiac Risk",
+      "markerCode": "vldl_cholesterol",
+      "markerName": "VLDL Cholesterol",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<10\", \"10–15\", \"<15\", \"15–20\", \">20\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 10,
+          "max": 15
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 14
+        },
+        {
+          "tier": "above_optimal",
+          "min": 15,
+          "max": 20
+        },
+        {
+          "tier": "high",
+          "min": 21,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…14) overlaps sub_optimal (10…); sub_optimal (…15) overlaps above_optimal (15…). As received: Low <10 | Sub-Optimal 10–15 | Optimal <15 | Above Optimal 15–20 | High >20"
+    },
+    {
+      "sourceRowId": 63,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Heart Attack Risk",
+      "markerCode": "troponin",
+      "markerName": "Troponin",
+      "unit": "pg/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<6\", \"6–10\", \"<10\", \"10–20\", \">20\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 5
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 6,
+          "max": 10
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "above_optimal",
+          "min": 10,
+          "max": 20
+        },
+        {
+          "tier": "high",
+          "min": 21,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…9) overlaps sub_optimal (6…); sub_optimal (…10) overlaps above_optimal (10…). As received: Low <6 | Sub-Optimal 6–10 | Optimal <10 | Above Optimal 10–20 | High >20"
+    },
+    {
+      "sourceRowId": 64,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "hemoglobin",
+      "markerName": "Hemoglobin",
+      "unit": "g/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<13.0\", \"13.0–13.9\", \"14.0–15.5\", \"15.6–17.0\", \">17.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 12.9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 13,
+          "max": 13.9
+        },
+        {
+          "tier": "optimal",
+          "min": 14,
+          "max": 15.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 15.6,
+          "max": 17
+        },
+        {
+          "tier": "high",
+          "min": 17.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 65,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "hematocrit",
+      "markerName": "Hematocrit(pcv)",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<39\", \"39–41\", \"42–47\", \"48–50\", \">50\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 38
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 39,
+          "max": 41
+        },
+        {
+          "tier": "optimal",
+          "min": 42,
+          "max": 47
+        },
+        {
+          "tier": "above_optimal",
+          "min": 48,
+          "max": 50
+        },
+        {
+          "tier": "high",
+          "min": 51,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 66,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "total_rbc",
+      "markerName": "Total RBC",
+      "unit": "x10^6/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<4.5\", \"4.5–4.7\", \"4.8–5.3\", \"5.4–6.0\", \">6.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 4.5,
+          "max": 4.7
+        },
+        {
+          "tier": "optimal",
+          "min": 4.8,
+          "max": 5.3
+        },
+        {
+          "tier": "above_optimal",
+          "min": 5.4,
+          "max": 6
+        },
+        {
+          "tier": "high",
+          "min": 6.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 67,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "mean_corpuscular_volume",
+      "markerName": "Mean Corpuscular Volume (MCV)",
+      "unit": "fL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<80\", \"80–84\", \"85–92\", \"93–98\", \">98\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 79
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 80,
+          "max": 84
+        },
+        {
+          "tier": "optimal",
+          "min": 85,
+          "max": 92
+        },
+        {
+          "tier": "above_optimal",
+          "min": 93,
+          "max": 98
+        },
+        {
+          "tier": "high",
+          "min": 99,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 68,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "mean_corpuscular_hemoglobin",
+      "markerName": "Mean Corpuscular Hemoglobin (MCH)",
+      "unit": "pg",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<26\", \"26–27\", \"28–32\", \"33–35\", \">35\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 25
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 26,
+          "max": 27
+        },
+        {
+          "tier": "optimal",
+          "min": 28,
+          "max": 32
+        },
+        {
+          "tier": "above_optimal",
+          "min": 33,
+          "max": 35
+        },
+        {
+          "tier": "high",
+          "min": 36,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 69,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "mchc",
+      "markerName": "MCHC(Mean corpuscular hemoglobin concentration)",
+      "unit": "g/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<32\", \"32–33\", \"34–35\", \"35–36\", \">36\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 31
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 32,
+          "max": 33
+        },
+        {
+          "tier": "optimal",
+          "min": 34,
+          "max": 35
+        },
+        {
+          "tier": "above_optimal",
+          "min": 35,
+          "max": 36
+        },
+        {
+          "tier": "high",
+          "min": 37,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal (…35) overlaps above_optimal (35…). As received: Low <32 | Sub-Optimal 32–33 | Optimal 34–35 | Above Optimal 35–36 | High >36"
+    },
+    {
+      "sourceRowId": 70,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "red_cell_distribution_width_sd",
+      "markerName": "Red Cell Distribution Width - SD (RDW-SD)",
+      "unit": "fL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<38\", \"38–41\", \"42–47\", \"48–50\", \">50\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 37
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 38,
+          "max": 41
+        },
+        {
+          "tier": "optimal",
+          "min": 42,
+          "max": 47
+        },
+        {
+          "tier": "above_optimal",
+          "min": 48,
+          "max": 50
+        },
+        {
+          "tier": "high",
+          "min": 51,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 71,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hemogram",
+      "markerCode": "red_cell_distribution_width",
+      "markerName": "Red Cell Distribution Width (RDW-CV)",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<12.5\", \"12.5–13.0\", \"13.1–13.5\", \"13.6–14.5\", \">14.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 12.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 12.5,
+          "max": 13
+        },
+        {
+          "tier": "optimal",
+          "min": 13.1,
+          "max": 13.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 13.6,
+          "max": 14.5
+        },
+        {
+          "tier": "high",
+          "min": 14.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 72,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "total_leukocytes_count",
+      "markerName": "Total Leukocytes Count (WBC)",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<4.2\", \"4.2–5.0\", \"5.0–7.5\", \"7.6–9.0\", \">9.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4.1
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 4.2,
+          "max": 5
+        },
+        {
+          "tier": "optimal",
+          "min": 5,
+          "max": 7.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 7.6,
+          "max": 9
+        },
+        {
+          "tier": "high",
+          "min": 9.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…5) overlaps optimal (5…). As received: Low <4.2 | Sub-Optimal 4.2–5.0 | Optimal 5.0–7.5 | Above Optimal 7.6–9.0 | High >9.0"
+    },
+    {
+      "sourceRowId": 73,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "neutrophils",
+      "markerName": "Neutrophils",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<40\", \"40–45\", \"45–60\", \"60–70\", \">70\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 39
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 40,
+          "max": 45
+        },
+        {
+          "tier": "optimal",
+          "min": 45,
+          "max": 60
+        },
+        {
+          "tier": "above_optimal",
+          "min": 60,
+          "max": 70
+        },
+        {
+          "tier": "high",
+          "min": 71,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…45) overlaps optimal (45…); optimal (…60) overlaps above_optimal (60…). As received: Low <40 | Sub-Optimal 40–45 | Optimal 45–60 | Above Optimal 60–70 | High >70"
+    },
+    {
+      "sourceRowId": 74,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "lymphocytes",
+      "markerName": "Lymphocytes",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<18\", \"18–22\", \"22–40\", \"40–48\", \">48\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 17
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 18,
+          "max": 22
+        },
+        {
+          "tier": "optimal",
+          "min": 22,
+          "max": 40
+        },
+        {
+          "tier": "above_optimal",
+          "min": 40,
+          "max": 48
+        },
+        {
+          "tier": "high",
+          "min": 49,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…22) overlaps optimal (22…); optimal (…40) overlaps above_optimal (40…). As received: Low <18 | Sub-Optimal 18–22 | Optimal 22–40 | Above Optimal 40–48 | High >48"
+    },
+    {
+      "sourceRowId": 75,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "monocytes",
+      "markerName": "Monocytes",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<2\", \"2–4\", \"4–8\", \"8–9\", \">9\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 1
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 2,
+          "max": 4
+        },
+        {
+          "tier": "optimal",
+          "min": 4,
+          "max": 8
+        },
+        {
+          "tier": "above_optimal",
+          "min": 8,
+          "max": 9
+        },
+        {
+          "tier": "high",
+          "min": 10,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…4) overlaps optimal (4…); optimal (…8) overlaps above_optimal (8…). As received: Low <2 | Sub-Optimal 2–4 | Optimal 4–8 | Above Optimal 8–9 | High >9"
+    },
+    {
+      "sourceRowId": 76,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "eosinophils",
+      "markerName": "Eosinophils",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.5\", \"0.5–1\", \"1–5\", \"5–7\", \">7\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.5,
+          "max": 1
+        },
+        {
+          "tier": "optimal",
+          "min": 1,
+          "max": 5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 5,
+          "max": 7
+        },
+        {
+          "tier": "high",
+          "min": 8,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…1) overlaps optimal (1…); optimal (…5) overlaps above_optimal (5…). As received: Low <0.5 | Sub-Optimal 0.5–1 | Optimal 1–5 | Above Optimal 5–7 | High >7"
+    },
+    {
+      "sourceRowId": 77,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "basophils",
+      "markerName": "Basophils",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.2\", \"0.2–0.4\", \"0.4–1\", \"1–2\", \">2\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.1
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.2,
+          "max": 0.4
+        },
+        {
+          "tier": "optimal",
+          "min": 0.4,
+          "max": 1
+        },
+        {
+          "tier": "above_optimal",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "tier": "high",
+          "min": 3,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…0.4) overlaps optimal (0.4…); optimal (…1) overlaps above_optimal (1…). As received: Low <0.2 | Sub-Optimal 0.2–0.4 | Optimal 0.4–1 | Above Optimal 1–2 | High >2"
+    },
+    {
+      "sourceRowId": 78,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "immature_granulocytes_percent",
+      "markerName": "Immature Granulocytes %",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.1\", \"0.1–0.5\", \"<0.5\", \"0.5–1.0\", \">1.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.1,
+          "max": 0.5
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 0.4
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.5,
+          "max": 1
+        },
+        {
+          "tier": "high",
+          "min": 1.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.4) overlaps sub_optimal (0.1…); sub_optimal (…0.5) overlaps above_optimal (0.5…). As received: Low <0.1 | Sub-Optimal 0.1–0.5 | Optimal <0.5 | Above Optimal 0.5–1.0 | High >1.0"
+    },
+    {
+      "sourceRowId": 79,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Differential Leukocyte Count",
+      "markerCode": "nucleated_rbcs_percent",
+      "markerName": "Nucleated RBCs %",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Optimal\", \"High\"]",
+      "rawRanges": "[\"0\", \">0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "optimal",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "tier": "high",
+          "min": 1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 80,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Absolute Leuko Count",
+      "markerCode": "neutrophils_absolute_count",
+      "markerName": "Neutrophils - Absolute Count",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<1.5\", \"1.5–2.0\", \"2.0–6.0\", \"6.1–7.5\", \">7.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 1.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1.5,
+          "max": 2
+        },
+        {
+          "tier": "optimal",
+          "min": 2,
+          "max": 6
+        },
+        {
+          "tier": "above_optimal",
+          "min": 6.1,
+          "max": 7.5
+        },
+        {
+          "tier": "high",
+          "min": 7.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…2) overlaps optimal (2…). As received: Low <1.5 | Sub-Optimal 1.5–2.0 | Optimal 2.0–6.0 | Above Optimal 6.1–7.5 | High >7.5"
+    },
+    {
+      "sourceRowId": 81,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Absolute Leuko Count",
+      "markerCode": "lymphocytes_absolute_count",
+      "markerName": "Lymphocytes - Absolute Count",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<1.0\", \"1.0–1.2\", \"1.2–3.5\", \"3.6–5.0\", \">5.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1,
+          "max": 1.2
+        },
+        {
+          "tier": "optimal",
+          "min": 1.2,
+          "max": 3.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 3.6,
+          "max": 5
+        },
+        {
+          "tier": "high",
+          "min": 5.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…1.2) overlaps optimal (1.2…). As received: Low <1.0 | Sub-Optimal 1.0–1.2 | Optimal 1.2–3.5 | Above Optimal 3.6–5.0 | High >5.0"
+    },
+    {
+      "sourceRowId": 82,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Absolute Leuko Count",
+      "markerCode": "monocytes_absolute_count",
+      "markerName": "Monocytes - Absolute Count",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.2\", \"0.2–0.3\", \"0.3–1.2\", \"1.3–1.5\", \">1.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.1
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.2,
+          "max": 0.3
+        },
+        {
+          "tier": "optimal",
+          "min": 0.3,
+          "max": 1.2
+        },
+        {
+          "tier": "above_optimal",
+          "min": 1.3,
+          "max": 1.5
+        },
+        {
+          "tier": "high",
+          "min": 1.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…0.3) overlaps optimal (0.3…). As received: Low <0.2 | Sub-Optimal 0.2–0.3 | Optimal 0.3–1.2 | Above Optimal 1.3–1.5 | High >1.5"
+    },
+    {
+      "sourceRowId": 83,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Absolute Leuko Count",
+      "markerCode": "basophils_absolute_count",
+      "markerName": "Basophils - Absolute Count",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.01\", \"0.01–0.03\", \"0.04–0.10\", \"0.11–0.20\", \">0.20\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.01,
+          "max": 0.03
+        },
+        {
+          "tier": "optimal",
+          "min": 0.04,
+          "max": 0.1
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.11,
+          "max": 0.2
+        },
+        {
+          "tier": "high",
+          "min": 0.21,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 84,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Absolute Leuko Count",
+      "markerCode": "eosinophils_absolute_count",
+      "markerName": "Eosinophils - Absolute Count",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.05\", \"0.05–0.18\", \"0.18–0.60\", \"0.61–0.8\", \">0.8\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.04
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.05,
+          "max": 0.18
+        },
+        {
+          "tier": "optimal",
+          "min": 0.18,
+          "max": 0.6
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.61,
+          "max": 0.8
+        },
+        {
+          "tier": "high",
+          "min": 0.9,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…0.18) overlaps optimal (0.18…). As received: Low <0.05 | Sub-Optimal 0.05–0.18 | Optimal 0.18–0.60 | Above Optimal 0.61–0.8 | High >0.8"
+    },
+    {
+      "sourceRowId": 85,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Absolute Leuko Count",
+      "markerCode": "immature_granulocytes_ig",
+      "markerName": "Immature Granulocytes (IG)",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.15\", \"0.15–0.25\", \">0.25\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 0.14
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.15,
+          "max": 0.25
+        },
+        {
+          "tier": "high",
+          "min": 0.26,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 87,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Platelet Count",
+      "markerCode": "platelet_count",
+      "markerName": "Platelet Count",
+      "unit": "x10³/µL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<150\", \"150–180\", \"180–350\", \"351–400\", \">400\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 149
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 150,
+          "max": 180
+        },
+        {
+          "tier": "optimal",
+          "min": 180,
+          "max": 350
+        },
+        {
+          "tier": "above_optimal",
+          "min": 351,
+          "max": 400
+        },
+        {
+          "tier": "high",
+          "min": 401,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…180) overlaps optimal (180…). As received: Low <150 | Sub-Optimal 150–180 | Optimal 180–350 | Above Optimal 351–400 | High >400"
+    },
+    {
+      "sourceRowId": 88,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Metabolic",
+      "markerCode": "magnesium",
+      "markerName": "Magnesium",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<1.6\", \"1.6–1.8\", \"1.8–2.2\", \"2.3–2.6\", \">2.6\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 1.5
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1.6,
+          "max": 1.8
+        },
+        {
+          "tier": "optimal",
+          "min": 1.8,
+          "max": 2.2
+        },
+        {
+          "tier": "above_optimal",
+          "min": 2.3,
+          "max": 2.6
+        },
+        {
+          "tier": "high",
+          "min": 2.7,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…1.8) overlaps optimal (1.8…). As received: Low <1.6 | Sub-Optimal 1.6–1.8 | Optimal 1.8–2.2 | Above Optimal 2.3–2.6 | High >2.6"
+    },
+    {
+      "sourceRowId": 89,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Pancreatic",
+      "markerCode": "amylase",
+      "markerName": "Amylase",
+      "unit": "U/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<28\", \"28–32\", \"33–95\", \"96–110\", \">110\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 27
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 28,
+          "max": 32
+        },
+        {
+          "tier": "optimal",
+          "min": 33,
+          "max": 95
+        },
+        {
+          "tier": "above_optimal",
+          "min": 96,
+          "max": 110
+        },
+        {
+          "tier": "high",
+          "min": 111,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 90,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Pancreatic",
+      "markerCode": "lipase",
+      "markerName": "Lipase",
+      "unit": "U/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<13\", \"13–18\", \"19–60\", \"61–70\", \">70\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 12
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 13,
+          "max": 18
+        },
+        {
+          "tier": "optimal",
+          "min": 19,
+          "max": 60
+        },
+        {
+          "tier": "above_optimal",
+          "min": 61,
+          "max": 70
+        },
+        {
+          "tier": "high",
+          "min": 71,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 91,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "bun_sr_creatinine_ratio",
+      "markerName": "BUN/Sr.Creatinine Ratio",
+      "unit": "Ratio",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<10\", \"10–12\", \"12–20\", \"21–24\", \">24\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 10,
+          "max": 12
+        },
+        {
+          "tier": "optimal",
+          "min": 12,
+          "max": 20
+        },
+        {
+          "tier": "above_optimal",
+          "min": 21,
+          "max": 24
+        },
+        {
+          "tier": "high",
+          "min": 25,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…12) overlaps optimal (12…). As received: Low <10 | Sub-Optimal 10–12 | Optimal 12–20 | Above Optimal 21–24 | High >24"
+    },
+    {
+      "sourceRowId": 92,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "blood_urea_nitrogen",
+      "markerName": "Blood Urea Nitrogen (BUN)",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<7\", \"7–11\", \"12–20\", \"21–25\", \">25\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 6
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 7,
+          "max": 11
+        },
+        {
+          "tier": "optimal",
+          "min": 12,
+          "max": 20
+        },
+        {
+          "tier": "above_optimal",
+          "min": 21,
+          "max": 25
+        },
+        {
+          "tier": "high",
+          "min": 26,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 93,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "calcium",
+      "markerName": "Calcium",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<8.3\", \"8.3–8.5\", \"8.6–9.8\", \"9.9–10.2\", \">10.2\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 8.2
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 8.3,
+          "max": 8.5
+        },
+        {
+          "tier": "optimal",
+          "min": 8.6,
+          "max": 9.8
+        },
+        {
+          "tier": "above_optimal",
+          "min": 9.9,
+          "max": 10.2
+        },
+        {
+          "tier": "high",
+          "min": 10.3,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 94,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "cystatin_c",
+      "markerName": "Cystatin C",
+      "unit": "mg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.6\", \"0.6–0.8\", \"0.9–1.3\", \"1.4–1.7\", \">1.7\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.5
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.6,
+          "max": 0.8
+        },
+        {
+          "tier": "optimal",
+          "min": 0.9,
+          "max": 1.3
+        },
+        {
+          "tier": "above_optimal",
+          "min": 1.4,
+          "max": 1.7
+        },
+        {
+          "tier": "high",
+          "min": 1.8,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 95,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "creatinine_serum",
+      "markerName": "Creatinine - Serum",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.7\", \"0.7–0.8\", \"0.8–1.2\", \"1.3–1.5\", \">1.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.6
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.7,
+          "max": 0.8
+        },
+        {
+          "tier": "optimal",
+          "min": 0.8,
+          "max": 1.2
+        },
+        {
+          "tier": "above_optimal",
+          "min": 1.3,
+          "max": 1.5
+        },
+        {
+          "tier": "high",
+          "min": 1.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…0.8) overlaps optimal (0.8…). As received: Low <0.7 | Sub-Optimal 0.7–0.8 | Optimal 0.8–1.2 | Above Optimal 1.3–1.5 | High >1.5"
+    },
+    {
+      "sourceRowId": 96,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "urea_creatinine_ratio",
+      "markerName": "Urea/Creatinine Ratio",
+      "unit": "Ratio",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<6\", \"6–7\", \"8–15\", \"16–20\", \">20\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 5
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 6,
+          "max": 7
+        },
+        {
+          "tier": "optimal",
+          "min": 8,
+          "max": 15
+        },
+        {
+          "tier": "above_optimal",
+          "min": 16,
+          "max": 20
+        },
+        {
+          "tier": "high",
+          "min": 21,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 97,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "urea",
+      "markerName": "Urea (calculated)",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<12\", \"12–19\", \"20–40\", \"41–49\", \">49\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 11
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 12,
+          "max": 19
+        },
+        {
+          "tier": "optimal",
+          "min": 20,
+          "max": 40
+        },
+        {
+          "tier": "above_optimal",
+          "min": 41,
+          "max": 49
+        },
+        {
+          "tier": "high",
+          "min": 50,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 98,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "uric_acid",
+      "markerName": "Uric Acid",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<3.5\", \"3.5–4.5\", \"4.6–6.0\", \"6.1–7.0\", \">7.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 3.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 3.5,
+          "max": 4.5
+        },
+        {
+          "tier": "optimal",
+          "min": 4.6,
+          "max": 6
+        },
+        {
+          "tier": "above_optimal",
+          "min": 6.1,
+          "max": 7
+        },
+        {
+          "tier": "high",
+          "min": 7.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 99,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Renal",
+      "markerCode": "egfr",
+      "markerName": "eGFR (Estimated GFR)",
+      "unit": "mL/min/1.73m²",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\"]",
+      "rawRanges": "[\"<60\", \"60–74\", \">90\", \"75–89\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 59
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 60,
+          "max": 74
+        },
+        {
+          "tier": "optimal",
+          "min": 91,
+          "max": null
+        },
+        {
+          "tier": "above_optimal",
+          "min": 75,
+          "max": 89
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "gap between above_optimal (…89) and optimal (91…). As received: Low <60 | Sub-Optimal 60–74 | Optimal >90 | Above Optimal 75–89"
+    },
+    {
+      "sourceRowId": 100,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "androstenedione",
+      "markerName": "Androstenedione",
+      "unit": "ng/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<40\", \"40–60\", \"61–180\", \"181–220\", \">220\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 39
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 40,
+          "max": 60
+        },
+        {
+          "tier": "optimal",
+          "min": 61,
+          "max": 180
+        },
+        {
+          "tier": "above_optimal",
+          "min": 181,
+          "max": 220
+        },
+        {
+          "tier": "high",
+          "min": 221,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 101,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "m_17_hydroxyprogesterone",
+      "markerName": "17-Hydroxyprogesterone",
+      "unit": "ng/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<22\", \"22–42\", \"43–120\", \"121–170\", \">170\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 21
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 22,
+          "max": 42
+        },
+        {
+          "tier": "optimal",
+          "min": 43,
+          "max": 120
+        },
+        {
+          "tier": "above_optimal",
+          "min": 121,
+          "max": 170
+        },
+        {
+          "tier": "high",
+          "min": 171,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 102,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "cortisol",
+      "markerName": "Cortisol",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": "AM",
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<7\", \"7–8\", \"8–18\", \"19–23\", \">23\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 6
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 7,
+          "max": 8
+        },
+        {
+          "tier": "optimal",
+          "min": 8,
+          "max": 18
+        },
+        {
+          "tier": "above_optimal",
+          "min": 19,
+          "max": 23
+        },
+        {
+          "tier": "high",
+          "min": 24,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…8) overlaps optimal (8…). As received: Low <7 | Sub-Optimal 7–8 | Optimal 8–18 | Above Optimal 19–23 | High >23"
+    },
+    {
+      "sourceRowId": 103,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "cortisol",
+      "markerName": "Cortisol",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": "PM",
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<2\", \"2–3\", \"3–10\", \"11–14\", \">14\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 1
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 2,
+          "max": 3
+        },
+        {
+          "tier": "optimal",
+          "min": 3,
+          "max": 10
+        },
+        {
+          "tier": "above_optimal",
+          "min": 11,
+          "max": 14
+        },
+        {
+          "tier": "high",
+          "min": 15,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…3) overlaps optimal (3…). As received: Low <2 | Sub-Optimal 2–3 | Optimal 3–10 | Above Optimal 11–14 | High >14"
+    },
+    {
+      "sourceRowId": 104,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "corticosterone",
+      "markerName": "Corticosterone",
+      "unit": "ng/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<70\", \"70–90\", \"91–235\", \"236–300\", \">300\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 69
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 70,
+          "max": 90
+        },
+        {
+          "tier": "optimal",
+          "min": 91,
+          "max": 235
+        },
+        {
+          "tier": "above_optimal",
+          "min": 236,
+          "max": 300
+        },
+        {
+          "tier": "high",
+          "min": 301,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 105,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "deoxycortisol",
+      "markerName": "Deoxycortisol",
+      "unit": "ng/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<5\", \"5–8\", \"9–40\", \"41–60\", \">60\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 5,
+          "max": 8
+        },
+        {
+          "tier": "optimal",
+          "min": 9,
+          "max": 40
+        },
+        {
+          "tier": "above_optimal",
+          "min": 41,
+          "max": 60
+        },
+        {
+          "tier": "high",
+          "min": 61,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 106,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "dehydroepiandrosterone",
+      "markerName": "Dehydroepiandrosterone",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<130\", \"130–160\", \"161–700\", \"701–800\", \">800\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 129
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 130,
+          "max": 160
+        },
+        {
+          "tier": "optimal",
+          "min": 161,
+          "max": 700
+        },
+        {
+          "tier": "above_optimal",
+          "min": 701,
+          "max": 800
+        },
+        {
+          "tier": "high",
+          "min": 801,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 107,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "dhea_sulphate",
+      "markerName": "Dhea - sulphate (dheas)",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<100\", \"100–120\", \"121–350\", \"351–500\", \">500\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 99
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 100,
+          "max": 120
+        },
+        {
+          "tier": "optimal",
+          "min": 121,
+          "max": 350
+        },
+        {
+          "tier": "above_optimal",
+          "min": 351,
+          "max": 500
+        },
+        {
+          "tier": "high",
+          "min": 501,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 108,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "estradiol",
+      "markerName": "Estradiol",
+      "unit": "pg/mL",
+      "sex": "male",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<10\", \"10–15\", \"16–50\", \"51–70\", \">70\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 10,
+          "max": 15
+        },
+        {
+          "tier": "optimal",
+          "min": 16,
+          "max": 50
+        },
+        {
+          "tier": "above_optimal",
+          "min": 51,
+          "max": 70
+        },
+        {
+          "tier": "high",
+          "min": 71,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 109,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "estradiol",
+      "markerName": "Estradiol",
+      "unit": "pg/mL",
+      "sex": "female",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<10\", \"10–15\", \"10–50\", \"51–70\", \">70\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 10,
+          "max": 15
+        },
+        {
+          "tier": "optimal",
+          "min": 10,
+          "max": 50
+        },
+        {
+          "tier": "above_optimal",
+          "min": 51,
+          "max": 70
+        },
+        {
+          "tier": "high",
+          "min": 71,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…15) overlaps optimal (10…). As received: Low <10 | Sub-Optimal 10–15 | Optimal 10–50 | Above Optimal 51–70 | High >70"
+    },
+    {
+      "sourceRowId": 110,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "progesterone",
+      "markerName": "Progesterone",
+      "unit": "ng/mL",
+      "sex": "male",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.5\", \"0.5–1.0\", \"1.0–3.0\", \"3.1–5.0\", \">5.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.5,
+          "max": 1
+        },
+        {
+          "tier": "optimal",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "tier": "above_optimal",
+          "min": 3.1,
+          "max": 5
+        },
+        {
+          "tier": "high",
+          "min": 5.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…1) overlaps optimal (1…). As received: Low <0.5 | Sub-Optimal 0.5–1.0 | Optimal 1.0–3.0 | Above Optimal 3.1–5.0 | High >5.0"
+    },
+    {
+      "sourceRowId": 111,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "progesterone",
+      "markerName": "Progesterone",
+      "unit": "ng/mL",
+      "sex": "female",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.5\", \"0.5–1.0\", \"1.0–1.5\", \"3.1–5.0\", \">5.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.5,
+          "max": 1
+        },
+        {
+          "tier": "optimal",
+          "min": 1,
+          "max": 1.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 3.1,
+          "max": 5
+        },
+        {
+          "tier": "high",
+          "min": 5.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…1) overlaps optimal (1…); gap between optimal (…1.5) and above_optimal (3.1…). As received: Low <0.5 | Sub-Optimal 0.5–1.0 | Optimal 1.0–1.5 | Above Optimal 3.1–5.0 | High >5.0"
+    },
+    {
+      "sourceRowId": 112,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "testosterone",
+      "markerName": "Testosterone",
+      "unit": "ng/dL",
+      "sex": "male",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<350\", \"350–450\", \"451–850\", \"851–1000\", \">1000\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 349
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 350,
+          "max": 450
+        },
+        {
+          "tier": "optimal",
+          "min": 451,
+          "max": 850
+        },
+        {
+          "tier": "above_optimal",
+          "min": 851,
+          "max": 1000
+        },
+        {
+          "tier": "high",
+          "min": 1001,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 113,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Steroid Hormone",
+      "markerCode": "testosterone",
+      "markerName": "Testosterone",
+      "unit": "ng/dL",
+      "sex": "female",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<350\", \"350–450\", \"10–70\", \"851–1000\", \">1000\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 349
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 350,
+          "max": 450
+        },
+        {
+          "tier": "optimal",
+          "min": 10,
+          "max": 70
+        },
+        {
+          "tier": "above_optimal",
+          "min": 851,
+          "max": 1000
+        },
+        {
+          "tier": "high",
+          "min": 1001,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "low (…349) overlaps optimal (10…); gap between optimal (…70) and sub_optimal (350…); gap between sub_optimal (…450) and above_optimal (851…). As received: Low <350 | Sub-Optimal 350–450 | Optimal 10–70 | Above Optimal 851–1000 | High >1000"
+    },
+    {
+      "sourceRowId": 114,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Thyroid",
+      "markerCode": "total_triiodothyronine_t3",
+      "markerName": "Total Triiodothyronine (T3)",
+      "unit": "ng/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<80\", \"80–94\", \"95–190\", \"191–210\", \">210\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 79
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 80,
+          "max": 94
+        },
+        {
+          "tier": "optimal",
+          "min": 95,
+          "max": 190
+        },
+        {
+          "tier": "above_optimal",
+          "min": 191,
+          "max": 210
+        },
+        {
+          "tier": "high",
+          "min": 211,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 115,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Thyroid",
+      "markerCode": "total_thyroxine_t4",
+      "markerName": "Total Thyroxine (T4)",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<4.5\", \"4.5–5.5\", \"5.6–12.0\", \"12.1–14.0\", \">14.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 4.5,
+          "max": 5.5
+        },
+        {
+          "tier": "optimal",
+          "min": 5.6,
+          "max": 12
+        },
+        {
+          "tier": "above_optimal",
+          "min": 12.1,
+          "max": 14
+        },
+        {
+          "tier": "high",
+          "min": 14.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 116,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Thyroid",
+      "markerCode": "tsh_ultrasensitive",
+      "markerName": "TSH - Ultrasensitive",
+      "unit": "µIU/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.5\", \"0.5–0.9\", \"1.0–2.5\", \"2.6–4.0\", \">4.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.5,
+          "max": 0.9
+        },
+        {
+          "tier": "optimal",
+          "min": 1,
+          "max": 2.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 2.6,
+          "max": 4
+        },
+        {
+          "tier": "high",
+          "min": 4.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 117,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_d_total",
+      "markerName": "Vitamin D Total",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<20\", \"20–30\", \"31–50\", \"51–80\", \">80\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 19
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 20,
+          "max": 30
+        },
+        {
+          "tier": "optimal",
+          "min": 31,
+          "max": 50
+        },
+        {
+          "tier": "above_optimal",
+          "min": 51,
+          "max": 80
+        },
+        {
+          "tier": "high",
+          "min": 81,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 118,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_d2",
+      "markerName": "Vitamin D2",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<3\", \"3–8\", \"8–30\", \"31–60\", \">60\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 2
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 3,
+          "max": 8
+        },
+        {
+          "tier": "optimal",
+          "min": 8,
+          "max": 30
+        },
+        {
+          "tier": "above_optimal",
+          "min": 31,
+          "max": 60
+        },
+        {
+          "tier": "high",
+          "min": 61,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…8) overlaps optimal (8…). As received: Low <3 | Sub-Optimal 3–8 | Optimal 8–30 | Above Optimal 31–60 | High >60"
+    },
+    {
+      "sourceRowId": 119,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_d3",
+      "markerName": "Vitamin D3",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<18\", \"18–24\", \"25–50\", \"51–80\", \">80\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 17
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 18,
+          "max": 24
+        },
+        {
+          "tier": "optimal",
+          "min": 25,
+          "max": 50
+        },
+        {
+          "tier": "above_optimal",
+          "min": 51,
+          "max": 80
+        },
+        {
+          "tier": "high",
+          "min": 81,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 120,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_a",
+      "markerName": "Vitamin A",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<20\", \"20–28\", \"29–65\", \"66–80\", \">80\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 19
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 20,
+          "max": 28
+        },
+        {
+          "tier": "optimal",
+          "min": 29,
+          "max": 65
+        },
+        {
+          "tier": "above_optimal",
+          "min": 66,
+          "max": 80
+        },
+        {
+          "tier": "high",
+          "min": 81,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 121,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b_12",
+      "markerName": "Vitamin B-12",
+      "unit": "pg/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<400\", \"400–500\", \"501–1200\", \"1201–2000\", \">2000\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 399
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 400,
+          "max": 500
+        },
+        {
+          "tier": "optimal",
+          "min": 501,
+          "max": 1200
+        },
+        {
+          "tier": "above_optimal",
+          "min": 1201,
+          "max": 2000
+        },
+        {
+          "tier": "high",
+          "min": 2001,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 122,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b1",
+      "markerName": "Vitamin B1 (Thiamin)",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<16\", \"16–20\", \"21–60\", \"61–80\", \">80\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 15
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 16,
+          "max": 20
+        },
+        {
+          "tier": "optimal",
+          "min": 21,
+          "max": 60
+        },
+        {
+          "tier": "above_optimal",
+          "min": 61,
+          "max": 80
+        },
+        {
+          "tier": "high",
+          "min": 81,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 123,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b2",
+      "markerName": "Vitamin B2 (Riboflavin)",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<3.5\", \"3.5–5\", \"5.1–12\", \"12.1–24\", \">24\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 3.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 3.5,
+          "max": 5
+        },
+        {
+          "tier": "optimal",
+          "min": 5.1,
+          "max": 12
+        },
+        {
+          "tier": "above_optimal",
+          "min": 12.1,
+          "max": 24
+        },
+        {
+          "tier": "high",
+          "min": 25,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 124,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b5",
+      "markerName": "Vitamin B5 (Pantothenic)",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<140\", \"140–180\", \"181–520\", \"521–700\", \">700\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 139
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 140,
+          "max": 180
+        },
+        {
+          "tier": "optimal",
+          "min": 181,
+          "max": 520
+        },
+        {
+          "tier": "above_optimal",
+          "min": 521,
+          "max": 700
+        },
+        {
+          "tier": "high",
+          "min": 701,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 125,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b6",
+      "markerName": "Vitamin B6 (Pyridoxal 5-Phosphate)",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<7\", \"7–12\", \"13–36\", \"37–54\", \">54\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 6
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 7,
+          "max": 12
+        },
+        {
+          "tier": "optimal",
+          "min": 13,
+          "max": 36
+        },
+        {
+          "tier": "above_optimal",
+          "min": 37,
+          "max": 54
+        },
+        {
+          "tier": "high",
+          "min": 55,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 126,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b7",
+      "markerName": "Vitamin B7 (Biotin)",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<200\", \"200–300\", \"301–800\", \"801–1200\", \">1200\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 199
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 200,
+          "max": 300
+        },
+        {
+          "tier": "optimal",
+          "min": 301,
+          "max": 800
+        },
+        {
+          "tier": "above_optimal",
+          "min": 801,
+          "max": 1200
+        },
+        {
+          "tier": "high",
+          "min": 1201,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 127,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b9",
+      "markerName": "Vitamin B9 (Folic Acid)",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<5\", \"5–8\", \"9–30\", \"31–40\", \">40\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 5,
+          "max": 8
+        },
+        {
+          "tier": "optimal",
+          "min": 9,
+          "max": 30
+        },
+        {
+          "tier": "above_optimal",
+          "min": 31,
+          "max": 40
+        },
+        {
+          "tier": "high",
+          "min": 41,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 128,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_e",
+      "markerName": "Vitamin E",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<5000\", \"5000–7000\", \"7001–17000\", \"17001–20000\", \">20000\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4999
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 5000,
+          "max": 7000
+        },
+        {
+          "tier": "optimal",
+          "min": 7001,
+          "max": 17000
+        },
+        {
+          "tier": "above_optimal",
+          "min": 17001,
+          "max": 20000
+        },
+        {
+          "tier": "high",
+          "min": 20001,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 129,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_k",
+      "markerName": "Vitamin K",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.2\", \"0.2–0.5\", \"0.51–3.0\", \"3.1–5.0\", \">5.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.1
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.2,
+          "max": 0.5
+        },
+        {
+          "tier": "optimal",
+          "min": 0.51,
+          "max": 3
+        },
+        {
+          "tier": "above_optimal",
+          "min": 3.1,
+          "max": 5
+        },
+        {
+          "tier": "high",
+          "min": 5.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 130,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Diabetes",
+      "markerCode": "average_blood_glucose",
+      "markerName": "Average Blood Glucose",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<80\", \"80–89\", \"90–99\", \"100–109\", \">109\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 79
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 80,
+          "max": 89
+        },
+        {
+          "tier": "optimal",
+          "min": 90,
+          "max": 99
+        },
+        {
+          "tier": "above_optimal",
+          "min": 100,
+          "max": 109
+        },
+        {
+          "tier": "high",
+          "min": 110,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 131,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Diabetes",
+      "markerCode": "blood_ketone",
+      "markerName": "Blood Ketone (D3HB)",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.1\", \"0.1–0.3\", \"0.3–0.5\", \"0.5–1.5\", \">1.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.1,
+          "max": 0.3
+        },
+        {
+          "tier": "optimal",
+          "min": 0.3,
+          "max": 0.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.5,
+          "max": 1.5
+        },
+        {
+          "tier": "high",
+          "min": 1.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…0.3) overlaps optimal (0.3…); optimal (…0.5) overlaps above_optimal (0.5…). As received: Low <0.1 | Sub-Optimal 0.1–0.3 | Optimal 0.3–0.5 | Above Optimal 0.5–1.5 | High >1.5"
+    },
+    {
+      "sourceRowId": 132,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Diabetes",
+      "markerCode": "fasting_blood_sugar",
+      "markerName": "Fasting Blood Sugar",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<75\", \"75–85\", \"86–95\", \"96–105\", \">105\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 74
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 75,
+          "max": 85
+        },
+        {
+          "tier": "optimal",
+          "min": 86,
+          "max": 95
+        },
+        {
+          "tier": "above_optimal",
+          "min": 96,
+          "max": 105
+        },
+        {
+          "tier": "high",
+          "min": 106,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 133,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Diabetes",
+      "markerCode": "fructosamine",
+      "markerName": "Fructosamine",
+      "unit": "µmol/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<200\", \"200–220\", \"221–270\", \"271–285\", \">285\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 199
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 200,
+          "max": 220
+        },
+        {
+          "tier": "optimal",
+          "min": 221,
+          "max": 270
+        },
+        {
+          "tier": "above_optimal",
+          "min": 271,
+          "max": 285
+        },
+        {
+          "tier": "high",
+          "min": 286,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 134,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Diabetes",
+      "markerCode": "hba1c",
+      "markerName": "HbA1c",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<4.7\", \"4.7–5.1\", \"5.2–5.4\", \"5.5–5.6\", \">5.6\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4.6
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 4.7,
+          "max": 5.1
+        },
+        {
+          "tier": "optimal",
+          "min": 5.2,
+          "max": 5.4
+        },
+        {
+          "tier": "above_optimal",
+          "min": 5.5,
+          "max": 5.6
+        },
+        {
+          "tier": "high",
+          "min": 5.7,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 135,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Diabetes",
+      "markerCode": "insulin_fasting",
+      "markerName": "Insulin - Fasting",
+      "unit": "µU/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<3\", \"3–5\", \"6–8\", \"9–12\", \">12\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 2
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "tier": "optimal",
+          "min": 6,
+          "max": 8
+        },
+        {
+          "tier": "above_optimal",
+          "min": 9,
+          "max": 12
+        },
+        {
+          "tier": "high",
+          "min": 13,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 136,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Electrolytes",
+      "markerCode": "chloride",
+      "markerName": "Chloride",
+      "unit": "mmol/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<98\", \"98–102\", \"103–106\", \"107–109\", \">109\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 97
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 98,
+          "max": 102
+        },
+        {
+          "tier": "optimal",
+          "min": 103,
+          "max": 106
+        },
+        {
+          "tier": "above_optimal",
+          "min": 107,
+          "max": 109
+        },
+        {
+          "tier": "high",
+          "min": 110,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 137,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Electrolytes",
+      "markerCode": "sodium",
+      "markerName": "Sodium",
+      "unit": "mmol/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<136\", \"136–138\", \"139–144\", \"145–147\", \">147\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 135
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 136,
+          "max": 138
+        },
+        {
+          "tier": "optimal",
+          "min": 139,
+          "max": 144
+        },
+        {
+          "tier": "above_optimal",
+          "min": 145,
+          "max": 147
+        },
+        {
+          "tier": "high",
+          "min": 148,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 138,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Electrolytes",
+      "markerCode": "serum_copper",
+      "markerName": "Serum Copper",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<70\", \"70–85\", \"86–125\", \"126–135\", \">135\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 69
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 70,
+          "max": 85
+        },
+        {
+          "tier": "optimal",
+          "min": 86,
+          "max": 125
+        },
+        {
+          "tier": "above_optimal",
+          "min": 126,
+          "max": 135
+        },
+        {
+          "tier": "high",
+          "min": 136,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 139,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Electrolytes",
+      "markerCode": "serum_zinc",
+      "markerName": "Serum Zinc",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<70\", \"70–90\", \"91–135\", \"136–150\", \">150\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 69
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 70,
+          "max": 90
+        },
+        {
+          "tier": "optimal",
+          "min": 91,
+          "max": 135
+        },
+        {
+          "tier": "above_optimal",
+          "min": 136,
+          "max": 150
+        },
+        {
+          "tier": "high",
+          "min": 151,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 140,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Iron Deficiency",
+      "markerCode": "percent_transferrin_saturation",
+      "markerName": "% Transferrin Saturation",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<20\", \"20–24\", \"25–35\", \"36–45\", \">45\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 19
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 20,
+          "max": 24
+        },
+        {
+          "tier": "optimal",
+          "min": 25,
+          "max": 35
+        },
+        {
+          "tier": "above_optimal",
+          "min": 36,
+          "max": 45
+        },
+        {
+          "tier": "high",
+          "min": 46,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 141,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Iron Deficiency",
+      "markerCode": "ferritin",
+      "markerName": "Ferritin",
+      "unit": "ng/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<30\", \"30–70\", \"71–150\", \"151–200\", \">200\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 29
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 30,
+          "max": 70
+        },
+        {
+          "tier": "optimal",
+          "min": 71,
+          "max": 150
+        },
+        {
+          "tier": "above_optimal",
+          "min": 151,
+          "max": 200
+        },
+        {
+          "tier": "high",
+          "min": 201,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 142,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Iron Deficiency",
+      "markerCode": "iron",
+      "markerName": "Iron",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<65\", \"65–85\", \"86–135\", \"136–180\", \">180\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 64
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 65,
+          "max": 85
+        },
+        {
+          "tier": "optimal",
+          "min": 86,
+          "max": 135
+        },
+        {
+          "tier": "above_optimal",
+          "min": 136,
+          "max": 180
+        },
+        {
+          "tier": "high",
+          "min": 181,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 143,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Iron Deficiency",
+      "markerCode": "total_iron_binding_capacity",
+      "markerName": "Total Iron Binding Capacity (TIBC)",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<250\", \"250–275\", \"276–350\", \"351–400\", \">400\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 249
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 250,
+          "max": 275
+        },
+        {
+          "tier": "optimal",
+          "min": 276,
+          "max": 350
+        },
+        {
+          "tier": "above_optimal",
+          "min": 351,
+          "max": 400
+        },
+        {
+          "tier": "high",
+          "min": 401,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 144,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Iron Deficiency",
+      "markerCode": "unsaturated_iron_binding_capacity",
+      "markerName": "Unsaturated Iron Binding Capacity",
+      "unit": "µg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<115\", \"115–135\", \"136–255\", \"256–300\", \">300\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 114
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 115,
+          "max": 135
+        },
+        {
+          "tier": "optimal",
+          "min": 136,
+          "max": 255
+        },
+        {
+          "tier": "above_optimal",
+          "min": 256,
+          "max": 300
+        },
+        {
+          "tier": "high",
+          "min": 301,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 167,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hematology",
+      "markerCode": "mean_platelet_volume",
+      "markerName": "Mean Platelet Volume (MPV)",
+      "unit": "fL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<7.5\", \"7.5–8.4\", \"8.5–10.5\", \"10.6–11.5\", \">11.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 7.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 7.5,
+          "max": 8.4
+        },
+        {
+          "tier": "optimal",
+          "min": 8.5,
+          "max": 10.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 10.6,
+          "max": 11.5
+        },
+        {
+          "tier": "high",
+          "min": 11.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 168,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hematology",
+      "markerCode": "platelet_distribution_width",
+      "markerName": "Platelet Distribution Width (PDW)",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<9\", \"9–10\", \"10–17\", \"17.1–18.0\", \">18.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 8
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 9,
+          "max": 10
+        },
+        {
+          "tier": "optimal",
+          "min": 10,
+          "max": 17
+        },
+        {
+          "tier": "above_optimal",
+          "min": 17.1,
+          "max": 18
+        },
+        {
+          "tier": "high",
+          "min": 18.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "sub_optimal (…10) overlaps optimal (10…). As received: Low <9 | Sub-Optimal 9–10 | Optimal 10–17 | Above Optimal 17.1–18.0 | High >18.0"
+    },
+    {
+      "sourceRowId": 169,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hematology",
+      "markerCode": "platelet_to_large_cell_ratio",
+      "markerName": "Platelet to Large Cell Ratio (PLCR)",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<15\", \"15–19.9\", \"20–35\", \"35.1–40\", \">40\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 14
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 15,
+          "max": 19.9
+        },
+        {
+          "tier": "optimal",
+          "min": 20,
+          "max": 35
+        },
+        {
+          "tier": "above_optimal",
+          "min": 35.1,
+          "max": 40
+        },
+        {
+          "tier": "high",
+          "min": 41,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 170,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Hematology",
+      "markerCode": "plateletcrit",
+      "markerName": "Plateletcrit (PCT)",
+      "unit": "%",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.18\", \"0.18–0.21\", \"0.22–0.36\", \"0.37–0.40\", \">0.40\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.17
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.18,
+          "max": 0.21
+        },
+        {
+          "tier": "optimal",
+          "min": 0.22,
+          "max": 0.36
+        },
+        {
+          "tier": "above_optimal",
+          "min": 0.37,
+          "max": 0.4
+        },
+        {
+          "tier": "high",
+          "min": 0.41,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 171,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Diabetes",
+      "markerCode": "urinary_microalbumin",
+      "markerName": "Urinary Microalbumin",
+      "unit": "mg/g creatinine (uACR)",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<10\", \"10–29\", \"<30\", \"30–300\", \">300\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 10,
+          "max": 29
+        },
+        {
+          "tier": "optimal",
+          "min": null,
+          "max": 29
+        },
+        {
+          "tier": "above_optimal",
+          "min": 30,
+          "max": 300
+        },
+        {
+          "tier": "high",
+          "min": 301,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "optimal is open below but not lowest; optimal (…29) overlaps sub_optimal (10…). As received: Low <10 | Sub-Optimal 10–29 | Optimal <30 | Above Optimal 30–300 | High >300"
+    },
+    {
+      "sourceRowId": 172,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "serum_alb_globulin_ratio",
+      "markerName": "Serum alb/globulin ratio",
+      "unit": "ratio",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<1.0\", \"1.0–1.19\", \"1.2–2.2\", \"2.21–2.5\", \">2.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1,
+          "max": 1.19
+        },
+        {
+          "tier": "optimal",
+          "min": 1.2,
+          "max": 2.2
+        },
+        {
+          "tier": "above_optimal",
+          "min": 2.21,
+          "max": 2.5
+        },
+        {
+          "tier": "high",
+          "min": 2.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 173,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "alpha_1_antitrypsin",
+      "markerName": "Alpha-1-Antitrypsin (AAT)",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<90\", \"90–99\", \"100–200\", \"201–220\", \">220\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 89
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 90,
+          "max": 99
+        },
+        {
+          "tier": "optimal",
+          "min": 100,
+          "max": 200
+        },
+        {
+          "tier": "above_optimal",
+          "min": 201,
+          "max": 220
+        },
+        {
+          "tier": "high",
+          "min": 221,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 174,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "alkaline_phosphatase",
+      "markerName": "Alkaline Phosphatase",
+      "unit": "U/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<40\", \"40–59\", \"60–120\", \"121–140\", \">140\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 39
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 40,
+          "max": 59
+        },
+        {
+          "tier": "optimal",
+          "min": 60,
+          "max": 120
+        },
+        {
+          "tier": "above_optimal",
+          "min": 121,
+          "max": 140
+        },
+        {
+          "tier": "high",
+          "min": 141,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 175,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "gamma_glutamyl_transferase",
+      "markerName": "Gamma Glutamyl Transferase (GGT)",
+      "unit": "U/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<10\", \"10–19\", \"20–30\", \"31–50\", \">50\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 10,
+          "max": 19
+        },
+        {
+          "tier": "optimal",
+          "min": 20,
+          "max": 30
+        },
+        {
+          "tier": "above_optimal",
+          "min": 31,
+          "max": 50
+        },
+        {
+          "tier": "high",
+          "min": 51,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 176,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "protein_total",
+      "markerName": "Protein – Total",
+      "unit": "g/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<6.0\", \"6.0–6.4\", \"6.5–8.0\", \"8.1–8.5\", \">8.5\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 5.9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 6,
+          "max": 6.4
+        },
+        {
+          "tier": "optimal",
+          "min": 6.5,
+          "max": 8
+        },
+        {
+          "tier": "above_optimal",
+          "min": 8.1,
+          "max": 8.5
+        },
+        {
+          "tier": "high",
+          "min": 8.6,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 177,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "albumin_serum",
+      "markerName": "Albumin – Serum",
+      "unit": "g/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<3.5\", \"3.5–3.9\", \"4.0–5.0\", \"5.1–5.4\", \">5.4\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 3.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 3.5,
+          "max": 3.9
+        },
+        {
+          "tier": "optimal",
+          "min": 4,
+          "max": 5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 5.1,
+          "max": 5.4
+        },
+        {
+          "tier": "high",
+          "min": 5.5,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 178,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "serum_globulin",
+      "markerName": "Serum Globulin",
+      "unit": "g/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<2.0\", \"2.0–2.4\", \"2.5–3.5\", \"3.6–4.0\", \">4.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 1.9
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 2,
+          "max": 2.4
+        },
+        {
+          "tier": "optimal",
+          "min": 2.5,
+          "max": 3.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 3.6,
+          "max": 4
+        },
+        {
+          "tier": "high",
+          "min": 4.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 179,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "aspartate_aminotransferase",
+      "markerName": "Aspartate Aminotransferase (SGOT)",
+      "unit": "U/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<15\", \"15–19\", \"20–35\", \"36–50\", \">50\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 14
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 15,
+          "max": 19
+        },
+        {
+          "tier": "optimal",
+          "min": 20,
+          "max": 35
+        },
+        {
+          "tier": "above_optimal",
+          "min": 36,
+          "max": 50
+        },
+        {
+          "tier": "high",
+          "min": 51,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 180,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "alanine_transaminase",
+      "markerName": "Alanine Transaminase (SGPT)",
+      "unit": "U/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<7\", \"7–9\", \"10–30\", \"31–55\", \">55\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 6
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 7,
+          "max": 9
+        },
+        {
+          "tier": "optimal",
+          "min": 10,
+          "max": 30
+        },
+        {
+          "tier": "above_optimal",
+          "min": 31,
+          "max": 55
+        },
+        {
+          "tier": "high",
+          "min": 56,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 181,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Vitamin",
+      "markerCode": "vitamin_b3",
+      "markerName": "Vitamin B3 (Nicotinic Acid)",
+      "unit": "µg/mL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\", \"Sub-Optimal\", \"Optimal\", \"Above Optimal\", \"High\"]",
+      "rawRanges": "[\"<0.50\", \"0.50–0.79\", \"0.80–5.00\", \"5.01–8.45\", \">8.45\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.49
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 0.5,
+          "max": 0.79
+        },
+        {
+          "tier": "optimal",
+          "min": 0.8,
+          "max": 5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 5.01,
+          "max": 8.45
+        },
+        {
+          "tier": "high",
+          "min": 8.46,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 205,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "colour",
+      "markerName": "Colour",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Red/Brown\",\"Dark yellow/Amber\",\"Pale yellow\",\"Deep yellow\",\"Tea/cola/abnormal\"]",
+      "rawRanges": "[\"Red/Brown\",\"Dark yellow/Amber\",\"Pale yellow\",\"Deep yellow\",\"Tea/cola/abnormal\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": [
+        "Red/Brown",
+        "Dark yellow/Amber",
+        "Pale yellow",
+        "Deep yellow",
+        "Tea/cola/abnormal"
+      ],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 206,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "appearance",
+      "markerName": "Appearance",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Turbid\",\"Slightly cloudy\",\"Clear\",\"Hazy\",\"Markedly turbid\"]",
+      "rawRanges": "[\"Turbid\",\"Slightly cloudy\",\"Clear\",\"Hazy\",\"Markedly turbid\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Turbid", "Slightly cloudy", "Clear", "Hazy", "Markedly turbid"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 213,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "urinary_glucose",
+      "markerName": "Urinary Glucose",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 214,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "urine_ketone",
+      "markerName": "Urine Ketone",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 215,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "urinary_bilirubin",
+      "markerName": "Urinary Bilirubin",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 216,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "urobilinogen",
+      "markerName": "Urobilinogen",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Normal\",\"Abnormal\"]",
+      "rawRanges": "[\"Normal\",\"Abnormal\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Normal", "Abnormal"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 217,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "bile_salt",
+      "markerName": "Bile Salt",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 218,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "bile_pigment",
+      "markerName": "Bile Pigment",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 219,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "urine_blood",
+      "markerName": "Urine Blood",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 220,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "nitrite",
+      "markerName": "Nitrite",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 221,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "leucocyte_esterase",
+      "markerName": "Leucocyte Esterase",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 222,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "mucus",
+      "markerName": "Mucus",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 223,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "red_blood_cells",
+      "markerName": "Red Blood Cells",
+      "unit": "RBC/HPF",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 224,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "urinary_leucocytes",
+      "markerName": "Urinary Leucocytes",
+      "unit": "WBC/HPF",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 225,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "epithelial_cells",
+      "markerName": "Epithelial Cells",
+      "unit": "/HPF",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\", \"Few\", \"Moderate\", \"Many\", \"High\"]",
+      "rawRanges": "[\"—\", \"6–10\", \"0–5\", \"11–20\", \">20\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Absent, Few, Moderate, Many); needs a clinical mapping. As received: Absent — | Few 6–10 | Moderate 0–5 | Many 11–20 | High >20"
+    },
+    {
+      "sourceRowId": 226,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "casts",
+      "markerName": "Casts",
+      "unit": "/LPF",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 227,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "crystals",
+      "markerName": "Crystals",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 228,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "bacteria",
+      "markerName": "Bacteria",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 229,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "yeast",
+      "markerName": "Yeast",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 230,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "parasite",
+      "markerName": "Parasite",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 231,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "specific_gravity",
+      "markerName": "Specific Gravity",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\",\"Sub-Optimal\",\"Optimal\",\"Above Optimal\",\"High\"]",
+      "rawRanges": "[\"<1.005\",\"1.005–1.009\",\"1.010–1.025\",\"1.026–1.030\",\">1.030\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 1.004
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 1.005,
+          "max": 1.009
+        },
+        {
+          "tier": "optimal",
+          "min": 1.01,
+          "max": 1.025
+        },
+        {
+          "tier": "above_optimal",
+          "min": 1.026,
+          "max": 1.03
+        },
+        {
+          "tier": "high",
+          "min": 1.031,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 232,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "ph",
+      "markerName": "pH",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\",\"Sub-Optimal\",\"Optimal\",\"Above Optimal\",\"High\"]",
+      "rawRanges": "[\"<4.5\",\"4.5–5.4\",\"5.5–7.5\",\"7.6–8.0\",\">8.0\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 4.4
+        },
+        {
+          "tier": "sub_optimal",
+          "min": 4.5,
+          "max": 5.4
+        },
+        {
+          "tier": "optimal",
+          "min": 5.5,
+          "max": 7.5
+        },
+        {
+          "tier": "above_optimal",
+          "min": 7.6,
+          "max": 8
+        },
+        {
+          "tier": "high",
+          "min": 8.1,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 233,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine Routine Examination",
+      "markerCode": "volume",
+      "markerName": "Volume",
+      "unit": "mL (sample)",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Inadequate\",\"Low volume\",\"Adequate\",\"High volume\",\"Excessive/very high\"]",
+      "rawRanges": "[\"Inadequate\",\"Low volume\",\"Adequate\",\"High volume\",\"Excessive/very high\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": [
+        "Inadequate",
+        "Low volume",
+        "Adequate",
+        "High volume",
+        "Excessive/very high"
+      ],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 234,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine",
+      "markerCode": "urinary_protein",
+      "markerName": "Urinary Protein",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 235,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Urine",
+      "markerCode": "urinary_leucocytes_urine",
+      "markerName": "URINARY LEUCOCYTES (PUS CELLS)",
+      "unit": "",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Absent\",\"Present\"]",
+      "rawRanges": "[\"Absent\",\"Present\"]",
+      "kind": "qualitative",
+      "tiers": [],
+      "qualitativeLabels": ["Absent", "Present"],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 236,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "bilirubin_direct",
+      "markerName": "Bilirubin - Direct",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": 18,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\",\"Optimal\",\"Above Optimal\",\"High\"]",
+      "rawRanges": "[\"<0.01\",\"0.01-0.2\",\"<0.3\",\"0.3-0.5\",\">0.5\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "4 tier labels but 5 ranges; cannot pair them. As received: Low <0.01 | Optimal 0.01-0.2 | Above Optimal <0.3 | High 0.3-0.5"
+    },
+    {
+      "sourceRowId": 237,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "bilirubin_indirect",
+      "markerName": "Bilirubin - Indirect",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": 18,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\",\"Optimal\",\"Above Optimal\",\"High\"]",
+      "rawRanges": "[\"<0.2\",\"0.21-0.7\",\"<1.0\",\"1.0-1.3\",\">1.3\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "4 tier labels but 5 ranges; cannot pair them. As received: Low <0.2 | Optimal 0.21-0.7 | Above Optimal <1.0 | High 1.0-1.3"
+    },
+    {
+      "sourceRowId": 238,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "bilirubin_total",
+      "markerName": "Bilirubin - Total",
+      "unit": "mg/dL",
+      "sex": "any",
+      "ageMinYears": 18,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\",\"Optimal\",\"Above Optimal\",\"High\"]",
+      "rawRanges": "[\"<0.3\",\"0.4-1.0\",\"<1.3\",\"1.3-1.9\",\">1.9\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "4 tier labels but 5 ranges; cannot pair them. As received: Low <0.3 | Optimal 0.4-1.0 | Above Optimal <1.3 | High 1.3-1.9"
+    },
+    {
+      "sourceRowId": 239,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Liver",
+      "markerCode": "sgot_sgpt_ratio",
+      "markerName": "SGOT/SGPT Ratio",
+      "unit": "Ratio",
+      "sex": "any",
+      "ageMinYears": 18,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": null,
+      "rawLabels": "[\"Low\",\"Optimal\",\"High\"]",
+      "rawRanges": "[\"<0.7\",\"0.7-1.2\",\">1.2\"]",
+      "kind": "numeric",
+      "tiers": [
+        {
+          "tier": "low",
+          "min": null,
+          "max": 0.6
+        },
+        {
+          "tier": "optimal",
+          "min": 0.7,
+          "max": 1.2
+        },
+        {
+          "tier": "high",
+          "min": 1.3,
+          "max": null
+        }
+      ],
+      "qualitativeLabels": [],
+      "reviewStatus": "ok",
+      "reviewNote": null
+    },
+    {
+      "sourceRowId": 284,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "silver",
+      "markerName": "Silver",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<4 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<1\",\"1-2\",\"2-4\",\"4-8\",\">8\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <1 | Functional Range 1-2 | Elevated Exposure 2-4 | High Exposure 4-8 | Significant Toxic Burden >8"
+    },
+    {
+      "sourceRowId": 285,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "aluminium",
+      "markerName": "Aluminium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<10 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<3\",\"3-6\",\"6-10\",\"10-20\",\">20\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <3 | Functional Range 3-6 | Elevated Exposure 6-10 | High Exposure 10-20 | Significant Toxic Burden >20"
+    },
+    {
+      "sourceRowId": 286,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "arsenic",
+      "markerName": "Arsenic",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<3 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<1\",\"1-1.5\",\"1.5-3\",\"3-6\",\">6\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <1 | Functional Range 1-1.5 | Elevated Exposure 1.5-3 | High Exposure 3-6 | Significant Toxic Burden >6"
+    },
+    {
+      "sourceRowId": 287,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "barium",
+      "markerName": "Barium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<7 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<2\",\"2-4\",\"4-7\",\"7-14\",\">14\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <2 | Functional Range 2-4 | Elevated Exposure 4-7 | High Exposure 7-14 | Significant Toxic Burden >14"
+    },
+    {
+      "sourceRowId": 288,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "beryllium",
+      "markerName": "Beryllium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "0.10-0.80 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<0.10\",\"0.10-0.30\",\"0.30-0.80\",\"0.80-1.50\",\">1.50\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <0.10 | Functional Range 0.10-0.30 | Elevated Exposure 0.30-0.80 | High Exposure 0.80-1.50 | Significant Toxic Burden >1.50"
+    },
+    {
+      "sourceRowId": 289,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "bismuth",
+      "markerName": "Bismuth",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "0.10-0.80 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<0.10\",\"0.10-0.30\",\"0.30-0.80\",\"0.80-1.50\",\">1.50\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <0.10 | Functional Range 0.10-0.30 | Elevated Exposure 0.30-0.80 | High Exposure 0.80-1.50 | Significant Toxic Burden >1.50"
+    },
+    {
+      "sourceRowId": 290,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "cadmium",
+      "markerName": "Cadmium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<0.5 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<0.1\",\"0.1-0.25\",\"0.25-0.5\",\"0.5-1.0\",\">1.0\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <0.1 | Functional Range 0.1-0.25 | Elevated Exposure 0.25-0.5 | High Exposure 0.5-1.0 | Significant Toxic Burden >1.0"
+    },
+    {
+      "sourceRowId": 291,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "cobalt",
+      "markerName": "Cobalt",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "0.10-1.50 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"0.10-0.50\",\"0.50-1.00\",\"1.00-1.50\",\"1.50-3.00\",\">3.00\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal 0.10-0.50 | Functional Range 0.50-1.00 | Elevated Exposure 1.00-1.50 | High Exposure 1.50-3.00 | Significant Toxic Burden >3.00"
+    },
+    {
+      "sourceRowId": 292,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "chromium",
+      "markerName": "Chromium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<10 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<3\",\"3-6\",\"6-10\",\"10-20\",\">20\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <3 | Functional Range 3-6 | Elevated Exposure 6-10 | High Exposure 10-20 | Significant Toxic Burden >20"
+    },
+    {
+      "sourceRowId": 293,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "caesium",
+      "markerName": "Caesium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<5 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<1\",\"1-2.5\",\"2.5-5\",\"5-10\",\">10\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <1 | Functional Range 1-2.5 | Elevated Exposure 2.5-5 | High Exposure 5-10 | Significant Toxic Burden >10"
+    },
+    {
+      "sourceRowId": 294,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "mercury",
+      "markerName": "Mercury",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<5 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<1\",\"1-2.5\",\"2.5-5\",\"5-10\",\">10\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <1 | Functional Range 1-2.5 | Elevated Exposure 2.5-5 | High Exposure 5-10 | Significant Toxic Burden >10"
+    },
+    {
+      "sourceRowId": 295,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "manganese",
+      "markerName": "Manganese",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "7.10-20 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"7.10-15\",\"15-20\",\"20-30\",\"30-50\",\">50\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal 7.10-15 | Functional Range 15-20 | Elevated Exposure 20-30 | High Exposure 30-50 | Significant Toxic Burden >50"
+    },
+    {
+      "sourceRowId": 296,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "molybdenum",
+      "markerName": "Molybdenum",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "0.70-4.0 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"0.70-2.0\",\"2.0-4.0\",\"4.0-8.0\",\"8.0-15\",\">15\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal 0.70-2.0 | Functional Range 2.0-4.0 | Elevated Exposure 4.0-8.0 | High Exposure 8.0-15 | Significant Toxic Burden >15"
+    },
+    {
+      "sourceRowId": 297,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "nickel",
+      "markerName": "Nickel",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<6 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<2\",\"2-4\",\"4-6\",\"6-12\",\">12\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <2 | Functional Range 2-4 | Elevated Exposure 4-6 | High Exposure 6-12 | Significant Toxic Burden >12"
+    },
+    {
+      "sourceRowId": 298,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "lead",
+      "markerName": "Lead",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<25 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<10\",\"10-15\",\"15-25\",\"25-40\",\">40\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <10 | Functional Range 10-15 | Elevated Exposure 15-25 | High Exposure 25-40 | Significant Toxic Burden >40"
+    },
+    {
+      "sourceRowId": 299,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "antimony",
+      "markerName": "Antimony",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<4 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<1\",\"1-2\",\"2-4\",\"4-8\",\">8\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <1 | Functional Range 1-2 | Elevated Exposure 2-4 | High Exposure 4-8 | Significant Toxic Burden >8"
+    },
+    {
+      "sourceRowId": 300,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "selenium",
+      "markerName": "Selenium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "60-340 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"100-200\",\"200-250\",\"250-340\",\"340-500\",\">500\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal 100-200 | Functional Range 200-250 | Elevated Exposure 250-340 | High Exposure 340-500 | Significant Toxic Burden >500"
+    },
+    {
+      "sourceRowId": 301,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "tin",
+      "markerName": "Tin",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<2 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<0.5\",\"0.5-1\",\"1-2\",\"2-5\",\">5\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <0.5 | Functional Range 0.5-1 | Elevated Exposure 1-2 | High Exposure 2-5 | Significant Toxic Burden >5"
+    },
+    {
+      "sourceRowId": 302,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "strontium",
+      "markerName": "Strontium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "8-38 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<8\",\"8-20\",\"20-38\",\"38-60\",\">60\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <8 | Functional Range 8-20 | Elevated Exposure 20-38 | High Exposure 38-60 | Significant Toxic Burden >60"
+    },
+    {
+      "sourceRowId": 303,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "thallium",
+      "markerName": "Thallium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<0.05 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<0.01\",\"0.01-0.025\",\"0.025-0.05\",\"0.05-0.1\",\">0.1\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <0.01 | Functional Range 0.01-0.025 | Elevated Exposure 0.025-0.05 | High Exposure 0.05-0.1 | Significant Toxic Burden >0.1"
+    },
+    {
+      "sourceRowId": 304,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "uranium",
+      "markerName": "Uranium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<0.1 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<0.02\",\"0.02-0.05\",\"0.05-0.1\",\"0.1-0.2\",\">0.2\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <0.02 | Functional Range 0.02-0.05 | Elevated Exposure 0.05-0.1 | High Exposure 0.1-0.2 | Significant Toxic Burden >0.2"
+    },
+    {
+      "sourceRowId": 305,
+      "source": "client-reference-sheet-2025-10-24",
+      "panelName": "Toxins",
+      "markerCode": "vanadium",
+      "markerName": "Vanadium",
+      "unit": "µg/L",
+      "sex": "any",
+      "ageMinYears": null,
+      "ageMaxYears": null,
+      "timeContext": null,
+      "labReference": "<0.8 µg/L",
+      "rawLabels": "[\"Optimal\",\"Functional Range\",\"Elevated Exposure\",\"High Exposure\",\"Significant Toxic Burden\"]",
+      "rawRanges": "[\"<0.2\",\"0.2-0.4\",\"0.4-0.8\",\"0.8-1.5\",\">1.5\"]",
+      "kind": "numeric",
+      "tiers": [],
+      "qualitativeLabels": [],
+      "reviewStatus": "needs_review",
+      "reviewNote": "tier labels outside the five-tier names (Functional Range, Elevated Exposure, High Exposure, Significant Toxic Burden); needs a clinical mapping. As received: Optimal <0.2 | Functional Range 0.2-0.4 | Elevated Exposure 0.4-0.8 | High Exposure 0.8-1.5 | Significant Toxic Burden >1.5"
+    }
+  ],
+  "rejected": [
+    {
+      "sourceRowId": 86,
+      "panelName": "Absolute Leuko Count",
+      "markerName": "Nucleated RBCs",
+      "reason": "range not readable: \"Any\"",
+      "rawRanges": "[\"0\", \"Any\"]"
+    }
+  ]
+}

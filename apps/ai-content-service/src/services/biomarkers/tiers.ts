@@ -45,7 +45,8 @@ export function validateTiers(tiers: readonly ReferenceTier[]): TierProblem[] {
 
   const seen = new Set<BenchmarkTier>();
   for (const t of tiers) {
-    if (seen.has(t.tier)) problems.push({ code: 'duplicate_tier', detail: `${t.tier} appears twice` });
+    if (seen.has(t.tier))
+      problems.push({ code: 'duplicate_tier', detail: `${t.tier} appears twice` });
     seen.add(t.tier);
     if (t.min !== null && t.max !== null && t.min > t.max) {
       problems.push({ code: 'inverted', detail: `${t.tier}: ${t.min} > ${t.max}` });
@@ -66,9 +67,15 @@ export function validateTiers(tiers: readonly ReferenceTier[]): TierProblem[] {
     if (!next) continue;
     if (t.max === null || next.min === null) continue;
     if (next.min <= t.max) {
-      problems.push({ code: 'overlap', detail: `${t.tier} (…${t.max}) overlaps ${next.tier} (${next.min}…)` });
+      problems.push({
+        code: 'overlap',
+        detail: `${t.tier} (…${t.max}) overlaps ${next.tier} (${next.min}…)`,
+      });
     } else if (next.min - t.max > stepBetween(t.max, next.min) + 1e-9) {
-      problems.push({ code: 'gap', detail: `gap between ${t.tier} (…${t.max}) and ${next.tier} (${next.min}…)` });
+      problems.push({
+        code: 'gap',
+        detail: `gap between ${t.tier} (…${t.max}) and ${next.tier} (${next.min}…)`,
+      });
     }
   }
   return problems;
