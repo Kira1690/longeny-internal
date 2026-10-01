@@ -105,17 +105,18 @@ function memoryStore(pages: ReportPageInput[], existing: ExistingReading[] = [])
   let inserts = 0;
   const store: ExtractionStore = {
     loadPages: async () => pages,
-    existingReadings: async () => [
-      ...existing,
-      ...rows.map((r) => ({
-        marker_code: r.marker_code ?? null,
-        value: r.value,
-        unit: r.unit,
-        page_number: r.page_number ?? null,
-        source_snippet: r.source_snippet ?? null,
-      })),
-    ],
-    insertReadings: async (batch) => {
+    storeNew: async (_documentId, build) => {
+      const batch = build([
+        ...existing,
+        ...rows.map((r) => ({
+          marker_code: r.marker_code ?? null,
+          value: r.value,
+          unit: r.unit,
+          page_number: r.page_number ?? null,
+          source_snippet: r.source_snippet ?? null,
+        })),
+      ]);
+      if (batch.length === 0) return;
       inserts++;
       rows.push(...batch);
     },

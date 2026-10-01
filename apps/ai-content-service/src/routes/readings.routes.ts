@@ -358,7 +358,7 @@ export function createReadingsRoutes(controller: ReadingsController) {
         status: t.Optional(
           t.Union([t.Literal('proposed'), t.Literal('confirmed'), t.Literal('rejected')]),
         ),
-        page: t.Optional(t.Numeric({ minimum: 1 })),
+        page: t.Optional(t.Numeric({ minimum: 1, maximum: 10000 })),
         limit: t.Optional(t.Numeric({ minimum: 1, maximum: 100 })),
         ...subjectQuery,
       }),

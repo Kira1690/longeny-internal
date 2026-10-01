@@ -8,7 +8,7 @@ import type {
   ReferenceQuery,
   RejectReading,
 } from '@longeny/validators';
-import { and, asc, desc, eq, inArray, isNull, ne, notExists, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNull, ne, notExists, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import {
   type BiomarkerReadingRow,
@@ -169,6 +169,16 @@ export class ReadingsService {
     };
   }
 
+  /** A reading whose report has not been removed. A removed report's values are kept for the record and shown nowhere. */
+  private static readonly reportKept = exists(
+    db
+      .select({ one: sql`1` })
+      .from(documents)
+      .where(
+        and(eq(documents.id, biomarker_readings.document_id), ne(documents.status, 'deleted')),
+      ),
+  );
+
   /** A reading that nothing supersedes. */
   private static readonly current = notExists(
     db
@@ -199,6 +209,7 @@ export class ReadingsService {
     const where = and(
       eq(biomarker_readings.profile_id, profileId),
       ReadingsService.current,
+      ReadingsService.reportKept,
       q.marker ? eq(biomarker_readings.marker_code, q.marker) : undefined,
       q.status
         ? eq(biomarker_readings.status, q.status)
@@ -241,6 +252,7 @@ export class ReadingsService {
         and(
           eq(biomarker_readings.profile_id, profileId),
           ReadingsService.current,
+          ReadingsService.reportKept,
           ne(biomarker_readings.status, 'rejected'),
         ),
       )
@@ -337,7 +349,13 @@ export class ReadingsService {
     const [row] = await db
       .select()
       .from(biomarker_readings)
-      .where(and(eq(biomarker_readings.id, readingId), ReadingsService.current))
+      .where(
+        and(
+          eq(biomarker_readings.id, readingId),
+          ReadingsService.current,
+          ReadingsService.reportKept,
+        ),
+      )
       .limit(1);
     if (!row) throw new NotFoundError('Reading');
     if (caller.request) requestCtx(caller.request).auditProfileId = row.profile_id;

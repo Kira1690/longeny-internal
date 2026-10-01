@@ -16,6 +16,7 @@ import {
   parseReferenceCsv,
   slugMarkerName,
 } from '../src/services/biomarkers/reference-import.js';
+import { tierFor, validateTiers } from '../src/services/biomarkers/tiers.js';
 
 const CSV = fileURLToPath(
   new URL(
@@ -40,11 +41,12 @@ describe('parseCsv', () => {
 });
 
 describe('parseRangeToken', () => {
-  test('exclusive bounds move one printed step inward', () => {
-    expect(parseRangeToken('<4.7')).toEqual({ min: null, max: 4.6 });
-    expect(parseRangeToken('>5.6')).toEqual({ min: 5.7, max: null });
-    expect(parseRangeToken('<150')).toEqual({ min: null, max: 149 });
-    expect(parseRangeToken('<0.10')).toEqual({ min: null, max: 0.09 });
+  test('exclusive bounds move one storage step (0.0001) inward, whatever the printed decimals', () => {
+    expect(parseRangeToken('<4.7')).toEqual({ min: null, max: 4.6999 });
+    expect(parseRangeToken('>5.6')).toEqual({ min: 5.6001, max: null });
+    expect(parseRangeToken('>12')).toEqual({ min: 12.0001, max: null });
+    expect(parseRangeToken('<150')).toEqual({ min: null, max: 149.9999 });
+    expect(parseRangeToken('<0.10')).toEqual({ min: null, max: 0.0999 });
   });
   test('inclusive bounds are kept as written', () => {
     expect(parseRangeToken('≤5')).toEqual({ min: null, max: 5 });
@@ -99,11 +101,11 @@ describe.skipIf(!haveCsv)('the client sheet', () => {
     expect(a1c?.reviewStatus).toBe('ok');
     expect(a1c?.unit).toBe('%');
     expect(a1c?.tiers).toEqual([
-      { tier: 'low', min: null, max: 4.6 },
+      { tier: 'low', min: null, max: 4.6999 },
       { tier: 'sub_optimal', min: 4.7, max: 5.1 },
       { tier: 'optimal', min: 5.2, max: 5.4 },
       { tier: 'above_optimal', min: 5.5, max: 5.6 },
-      { tier: 'high', min: 5.7, max: null },
+      { tier: 'high', min: 5.6001, max: null },
     ]);
     // The units survive the Windows-1252 decode.
     expect(rowsOf('homocysteine')[0]?.unit).toBe('µmol/L');
@@ -188,6 +190,74 @@ describe('the shipped seed JSON on its own', () => {
     for (const r of seed.rows as ReferenceSeedRow[]) {
       if (r.reviewStatus === 'needs_review') expect(r.reviewNote).toBeTruthy();
       if (r.reviewStatus === 'ok') expect(r.reviewNote).toBeNull();
+    }
+  });
+});
+
+describe('exclusive bounds leave no gap a value can fall into', () => {
+  const seeded = seed.rows as ReferenceSeedRow[];
+  const tiersOf = (code: string) => seeded.find((r) => r.markerCode === code)?.tiers ?? [];
+
+  test('insulin: 12.5 and 12.05 are High, 12 is Above Optimal', () => {
+    const tiers = tiersOf('insulin_fasting');
+    expect(tierFor(12.5, tiers)?.tier).toBe('high');
+    expect(tierFor(12.05, tiers)?.tier).toBe('high');
+    expect(tierFor(12.0001, tiers)?.tier).toBe('high');
+    expect(tierFor(12, tiers)?.tier).toBe('above_optimal');
+    expect(tierFor(2.99, tiers)?.tier).toBe('low');
+    expect(tierFor(3, tiers)?.tier).toBe('sub_optimal');
+  });
+
+  test('HbA1c: 5.65 is High, 5.6 Above Optimal, 4.69 Low, 4.7 Sub-Optimal', () => {
+    const tiers = tiersOf('hba1c');
+    expect(tierFor(5.65, tiers)?.tier).toBe('high');
+    expect(tierFor(5.6, tiers)?.tier).toBe('above_optimal');
+    expect(tierFor(5.55, tiers)?.tier).toBe('above_optimal');
+    expect(tierFor(4.69, tiers)?.tier).toBe('low');
+    expect(tierFor(4.7, tiers)?.tier).toBe('sub_optimal');
+  });
+
+  test('every seeded < / > boundary is exactly one storage step from its neighbour', () => {
+    let boundaries = 0;
+    for (const row of seeded.filter((r) => r.kind === 'numeric' && r.reviewStatus === 'ok')) {
+      expect(validateTiers(row.tiers)).toEqual([]);
+      const sorted = [...row.tiers].sort(
+        (a, b) => (a.min ?? Number.NEGATIVE_INFINITY) - (b.min ?? Number.NEGATIVE_INFINITY),
+      );
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const lower = sorted[i];
+        const upper = sorted[i + 1];
+        if (lower?.max === null || upper?.min === null || !lower || !upper) continue;
+        const gap = Math.round((upper.min - lower.max) * 10000);
+        const isExclusiveEdge =
+          (lower.min === null && String(lower.max).split('.')[1]?.length === 4) ||
+          (upper.max === null && String(upper.min).split('.')[1]?.length === 4);
+        if (isExclusiveEdge) {
+          // < / > edge: no storable value (4 decimals) can sit between the two tiers.
+          expect(gap).toBe(1);
+          boundaries++;
+        }
+      }
+    }
+    expect(boundaries).toBeGreaterThan(100);
+  });
+
+  test('a value at 4-decimal precision between adjacent seeded tiers at a < / > edge is never unplaced', () => {
+    for (const row of seeded.filter((r) => r.kind === 'numeric' && r.reviewStatus === 'ok')) {
+      const sorted = [...row.tiers].sort(
+        (a, b) => (a.min ?? Number.NEGATIVE_INFINITY) - (b.min ?? Number.NEGATIVE_INFINITY),
+      );
+      const first = sorted[0];
+      const last = sorted[sorted.length - 1];
+      if (first && first.min === null && first.max !== null) {
+        const v = first.max + 0.00005;
+        // Strictly inside the would-be gap: must land in a real tier, deterministically.
+        expect(tierFor(v, row.tiers)).not.toBeNull();
+      }
+      if (last && last.max === null && last.min !== null) {
+        expect(tierFor(last.min + 0.00005, row.tiers)?.tier).toBe(last.tier);
+        expect(tierFor(last.min - 0.00005, row.tiers)).not.toBeNull();
+      }
     }
   });
 });

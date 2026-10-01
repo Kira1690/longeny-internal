@@ -66,6 +66,16 @@ export const errorHandler = () =>
         };
       }
 
+      // A body that is not valid JSON is the caller's mistake, not ours.
+      if (code === 'PARSE') {
+        set.status = 400;
+        return {
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'Request body could not be read' },
+          meta: { timestamp: new Date().toISOString(), requestId: correlationId },
+        };
+      }
+
       if (code === 'VALIDATION') {
         set.status = 400;
         return {

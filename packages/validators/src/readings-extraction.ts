@@ -22,8 +22,8 @@ export const markerCodeSchema = z
   .max(64);
 
 export const printedRangeSchema = z.object({
-  low: z.number().finite().nullable(),
-  high: z.number().finite().nullable(),
+  low: z.number().finite().min(0).max(10_000_000).nullable(),
+  high: z.number().finite().min(0).max(10_000_000).nullable(),
   /** The range exactly as printed, e.g. "4.0 - 5.6" or "< 100". */
   text: z.string().max(120),
 });
@@ -36,7 +36,7 @@ export const extractedReadingSchema = z.object({
   /** The value exactly as printed ("5.8", "<0.5"). */
   rawValue: z.string().min(1).max(40),
   /** Numeric value; for "<0.5" the 0.5, with `comparator` saying "<". */
-  value: z.number().finite(),
+  value: z.number().finite().min(0).max(10_000_000),
   comparator: z.enum(['=', '<', '>']).default('='),
   /** As printed. Never converted here. */
   unit: z.string().min(1).max(32),

@@ -49,10 +49,13 @@ export interface ExistingReading {
 /** Persistence, so the logic above can be tested without a database. */
 export interface ExtractionStore {
   loadPages(documentId: string): Promise<ReportPageInput[]>;
-  /** Readings already stored for the document that are not rejected. */
-  existingReadings(documentId: string): Promise<ExistingReading[]>;
-  /** All rows or none. */
-  insertReadings(rows: NewReading[]): Promise<void>;
+  /**
+   * Decide and store in one step, serialised per document: `build` receives the
+   * readings already stored (not rejected) and returns the rows to add. Two
+   * extractions of one report at the same moment therefore cannot both store the
+   * same value. All rows or none.
+   */
+  storeNew(documentId: string, build: (existing: ExistingReading[]) => NewReading[]): Promise<void>;
 }
 
 export interface ExtractionDeps {
@@ -198,73 +201,73 @@ export class ExtractionService {
     }
 
     // 3. Store what is new. Nothing already stored is touched.
-    const existing = await store.existingReadings(report.id);
-    const seen = new Set(
-      existing.map((e) =>
-        keyOf({
-          markerCode: e.marker_code,
-          value: Number(e.value),
-          unit: e.unit,
-          page: e.page_number,
-          snippet: e.source_snippet,
-        }),
-      ),
-    );
-
     const rows: NewReading[] = [];
     let alreadyStored = 0;
     const byMethod = { parser: 0, model: 0 };
-    for (const { reading, method } of candidates) {
-      const key = keyOf({
-        markerCode: reading.markerCode,
-        value: reading.value,
-        unit: reading.unit,
-        page: reading.page,
-        snippet: reading.snippet,
-      });
-      if (seen.has(key)) {
-        alreadyStored++;
-        continue;
+    await store.storeNew(report.id, (existing) => {
+      const seen = new Set(
+        existing.map((e) =>
+          keyOf({
+            markerCode: e.marker_code,
+            value: Number(e.value),
+            unit: e.unit,
+            page: e.page_number,
+            snippet: e.source_snippet,
+          }),
+        ),
+      );
+
+      for (const { reading, method } of candidates) {
+        const key = keyOf({
+          markerCode: reading.markerCode,
+          value: reading.value,
+          unit: reading.unit,
+          page: reading.page,
+          snippet: reading.snippet,
+        });
+        if (seen.has(key)) {
+          alreadyStored++;
+          continue;
+        }
+        seen.add(key);
+
+        const normalised = reading.markerCode
+          ? dictionary.normalise(reading.markerCode, reading.value, reading.unit)
+          : null;
+        if (reading.markerCode === null) unmapped.push(reading.printedName);
+
+        rows.push({
+          profile_id: report.profile_id,
+          document_id: report.id,
+          page_number: reading.page,
+          source_snippet: reading.snippet,
+          printed_name: reading.printedName,
+          marker_code: reading.markerCode,
+          raw_value: reading.rawValue,
+          comparator: reading.comparator,
+          value: String(reading.value),
+          unit: reading.unit,
+          normalised_value: normalised ? String(normalised.value) : null,
+          normalised_unit: normalised ? normalised.unit : null,
+          lab_range_low: reading.labRange?.low == null ? null : String(reading.labRange.low),
+          lab_range_high: reading.labRange?.high == null ? null : String(reading.labRange.high),
+          lab_range_text: reading.labRange?.text ?? null,
+          measured_at: reading.measuredAt ? new Date(reading.measuredAt) : null,
+          status: 'proposed',
+          entry_method: 'extracted',
+          extraction_method: method,
+          confidence: reading.confidence.toFixed(3),
+          uncertain: reading.uncertain,
+          uncertain_reason: reading.uncertainReason,
+          model_id: method === 'model' ? (modelInfo?.modelId ?? null) : null,
+          prompt_version: method === 'model' ? (modelInfo?.promptVersion ?? null) : null,
+          rro_state_at_reading: report.rro_state_at_upload,
+          created_by_auth_id: input.actorAuthId,
+        });
+        byMethod[method]++;
       }
-      seen.add(key);
-
-      const normalised = reading.markerCode
-        ? dictionary.normalise(reading.markerCode, reading.value, reading.unit)
-        : null;
-      if (reading.markerCode === null) unmapped.push(reading.printedName);
-
-      rows.push({
-        profile_id: report.profile_id,
-        document_id: report.id,
-        page_number: reading.page,
-        source_snippet: reading.snippet,
-        printed_name: reading.printedName,
-        marker_code: reading.markerCode,
-        raw_value: reading.rawValue,
-        comparator: reading.comparator,
-        value: String(reading.value),
-        unit: reading.unit,
-        normalised_value: normalised ? String(normalised.value) : null,
-        normalised_unit: normalised ? normalised.unit : null,
-        lab_range_low: reading.labRange?.low == null ? null : String(reading.labRange.low),
-        lab_range_high: reading.labRange?.high == null ? null : String(reading.labRange.high),
-        lab_range_text: reading.labRange?.text ?? null,
-        measured_at: reading.measuredAt ? new Date(reading.measuredAt) : null,
-        status: 'proposed',
-        entry_method: 'extracted',
-        extraction_method: method,
-        confidence: reading.confidence.toFixed(3),
-        uncertain: reading.uncertain,
-        uncertain_reason: reading.uncertainReason,
-        model_id: method === 'model' ? (modelInfo?.modelId ?? null) : null,
-        prompt_version: method === 'model' ? (modelInfo?.promptVersion ?? null) : null,
-        rro_state_at_reading: report.rro_state_at_upload,
-        created_by_auth_id: input.actorAuthId,
-      });
-      byMethod[method]++;
-    }
-
-    if (rows.length > 0) await store.insertReadings(rows);
+      return rows;
+    });
 
     logger.info(
       {

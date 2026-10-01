@@ -20,7 +20,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0
+          "max": 0.9999
         },
         {
           "tier": "sub_optimal",
@@ -30,7 +30,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 4
+          "max": 4.9999
         },
         {
           "tier": "above_optimal",
@@ -39,13 +39,13 @@
         },
         {
           "tier": "high",
-          "min": 21,
+          "min": 20.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…4) overlaps sub_optimal (1…); sub_optimal (…5) overlaps above_optimal (5…). As received: Low <1 | Sub-Optimal 1–5 | Optimal <5 | Above Optimal 5–20 | High >20"
+      "reviewNote": "optimal is open below but not lowest; optimal (…4.9999) overlaps sub_optimal (1…); sub_optimal (…5) overlaps above_optimal (5…). As received: Low <1 | Sub-Optimal 1–5 | Optimal <5 | Above Optimal 5–20 | High >20"
     },
     {
       "sourceRowId": 42,
@@ -66,7 +66,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 19
+          "max": 19.9999
         },
         {
           "tier": "above_optimal",
@@ -75,7 +75,7 @@
         },
         {
           "tier": "high",
-          "min": 41,
+          "min": 40.0001,
           "max": null
         }
       ],
@@ -102,7 +102,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.2
+          "max": 0.2999
         },
         {
           "tier": "sub_optimal",
@@ -112,7 +112,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 0.5
+          "max": 0.5999
         },
         {
           "tier": "above_optimal",
@@ -121,13 +121,13 @@
         },
         {
           "tier": "high",
-          "min": 0.9,
+          "min": 0.8001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…0.5) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.6…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.6 | Above Optimal 0.6–0.8 | High >0.8"
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.5999) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.6…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.6 | Above Optimal 0.6–0.8 | High >0.8"
     },
     {
       "sourceRowId": 44,
@@ -148,7 +148,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.2
+          "max": 0.2999
         },
         {
           "tier": "sub_optimal",
@@ -158,7 +158,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 0.4
+          "max": 0.4999
         },
         {
           "tier": "above_optimal",
@@ -167,13 +167,13 @@
         },
         {
           "tier": "high",
-          "min": 0.9,
+          "min": 0.8001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…0.4) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.5…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.5 | Above Optimal 0.5–0.8 | High >0.8"
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.4999) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.5…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.5 | Above Optimal 0.5–0.8 | High >0.8"
     },
     {
       "sourceRowId": 45,
@@ -194,7 +194,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 119
+          "max": 119.9999
         },
         {
           "tier": "sub_optimal",
@@ -203,7 +203,7 @@
         },
         {
           "tier": "optimal",
-          "min": 131,
+          "min": 130.0001,
           "max": null
         }
       ],
@@ -230,7 +230,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 119
+          "max": 119.9999
         },
         {
           "tier": "sub_optimal",
@@ -239,13 +239,13 @@
         },
         {
           "tier": "optimal",
-          "min": 151,
+          "min": 150.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "gap between sub_optimal (…130) and optimal (151…). As received: Low <120 | Sub-Optimal 120–130 | Optimal >150"
+      "reviewNote": "gap between sub_optimal (…130) and optimal (150.0001…). As received: Low <120 | Sub-Optimal 120–130 | Optimal >150"
     },
     {
       "sourceRowId": 47,
@@ -271,7 +271,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 79
+          "max": 79.9999
         },
         {
           "tier": "above_optimal",
@@ -280,7 +280,7 @@
         },
         {
           "tier": "high",
-          "min": 101,
+          "min": 100.0001,
           "max": null
         }
       ],
@@ -307,7 +307,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4
+          "max": 4.9999
         },
         {
           "tier": "sub_optimal",
@@ -326,7 +326,7 @@
         },
         {
           "tier": "high",
-          "min": 11,
+          "min": 10.0001,
           "max": null
         }
       ],
@@ -353,7 +353,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.2
+          "max": 0.2999
         },
         {
           "tier": "sub_optimal",
@@ -363,7 +363,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 0.5
+          "max": 0.5999
         },
         {
           "tier": "above_optimal",
@@ -372,13 +372,13 @@
         },
         {
           "tier": "high",
-          "min": 3.1,
+          "min": 3.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…0.5) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.6…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.6 | Above Optimal 0.6–3.0 | High >3.0"
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.5999) overlaps sub_optimal (0.3…); sub_optimal (…0.6) overlaps above_optimal (0.6…). As received: Low <0.3 | Sub-Optimal 0.3–0.6 | Optimal <0.6 | Above Optimal 0.6–3.0 | High >3.0"
     },
     {
       "sourceRowId": 50,
@@ -399,7 +399,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "sub_optimal",
@@ -409,7 +409,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 29
+          "max": 29.9999
         },
         {
           "tier": "above_optimal",
@@ -418,13 +418,13 @@
         },
         {
           "tier": "high",
-          "min": 51,
+          "min": 50.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…29) overlaps sub_optimal (10…); sub_optimal (…30) overlaps above_optimal (30…). As received: Low <10 | Sub-Optimal 10–30 | Optimal <30 | Above Optimal 30–50 | High >50"
+      "reviewNote": "optimal is open below but not lowest; optimal (…29.9999) overlaps sub_optimal (10…); sub_optimal (…30) overlaps above_optimal (30…). As received: Low <10 | Sub-Optimal 10–30 | Optimal <30 | Above Optimal 30–50 | High >50"
     },
     {
       "sourceRowId": 51,
@@ -445,7 +445,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 119
+          "max": 119.9999
         },
         {
           "tier": "sub_optimal",
@@ -455,7 +455,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 174
+          "max": 174.9999
         },
         {
           "tier": "above_optimal",
@@ -464,13 +464,13 @@
         },
         {
           "tier": "high",
-          "min": 201,
+          "min": 200.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…174) overlaps sub_optimal (120…); sub_optimal (…175) overlaps above_optimal (175…). As received: Low <120 | Sub-Optimal 120–175 | Optimal <175 | Above Optimal 175–200 | High >200"
+      "reviewNote": "optimal is open below but not lowest; optimal (…174.9999) overlaps sub_optimal (120…); sub_optimal (…175) overlaps above_optimal (175…). As received: Low <120 | Sub-Optimal 120–175 | Optimal <175 | Above Optimal 175–200 | High >200"
     },
     {
       "sourceRowId": 52,
@@ -491,7 +491,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 149
+          "max": 149.9999
         },
         {
           "tier": "sub_optimal",
@@ -510,7 +510,7 @@
         },
         {
           "tier": "high",
-          "min": 221,
+          "min": 220.0001,
           "max": null
         }
       ],
@@ -537,7 +537,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 39
+          "max": 39.9999
         },
         {
           "tier": "sub_optimal",
@@ -556,7 +556,7 @@
         },
         {
           "tier": "high",
-          "min": 101,
+          "min": 100.0001,
           "max": null
         }
       ],
@@ -583,7 +583,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 49
+          "max": 49.9999
         },
         {
           "tier": "sub_optimal",
@@ -602,7 +602,7 @@
         },
         {
           "tier": "high",
-          "min": 101,
+          "min": 100.0001,
           "max": null
         }
       ],
@@ -629,7 +629,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.2
+          "max": 0.2999
         },
         {
           "tier": "sub_optimal",
@@ -638,7 +638,7 @@
         },
         {
           "tier": "optimal",
-          "min": 0.5,
+          "min": 0.4001,
           "max": null
         }
       ],
@@ -670,7 +670,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 89
+          "max": 89.9999
         },
         {
           "tier": "above_optimal",
@@ -679,13 +679,13 @@
         },
         {
           "tier": "high",
-          "min": 111,
+          "min": 110.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal (…89) overlaps sub_optimal (70…); sub_optimal (…90) overlaps above_optimal (90…). As received: Sub-Optimal 70–90 | Optimal <90 | Above Optimal 90–110 | High >110"
+      "reviewNote": "optimal (…89.9999) overlaps sub_optimal (70…); sub_optimal (…90) overlaps above_optimal (90…). As received: Sub-Optimal 70–90 | Optimal <90 | Above Optimal 90–110 | High >110"
     },
     {
       "sourceRowId": 57,
@@ -706,7 +706,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 1.4
+          "max": 1.4999
         },
         {
           "tier": "sub_optimal",
@@ -716,7 +716,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 2.4
+          "max": 2.4999
         },
         {
           "tier": "above_optimal",
@@ -725,13 +725,13 @@
         },
         {
           "tier": "high",
-          "min": 3.1,
+          "min": 3.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…2.4) overlaps sub_optimal (1.5…); sub_optimal (…2.5) overlaps above_optimal (2.5…). As received: Low <1.5 | Sub-Optimal 1.5–2.5 | Optimal <2.5 | Above Optimal 2.5–3.0 | High >3.0"
+      "reviewNote": "optimal is open below but not lowest; optimal (…2.4999) overlaps sub_optimal (1.5…); sub_optimal (…2.5) overlaps above_optimal (2.5…). As received: Low <1.5 | Sub-Optimal 1.5–2.5 | Optimal <2.5 | Above Optimal 2.5–3.0 | High >3.0"
     },
     {
       "sourceRowId": 58,
@@ -757,7 +757,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 109
+          "max": 109.9999
         },
         {
           "tier": "above_optimal",
@@ -766,13 +766,13 @@
         },
         {
           "tier": "high",
-          "min": 131,
+          "min": 130.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal (…109) overlaps sub_optimal (80…); sub_optimal (…110) overlaps above_optimal (110…). As received: Sub-Optimal 80–110 | Optimal <110 | Above Optimal 110–130 | High >130"
+      "reviewNote": "optimal (…109.9999) overlaps sub_optimal (80…); sub_optimal (…110) overlaps above_optimal (110…). As received: Sub-Optimal 80–110 | Optimal <110 | Above Optimal 110–130 | High >130"
     },
     {
       "sourceRowId": 59,
@@ -793,7 +793,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 2.9
+          "max": 2.9999
         },
         {
           "tier": "sub_optimal",
@@ -803,7 +803,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 3.4
+          "max": 3.4999
         },
         {
           "tier": "above_optimal",
@@ -812,13 +812,13 @@
         },
         {
           "tier": "high",
-          "min": 4.6,
+          "min": 4.5001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…3.4) overlaps sub_optimal (3…); sub_optimal (…3.5) overlaps above_optimal (3.5…). As received: Low <3.0 | Sub-Optimal 3.0–3.5 | Optimal <3.5 | Above Optimal 3.5–4.5 | High >4.5"
+      "reviewNote": "optimal is open below but not lowest; optimal (…3.4999) overlaps sub_optimal (3…); sub_optimal (…3.5) overlaps above_optimal (3.5…). As received: Low <3.0 | Sub-Optimal 3.0–3.5 | Optimal <3.5 | Above Optimal 3.5–4.5 | High >4.5"
     },
     {
       "sourceRowId": 60,
@@ -839,7 +839,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0
+          "max": 0.9999
         },
         {
           "tier": "sub_optimal",
@@ -849,7 +849,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 1.4
+          "max": 1.4999
         },
         {
           "tier": "above_optimal",
@@ -858,13 +858,13 @@
         },
         {
           "tier": "high",
-          "min": 2.1,
+          "min": 2.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…1.4) overlaps sub_optimal (1…); sub_optimal (…1.5) overlaps above_optimal (1.5…). As received: Low <1 | Sub-Optimal 1–1.5 | Optimal <1.5 | Above Optimal 1.5–2.0 | High >2.0"
+      "reviewNote": "optimal is open below but not lowest; optimal (…1.4999) overlaps sub_optimal (1…); sub_optimal (…1.5) overlaps above_optimal (1.5…). As received: Low <1 | Sub-Optimal 1–1.5 | Optimal <1.5 | Above Optimal 1.5–2.0 | High >2.0"
     },
     {
       "sourceRowId": 61,
@@ -885,7 +885,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 59
+          "max": 59.9999
         },
         {
           "tier": "sub_optimal",
@@ -895,7 +895,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 74
+          "max": 74.9999
         },
         {
           "tier": "above_optimal",
@@ -904,13 +904,13 @@
         },
         {
           "tier": "high",
-          "min": 101,
+          "min": 100.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…74) overlaps sub_optimal (60…); sub_optimal (…75) overlaps above_optimal (75…). As received: Low <60 | Sub-Optimal 60–75 | Optimal <75 | Above Optimal 75–100 | High >100"
+      "reviewNote": "optimal is open below but not lowest; optimal (…74.9999) overlaps sub_optimal (60…); sub_optimal (…75) overlaps above_optimal (75…). As received: Low <60 | Sub-Optimal 60–75 | Optimal <75 | Above Optimal 75–100 | High >100"
     },
     {
       "sourceRowId": 62,
@@ -931,7 +931,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "sub_optimal",
@@ -941,7 +941,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 14
+          "max": 14.9999
         },
         {
           "tier": "above_optimal",
@@ -950,13 +950,13 @@
         },
         {
           "tier": "high",
-          "min": 21,
+          "min": 20.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…14) overlaps sub_optimal (10…); sub_optimal (…15) overlaps above_optimal (15…). As received: Low <10 | Sub-Optimal 10–15 | Optimal <15 | Above Optimal 15–20 | High >20"
+      "reviewNote": "optimal is open below but not lowest; optimal (…14.9999) overlaps sub_optimal (10…); sub_optimal (…15) overlaps above_optimal (15…). As received: Low <10 | Sub-Optimal 10–15 | Optimal <15 | Above Optimal 15–20 | High >20"
     },
     {
       "sourceRowId": 63,
@@ -977,7 +977,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 5
+          "max": 5.9999
         },
         {
           "tier": "sub_optimal",
@@ -987,7 +987,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "above_optimal",
@@ -996,13 +996,13 @@
         },
         {
           "tier": "high",
-          "min": 21,
+          "min": 20.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…9) overlaps sub_optimal (6…); sub_optimal (…10) overlaps above_optimal (10…). As received: Low <6 | Sub-Optimal 6–10 | Optimal <10 | Above Optimal 10–20 | High >20"
+      "reviewNote": "optimal is open below but not lowest; optimal (…9.9999) overlaps sub_optimal (6…); sub_optimal (…10) overlaps above_optimal (10…). As received: Low <6 | Sub-Optimal 6–10 | Optimal <10 | Above Optimal 10–20 | High >20"
     },
     {
       "sourceRowId": 64,
@@ -1023,7 +1023,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 12.9
+          "max": 12.9999
         },
         {
           "tier": "sub_optimal",
@@ -1042,7 +1042,7 @@
         },
         {
           "tier": "high",
-          "min": 17.1,
+          "min": 17.0001,
           "max": null
         }
       ],
@@ -1069,7 +1069,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 38
+          "max": 38.9999
         },
         {
           "tier": "sub_optimal",
@@ -1088,7 +1088,7 @@
         },
         {
           "tier": "high",
-          "min": 51,
+          "min": 50.0001,
           "max": null
         }
       ],
@@ -1115,7 +1115,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4.4
+          "max": 4.4999
         },
         {
           "tier": "sub_optimal",
@@ -1134,7 +1134,7 @@
         },
         {
           "tier": "high",
-          "min": 6.1,
+          "min": 6.0001,
           "max": null
         }
       ],
@@ -1161,7 +1161,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 79
+          "max": 79.9999
         },
         {
           "tier": "sub_optimal",
@@ -1180,7 +1180,7 @@
         },
         {
           "tier": "high",
-          "min": 99,
+          "min": 98.0001,
           "max": null
         }
       ],
@@ -1207,7 +1207,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 25
+          "max": 25.9999
         },
         {
           "tier": "sub_optimal",
@@ -1226,7 +1226,7 @@
         },
         {
           "tier": "high",
-          "min": 36,
+          "min": 35.0001,
           "max": null
         }
       ],
@@ -1253,7 +1253,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 31
+          "max": 31.9999
         },
         {
           "tier": "sub_optimal",
@@ -1272,7 +1272,7 @@
         },
         {
           "tier": "high",
-          "min": 37,
+          "min": 36.0001,
           "max": null
         }
       ],
@@ -1299,7 +1299,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 37
+          "max": 37.9999
         },
         {
           "tier": "sub_optimal",
@@ -1318,7 +1318,7 @@
         },
         {
           "tier": "high",
-          "min": 51,
+          "min": 50.0001,
           "max": null
         }
       ],
@@ -1345,7 +1345,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 12.4
+          "max": 12.4999
         },
         {
           "tier": "sub_optimal",
@@ -1364,7 +1364,7 @@
         },
         {
           "tier": "high",
-          "min": 14.6,
+          "min": 14.5001,
           "max": null
         }
       ],
@@ -1391,7 +1391,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4.1
+          "max": 4.1999
         },
         {
           "tier": "sub_optimal",
@@ -1410,7 +1410,7 @@
         },
         {
           "tier": "high",
-          "min": 9.1,
+          "min": 9.0001,
           "max": null
         }
       ],
@@ -1437,7 +1437,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 39
+          "max": 39.9999
         },
         {
           "tier": "sub_optimal",
@@ -1456,7 +1456,7 @@
         },
         {
           "tier": "high",
-          "min": 71,
+          "min": 70.0001,
           "max": null
         }
       ],
@@ -1483,7 +1483,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 17
+          "max": 17.9999
         },
         {
           "tier": "sub_optimal",
@@ -1502,7 +1502,7 @@
         },
         {
           "tier": "high",
-          "min": 49,
+          "min": 48.0001,
           "max": null
         }
       ],
@@ -1529,7 +1529,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 1
+          "max": 1.9999
         },
         {
           "tier": "sub_optimal",
@@ -1548,7 +1548,7 @@
         },
         {
           "tier": "high",
-          "min": 10,
+          "min": 9.0001,
           "max": null
         }
       ],
@@ -1575,7 +1575,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.4
+          "max": 0.4999
         },
         {
           "tier": "sub_optimal",
@@ -1594,7 +1594,7 @@
         },
         {
           "tier": "high",
-          "min": 8,
+          "min": 7.0001,
           "max": null
         }
       ],
@@ -1621,7 +1621,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.1
+          "max": 0.1999
         },
         {
           "tier": "sub_optimal",
@@ -1640,7 +1640,7 @@
         },
         {
           "tier": "high",
-          "min": 3,
+          "min": 2.0001,
           "max": null
         }
       ],
@@ -1667,7 +1667,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0
+          "max": 0.0999
         },
         {
           "tier": "sub_optimal",
@@ -1677,7 +1677,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 0.4
+          "max": 0.4999
         },
         {
           "tier": "above_optimal",
@@ -1686,13 +1686,13 @@
         },
         {
           "tier": "high",
-          "min": 1.1,
+          "min": 1.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…0.4) overlaps sub_optimal (0.1…); sub_optimal (…0.5) overlaps above_optimal (0.5…). As received: Low <0.1 | Sub-Optimal 0.1–0.5 | Optimal <0.5 | Above Optimal 0.5–1.0 | High >1.0"
+      "reviewNote": "optimal is open below but not lowest; optimal (…0.4999) overlaps sub_optimal (0.1…); sub_optimal (…0.5) overlaps above_optimal (0.5…). As received: Low <0.1 | Sub-Optimal 0.1–0.5 | Optimal <0.5 | Above Optimal 0.5–1.0 | High >1.0"
     },
     {
       "sourceRowId": 79,
@@ -1717,7 +1717,7 @@
         },
         {
           "tier": "high",
-          "min": 1,
+          "min": 0.0001,
           "max": null
         }
       ],
@@ -1744,7 +1744,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 1.4
+          "max": 1.4999
         },
         {
           "tier": "sub_optimal",
@@ -1763,7 +1763,7 @@
         },
         {
           "tier": "high",
-          "min": 7.6,
+          "min": 7.5001,
           "max": null
         }
       ],
@@ -1790,7 +1790,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.9
+          "max": 0.9999
         },
         {
           "tier": "sub_optimal",
@@ -1809,7 +1809,7 @@
         },
         {
           "tier": "high",
-          "min": 5.1,
+          "min": 5.0001,
           "max": null
         }
       ],
@@ -1836,7 +1836,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.1
+          "max": 0.1999
         },
         {
           "tier": "sub_optimal",
@@ -1855,7 +1855,7 @@
         },
         {
           "tier": "high",
-          "min": 1.6,
+          "min": 1.5001,
           "max": null
         }
       ],
@@ -1882,7 +1882,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0
+          "max": 0.0099
         },
         {
           "tier": "sub_optimal",
@@ -1901,7 +1901,7 @@
         },
         {
           "tier": "high",
-          "min": 0.21,
+          "min": 0.2001,
           "max": null
         }
       ],
@@ -1928,7 +1928,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.04
+          "max": 0.0499
         },
         {
           "tier": "sub_optimal",
@@ -1947,7 +1947,7 @@
         },
         {
           "tier": "high",
-          "min": 0.9,
+          "min": 0.8001,
           "max": null
         }
       ],
@@ -1974,7 +1974,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 0.14
+          "max": 0.1499
         },
         {
           "tier": "above_optimal",
@@ -1983,7 +1983,7 @@
         },
         {
           "tier": "high",
-          "min": 0.26,
+          "min": 0.2501,
           "max": null
         }
       ],
@@ -2010,7 +2010,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 149
+          "max": 149.9999
         },
         {
           "tier": "sub_optimal",
@@ -2029,7 +2029,7 @@
         },
         {
           "tier": "high",
-          "min": 401,
+          "min": 400.0001,
           "max": null
         }
       ],
@@ -2056,7 +2056,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 1.5
+          "max": 1.5999
         },
         {
           "tier": "sub_optimal",
@@ -2075,7 +2075,7 @@
         },
         {
           "tier": "high",
-          "min": 2.7,
+          "min": 2.6001,
           "max": null
         }
       ],
@@ -2102,7 +2102,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 27
+          "max": 27.9999
         },
         {
           "tier": "sub_optimal",
@@ -2121,7 +2121,7 @@
         },
         {
           "tier": "high",
-          "min": 111,
+          "min": 110.0001,
           "max": null
         }
       ],
@@ -2148,7 +2148,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 12
+          "max": 12.9999
         },
         {
           "tier": "sub_optimal",
@@ -2167,7 +2167,7 @@
         },
         {
           "tier": "high",
-          "min": 71,
+          "min": 70.0001,
           "max": null
         }
       ],
@@ -2194,7 +2194,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "sub_optimal",
@@ -2213,7 +2213,7 @@
         },
         {
           "tier": "high",
-          "min": 25,
+          "min": 24.0001,
           "max": null
         }
       ],
@@ -2240,7 +2240,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 6
+          "max": 6.9999
         },
         {
           "tier": "sub_optimal",
@@ -2259,7 +2259,7 @@
         },
         {
           "tier": "high",
-          "min": 26,
+          "min": 25.0001,
           "max": null
         }
       ],
@@ -2286,7 +2286,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 8.2
+          "max": 8.2999
         },
         {
           "tier": "sub_optimal",
@@ -2305,7 +2305,7 @@
         },
         {
           "tier": "high",
-          "min": 10.3,
+          "min": 10.2001,
           "max": null
         }
       ],
@@ -2332,7 +2332,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.5
+          "max": 0.5999
         },
         {
           "tier": "sub_optimal",
@@ -2351,7 +2351,7 @@
         },
         {
           "tier": "high",
-          "min": 1.8,
+          "min": 1.7001,
           "max": null
         }
       ],
@@ -2378,7 +2378,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.6
+          "max": 0.6999
         },
         {
           "tier": "sub_optimal",
@@ -2397,7 +2397,7 @@
         },
         {
           "tier": "high",
-          "min": 1.6,
+          "min": 1.5001,
           "max": null
         }
       ],
@@ -2424,7 +2424,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 5
+          "max": 5.9999
         },
         {
           "tier": "sub_optimal",
@@ -2443,7 +2443,7 @@
         },
         {
           "tier": "high",
-          "min": 21,
+          "min": 20.0001,
           "max": null
         }
       ],
@@ -2470,7 +2470,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 11
+          "max": 11.9999
         },
         {
           "tier": "sub_optimal",
@@ -2489,7 +2489,7 @@
         },
         {
           "tier": "high",
-          "min": 50,
+          "min": 49.0001,
           "max": null
         }
       ],
@@ -2516,7 +2516,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 3.4
+          "max": 3.4999
         },
         {
           "tier": "sub_optimal",
@@ -2535,7 +2535,7 @@
         },
         {
           "tier": "high",
-          "min": 7.1,
+          "min": 7.0001,
           "max": null
         }
       ],
@@ -2562,7 +2562,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 59
+          "max": 59.9999
         },
         {
           "tier": "sub_optimal",
@@ -2571,7 +2571,7 @@
         },
         {
           "tier": "optimal",
-          "min": 91,
+          "min": 90.0001,
           "max": null
         },
         {
@@ -2582,7 +2582,7 @@
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "gap between above_optimal (…89) and optimal (91…). As received: Low <60 | Sub-Optimal 60–74 | Optimal >90 | Above Optimal 75–89"
+      "reviewNote": "gap between above_optimal (…89) and optimal (90.0001…). As received: Low <60 | Sub-Optimal 60–74 | Optimal >90 | Above Optimal 75–89"
     },
     {
       "sourceRowId": 100,
@@ -2603,7 +2603,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 39
+          "max": 39.9999
         },
         {
           "tier": "sub_optimal",
@@ -2622,7 +2622,7 @@
         },
         {
           "tier": "high",
-          "min": 221,
+          "min": 220.0001,
           "max": null
         }
       ],
@@ -2649,7 +2649,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 21
+          "max": 21.9999
         },
         {
           "tier": "sub_optimal",
@@ -2668,7 +2668,7 @@
         },
         {
           "tier": "high",
-          "min": 171,
+          "min": 170.0001,
           "max": null
         }
       ],
@@ -2695,7 +2695,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 6
+          "max": 6.9999
         },
         {
           "tier": "sub_optimal",
@@ -2714,7 +2714,7 @@
         },
         {
           "tier": "high",
-          "min": 24,
+          "min": 23.0001,
           "max": null
         }
       ],
@@ -2741,7 +2741,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 1
+          "max": 1.9999
         },
         {
           "tier": "sub_optimal",
@@ -2760,7 +2760,7 @@
         },
         {
           "tier": "high",
-          "min": 15,
+          "min": 14.0001,
           "max": null
         }
       ],
@@ -2787,7 +2787,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 69
+          "max": 69.9999
         },
         {
           "tier": "sub_optimal",
@@ -2806,7 +2806,7 @@
         },
         {
           "tier": "high",
-          "min": 301,
+          "min": 300.0001,
           "max": null
         }
       ],
@@ -2833,7 +2833,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4
+          "max": 4.9999
         },
         {
           "tier": "sub_optimal",
@@ -2852,7 +2852,7 @@
         },
         {
           "tier": "high",
-          "min": 61,
+          "min": 60.0001,
           "max": null
         }
       ],
@@ -2879,7 +2879,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 129
+          "max": 129.9999
         },
         {
           "tier": "sub_optimal",
@@ -2898,7 +2898,7 @@
         },
         {
           "tier": "high",
-          "min": 801,
+          "min": 800.0001,
           "max": null
         }
       ],
@@ -2925,7 +2925,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 99
+          "max": 99.9999
         },
         {
           "tier": "sub_optimal",
@@ -2944,7 +2944,7 @@
         },
         {
           "tier": "high",
-          "min": 501,
+          "min": 500.0001,
           "max": null
         }
       ],
@@ -2971,7 +2971,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "sub_optimal",
@@ -2990,7 +2990,7 @@
         },
         {
           "tier": "high",
-          "min": 71,
+          "min": 70.0001,
           "max": null
         }
       ],
@@ -3017,7 +3017,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "sub_optimal",
@@ -3036,7 +3036,7 @@
         },
         {
           "tier": "high",
-          "min": 71,
+          "min": 70.0001,
           "max": null
         }
       ],
@@ -3063,7 +3063,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.4
+          "max": 0.4999
         },
         {
           "tier": "sub_optimal",
@@ -3082,7 +3082,7 @@
         },
         {
           "tier": "high",
-          "min": 5.1,
+          "min": 5.0001,
           "max": null
         }
       ],
@@ -3109,7 +3109,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.4
+          "max": 0.4999
         },
         {
           "tier": "sub_optimal",
@@ -3128,7 +3128,7 @@
         },
         {
           "tier": "high",
-          "min": 5.1,
+          "min": 5.0001,
           "max": null
         }
       ],
@@ -3155,7 +3155,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 349
+          "max": 349.9999
         },
         {
           "tier": "sub_optimal",
@@ -3174,7 +3174,7 @@
         },
         {
           "tier": "high",
-          "min": 1001,
+          "min": 1000.0001,
           "max": null
         }
       ],
@@ -3201,7 +3201,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 349
+          "max": 349.9999
         },
         {
           "tier": "sub_optimal",
@@ -3220,13 +3220,13 @@
         },
         {
           "tier": "high",
-          "min": 1001,
+          "min": 1000.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "low (…349) overlaps optimal (10…); gap between optimal (…70) and sub_optimal (350…); gap between sub_optimal (…450) and above_optimal (851…). As received: Low <350 | Sub-Optimal 350–450 | Optimal 10–70 | Above Optimal 851–1000 | High >1000"
+      "reviewNote": "low (…349.9999) overlaps optimal (10…); gap between optimal (…70) and sub_optimal (350…); gap between sub_optimal (…450) and above_optimal (851…). As received: Low <350 | Sub-Optimal 350–450 | Optimal 10–70 | Above Optimal 851–1000 | High >1000"
     },
     {
       "sourceRowId": 114,
@@ -3247,7 +3247,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 79
+          "max": 79.9999
         },
         {
           "tier": "sub_optimal",
@@ -3266,7 +3266,7 @@
         },
         {
           "tier": "high",
-          "min": 211,
+          "min": 210.0001,
           "max": null
         }
       ],
@@ -3293,7 +3293,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4.4
+          "max": 4.4999
         },
         {
           "tier": "sub_optimal",
@@ -3312,7 +3312,7 @@
         },
         {
           "tier": "high",
-          "min": 14.1,
+          "min": 14.0001,
           "max": null
         }
       ],
@@ -3339,7 +3339,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.4
+          "max": 0.4999
         },
         {
           "tier": "sub_optimal",
@@ -3358,7 +3358,7 @@
         },
         {
           "tier": "high",
-          "min": 4.1,
+          "min": 4.0001,
           "max": null
         }
       ],
@@ -3385,7 +3385,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 19
+          "max": 19.9999
         },
         {
           "tier": "sub_optimal",
@@ -3404,7 +3404,7 @@
         },
         {
           "tier": "high",
-          "min": 81,
+          "min": 80.0001,
           "max": null
         }
       ],
@@ -3431,7 +3431,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 2
+          "max": 2.9999
         },
         {
           "tier": "sub_optimal",
@@ -3450,7 +3450,7 @@
         },
         {
           "tier": "high",
-          "min": 61,
+          "min": 60.0001,
           "max": null
         }
       ],
@@ -3477,7 +3477,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 17
+          "max": 17.9999
         },
         {
           "tier": "sub_optimal",
@@ -3496,7 +3496,7 @@
         },
         {
           "tier": "high",
-          "min": 81,
+          "min": 80.0001,
           "max": null
         }
       ],
@@ -3523,7 +3523,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 19
+          "max": 19.9999
         },
         {
           "tier": "sub_optimal",
@@ -3542,7 +3542,7 @@
         },
         {
           "tier": "high",
-          "min": 81,
+          "min": 80.0001,
           "max": null
         }
       ],
@@ -3569,7 +3569,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 399
+          "max": 399.9999
         },
         {
           "tier": "sub_optimal",
@@ -3588,7 +3588,7 @@
         },
         {
           "tier": "high",
-          "min": 2001,
+          "min": 2000.0001,
           "max": null
         }
       ],
@@ -3615,7 +3615,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 15
+          "max": 15.9999
         },
         {
           "tier": "sub_optimal",
@@ -3634,7 +3634,7 @@
         },
         {
           "tier": "high",
-          "min": 81,
+          "min": 80.0001,
           "max": null
         }
       ],
@@ -3661,7 +3661,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 3.4
+          "max": 3.4999
         },
         {
           "tier": "sub_optimal",
@@ -3680,7 +3680,7 @@
         },
         {
           "tier": "high",
-          "min": 25,
+          "min": 24.0001,
           "max": null
         }
       ],
@@ -3707,7 +3707,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 139
+          "max": 139.9999
         },
         {
           "tier": "sub_optimal",
@@ -3726,7 +3726,7 @@
         },
         {
           "tier": "high",
-          "min": 701,
+          "min": 700.0001,
           "max": null
         }
       ],
@@ -3753,7 +3753,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 6
+          "max": 6.9999
         },
         {
           "tier": "sub_optimal",
@@ -3772,7 +3772,7 @@
         },
         {
           "tier": "high",
-          "min": 55,
+          "min": 54.0001,
           "max": null
         }
       ],
@@ -3799,7 +3799,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 199
+          "max": 199.9999
         },
         {
           "tier": "sub_optimal",
@@ -3818,7 +3818,7 @@
         },
         {
           "tier": "high",
-          "min": 1201,
+          "min": 1200.0001,
           "max": null
         }
       ],
@@ -3845,7 +3845,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4
+          "max": 4.9999
         },
         {
           "tier": "sub_optimal",
@@ -3864,7 +3864,7 @@
         },
         {
           "tier": "high",
-          "min": 41,
+          "min": 40.0001,
           "max": null
         }
       ],
@@ -3891,7 +3891,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4999
+          "max": 4999.9999
         },
         {
           "tier": "sub_optimal",
@@ -3910,7 +3910,7 @@
         },
         {
           "tier": "high",
-          "min": 20001,
+          "min": 20000.0001,
           "max": null
         }
       ],
@@ -3937,7 +3937,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.1
+          "max": 0.1999
         },
         {
           "tier": "sub_optimal",
@@ -3956,7 +3956,7 @@
         },
         {
           "tier": "high",
-          "min": 5.1,
+          "min": 5.0001,
           "max": null
         }
       ],
@@ -3983,7 +3983,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 79
+          "max": 79.9999
         },
         {
           "tier": "sub_optimal",
@@ -4002,7 +4002,7 @@
         },
         {
           "tier": "high",
-          "min": 110,
+          "min": 109.0001,
           "max": null
         }
       ],
@@ -4029,7 +4029,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0
+          "max": 0.0999
         },
         {
           "tier": "sub_optimal",
@@ -4048,7 +4048,7 @@
         },
         {
           "tier": "high",
-          "min": 1.6,
+          "min": 1.5001,
           "max": null
         }
       ],
@@ -4075,7 +4075,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 74
+          "max": 74.9999
         },
         {
           "tier": "sub_optimal",
@@ -4094,7 +4094,7 @@
         },
         {
           "tier": "high",
-          "min": 106,
+          "min": 105.0001,
           "max": null
         }
       ],
@@ -4121,7 +4121,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 199
+          "max": 199.9999
         },
         {
           "tier": "sub_optimal",
@@ -4140,7 +4140,7 @@
         },
         {
           "tier": "high",
-          "min": 286,
+          "min": 285.0001,
           "max": null
         }
       ],
@@ -4167,7 +4167,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4.6
+          "max": 4.6999
         },
         {
           "tier": "sub_optimal",
@@ -4186,7 +4186,7 @@
         },
         {
           "tier": "high",
-          "min": 5.7,
+          "min": 5.6001,
           "max": null
         }
       ],
@@ -4213,7 +4213,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 2
+          "max": 2.9999
         },
         {
           "tier": "sub_optimal",
@@ -4232,7 +4232,7 @@
         },
         {
           "tier": "high",
-          "min": 13,
+          "min": 12.0001,
           "max": null
         }
       ],
@@ -4259,7 +4259,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 97
+          "max": 97.9999
         },
         {
           "tier": "sub_optimal",
@@ -4278,7 +4278,7 @@
         },
         {
           "tier": "high",
-          "min": 110,
+          "min": 109.0001,
           "max": null
         }
       ],
@@ -4305,7 +4305,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 135
+          "max": 135.9999
         },
         {
           "tier": "sub_optimal",
@@ -4324,7 +4324,7 @@
         },
         {
           "tier": "high",
-          "min": 148,
+          "min": 147.0001,
           "max": null
         }
       ],
@@ -4351,7 +4351,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 69
+          "max": 69.9999
         },
         {
           "tier": "sub_optimal",
@@ -4370,7 +4370,7 @@
         },
         {
           "tier": "high",
-          "min": 136,
+          "min": 135.0001,
           "max": null
         }
       ],
@@ -4397,7 +4397,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 69
+          "max": 69.9999
         },
         {
           "tier": "sub_optimal",
@@ -4416,7 +4416,7 @@
         },
         {
           "tier": "high",
-          "min": 151,
+          "min": 150.0001,
           "max": null
         }
       ],
@@ -4443,7 +4443,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 19
+          "max": 19.9999
         },
         {
           "tier": "sub_optimal",
@@ -4462,7 +4462,7 @@
         },
         {
           "tier": "high",
-          "min": 46,
+          "min": 45.0001,
           "max": null
         }
       ],
@@ -4489,7 +4489,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 29
+          "max": 29.9999
         },
         {
           "tier": "sub_optimal",
@@ -4508,7 +4508,7 @@
         },
         {
           "tier": "high",
-          "min": 201,
+          "min": 200.0001,
           "max": null
         }
       ],
@@ -4535,7 +4535,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 64
+          "max": 64.9999
         },
         {
           "tier": "sub_optimal",
@@ -4554,7 +4554,7 @@
         },
         {
           "tier": "high",
-          "min": 181,
+          "min": 180.0001,
           "max": null
         }
       ],
@@ -4581,7 +4581,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 249
+          "max": 249.9999
         },
         {
           "tier": "sub_optimal",
@@ -4600,7 +4600,7 @@
         },
         {
           "tier": "high",
-          "min": 401,
+          "min": 400.0001,
           "max": null
         }
       ],
@@ -4627,7 +4627,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 114
+          "max": 114.9999
         },
         {
           "tier": "sub_optimal",
@@ -4646,7 +4646,7 @@
         },
         {
           "tier": "high",
-          "min": 301,
+          "min": 300.0001,
           "max": null
         }
       ],
@@ -4673,7 +4673,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 7.4
+          "max": 7.4999
         },
         {
           "tier": "sub_optimal",
@@ -4692,7 +4692,7 @@
         },
         {
           "tier": "high",
-          "min": 11.6,
+          "min": 11.5001,
           "max": null
         }
       ],
@@ -4719,7 +4719,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 8
+          "max": 8.9999
         },
         {
           "tier": "sub_optimal",
@@ -4738,7 +4738,7 @@
         },
         {
           "tier": "high",
-          "min": 18.1,
+          "min": 18.0001,
           "max": null
         }
       ],
@@ -4765,7 +4765,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 14
+          "max": 14.9999
         },
         {
           "tier": "sub_optimal",
@@ -4784,7 +4784,7 @@
         },
         {
           "tier": "high",
-          "min": 41,
+          "min": 40.0001,
           "max": null
         }
       ],
@@ -4811,7 +4811,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.17
+          "max": 0.1799
         },
         {
           "tier": "sub_optimal",
@@ -4830,7 +4830,7 @@
         },
         {
           "tier": "high",
-          "min": 0.41,
+          "min": 0.4001,
           "max": null
         }
       ],
@@ -4857,7 +4857,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "sub_optimal",
@@ -4867,7 +4867,7 @@
         {
           "tier": "optimal",
           "min": null,
-          "max": 29
+          "max": 29.9999
         },
         {
           "tier": "above_optimal",
@@ -4876,13 +4876,13 @@
         },
         {
           "tier": "high",
-          "min": 301,
+          "min": 300.0001,
           "max": null
         }
       ],
       "qualitativeLabels": [],
       "reviewStatus": "needs_review",
-      "reviewNote": "optimal is open below but not lowest; optimal (…29) overlaps sub_optimal (10…). As received: Low <10 | Sub-Optimal 10–29 | Optimal <30 | Above Optimal 30–300 | High >300"
+      "reviewNote": "optimal is open below but not lowest; optimal (…29.9999) overlaps sub_optimal (10…). As received: Low <10 | Sub-Optimal 10–29 | Optimal <30 | Above Optimal 30–300 | High >300"
     },
     {
       "sourceRowId": 172,
@@ -4903,7 +4903,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.9
+          "max": 0.9999
         },
         {
           "tier": "sub_optimal",
@@ -4922,7 +4922,7 @@
         },
         {
           "tier": "high",
-          "min": 2.6,
+          "min": 2.5001,
           "max": null
         }
       ],
@@ -4949,7 +4949,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 89
+          "max": 89.9999
         },
         {
           "tier": "sub_optimal",
@@ -4968,7 +4968,7 @@
         },
         {
           "tier": "high",
-          "min": 221,
+          "min": 220.0001,
           "max": null
         }
       ],
@@ -4995,7 +4995,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 39
+          "max": 39.9999
         },
         {
           "tier": "sub_optimal",
@@ -5014,7 +5014,7 @@
         },
         {
           "tier": "high",
-          "min": 141,
+          "min": 140.0001,
           "max": null
         }
       ],
@@ -5041,7 +5041,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 9
+          "max": 9.9999
         },
         {
           "tier": "sub_optimal",
@@ -5060,7 +5060,7 @@
         },
         {
           "tier": "high",
-          "min": 51,
+          "min": 50.0001,
           "max": null
         }
       ],
@@ -5087,7 +5087,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 5.9
+          "max": 5.9999
         },
         {
           "tier": "sub_optimal",
@@ -5106,7 +5106,7 @@
         },
         {
           "tier": "high",
-          "min": 8.6,
+          "min": 8.5001,
           "max": null
         }
       ],
@@ -5133,7 +5133,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 3.4
+          "max": 3.4999
         },
         {
           "tier": "sub_optimal",
@@ -5152,7 +5152,7 @@
         },
         {
           "tier": "high",
-          "min": 5.5,
+          "min": 5.4001,
           "max": null
         }
       ],
@@ -5179,7 +5179,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 1.9
+          "max": 1.9999
         },
         {
           "tier": "sub_optimal",
@@ -5198,7 +5198,7 @@
         },
         {
           "tier": "high",
-          "min": 4.1,
+          "min": 4.0001,
           "max": null
         }
       ],
@@ -5225,7 +5225,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 14
+          "max": 14.9999
         },
         {
           "tier": "sub_optimal",
@@ -5244,7 +5244,7 @@
         },
         {
           "tier": "high",
-          "min": 51,
+          "min": 50.0001,
           "max": null
         }
       ],
@@ -5271,7 +5271,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 6
+          "max": 6.9999
         },
         {
           "tier": "sub_optimal",
@@ -5290,7 +5290,7 @@
         },
         {
           "tier": "high",
-          "min": 56,
+          "min": 55.0001,
           "max": null
         }
       ],
@@ -5317,7 +5317,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.49
+          "max": 0.4999
         },
         {
           "tier": "sub_optimal",
@@ -5336,7 +5336,7 @@
         },
         {
           "tier": "high",
-          "min": 8.46,
+          "min": 8.4501,
           "max": null
         }
       ],
@@ -5769,7 +5769,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 1.004
+          "max": 1.0049
         },
         {
           "tier": "sub_optimal",
@@ -5788,7 +5788,7 @@
         },
         {
           "tier": "high",
-          "min": 1.031,
+          "min": 1.0301,
           "max": null
         }
       ],
@@ -5815,7 +5815,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 4.4
+          "max": 4.4999
         },
         {
           "tier": "sub_optimal",
@@ -5834,7 +5834,7 @@
         },
         {
           "tier": "high",
-          "min": 8.1,
+          "min": 8.0001,
           "max": null
         }
       ],
@@ -5987,7 +5987,7 @@
         {
           "tier": "low",
           "min": null,
-          "max": 0.6
+          "max": 0.6999
         },
         {
           "tier": "optimal",
@@ -5996,7 +5996,7 @@
         },
         {
           "tier": "high",
-          "min": 1.3,
+          "min": 1.2001,
           "max": null
         }
       ],

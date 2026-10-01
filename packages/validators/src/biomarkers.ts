@@ -7,6 +7,13 @@ import { markerCodeSchema } from './readings-extraction.js';
  * so a client that believes it set a field it cannot set finds out.
  */
 
+/**
+ * Largest value a lab result can take here. Far above any real one (platelets
+ * run to hundreds of thousands) and low enough that converting units cannot
+ * overflow the stored precision.
+ */
+export const MAX_LAB_VALUE = 10_000_000;
+
 /** Optional: the profile's sex and age are not held by this service. */
 export const subjectQuerySchema = z.object({
   sex: z.enum(['male', 'female']).optional(),
@@ -21,7 +28,7 @@ export const readingsQuerySchema = z
   .object({
     marker: markerCodeSchema.optional(),
     status: z.enum(READING_STATUSES).optional(),
-    page: z.coerce.number().int().min(1).default(1),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   })
   .merge(subjectQuerySchema)
@@ -37,7 +44,7 @@ export const referenceQuerySchema = z
  */
 export const correctReadingSchema = z
   .object({
-    value: z.number().finite().optional(),
+    value: z.number().finite().min(0).max(MAX_LAB_VALUE).optional(),
     unit: z.string().trim().min(1).max(40).optional(),
     markerCode: markerCodeSchema.optional(),
     note: z.string().trim().min(1).max(300).optional(),

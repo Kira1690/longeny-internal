@@ -11,9 +11,9 @@ import { validateTiers } from './tiers.js';
  *    with the reason, and never produces a tier
  *  - a row whose ranges cannot be read is `rejected`: listed, not seeded
  *
- * Tiers are inclusive. An exclusive bound (`<4.7`, `>5.6`) is moved one unit of its
- * last printed decimal inward (`≤4.6`, `≥5.7`), which is how a value printed at the
- * sheet's precision is read.
+ * Tiers are inclusive. An exclusive bound (`<4.7`, `>5.6`) is moved EXCLUSIVE_EPSILON
+ * (0.0001, the storage precision) inward (`≤4.6999`, `≥5.6001`), so no storable value
+ * falls between it and the neighbouring tier. `<=N`, `>=N` and `a–b` stay as written.
  */
 
 export const REFERENCE_SOURCE = 'client-reference-sheet-2025-10-24';
@@ -137,12 +137,15 @@ const labelKey = (s: string) => s.toLowerCase().replace(/[-_]/g, ' ').replace(/\
 const DASH = '[-\\u2010-\\u2015\\u2212\\uFFFD?]';
 const NUM = '(\\d+(?:\\.\\d+)?)';
 
-const decimalsIn = (token: string): number => {
-  const i = token.indexOf('.');
-  return i === -1 ? 0 : token.length - i - 1;
-};
+/**
+ * How far an exclusive bound sits from its number: the storage precision of
+ * `numeric(14,4)`. "<4.7" is "at most 4.6999", so no value a lab can report and we
+ * can store falls between it and the next tier. Encoding it one printed step inward
+ * ("4.6") would drop 4.65 into a gap and place it in the lower tier.
+ */
+export const EXCLUSIVE_EPSILON = 0.0001;
 
-const round = (n: number, d: number) => Number(n.toFixed(d));
+const round4 = (n: number) => Number(n.toFixed(4));
 
 /** One range as printed → an inclusive tier span; null when it cannot be read. */
 export function parseRangeToken(raw: string): { min: number | null; max: number | null } | null {
@@ -154,13 +157,11 @@ export function parseRangeToken(raw: string): { min: number | null; max: number 
   if (m) return { min: Number(m[1]), max: null };
   m = new RegExp(`^<${NUM}$`).exec(t);
   if (m) {
-    const d = decimalsIn(m[1] as string);
-    return { min: null, max: round(Number(m[1]) - 10 ** -d, d) };
+    return { min: null, max: round4(Number(m[1]) - EXCLUSIVE_EPSILON) };
   }
   m = new RegExp(`^>${NUM}$`).exec(t);
   if (m) {
-    const d = decimalsIn(m[1] as string);
-    return { min: round(Number(m[1]) + 10 ** -d, d), max: null };
+    return { min: round4(Number(m[1]) + EXCLUSIVE_EPSILON), max: null };
   }
   m = new RegExp(`^${NUM}${DASH}${NUM}$`).exec(t);
   if (m) return { min: Number(m[1]), max: Number(m[2]) };

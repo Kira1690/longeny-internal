@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { biomarker_readings, report_pages } from '../../db/schema.js';
 import { writePhiAccessLog } from '../phi-audit.service.js';
@@ -7,7 +7,6 @@ import {
   type ExtractionDeps,
   type ExtractionService,
   type ExtractionStore,
-  type NewReading,
   createExtractionService,
 } from './extraction.service.js';
 import type { ReportPageInput } from './types.js';
@@ -36,27 +35,27 @@ export function createDbExtractionStore(database: typeof db = db): ExtractionSto
       }));
     },
 
-    async existingReadings(documentId): Promise<ExistingReading[]> {
-      return database
-        .select({
-          marker_code: biomarker_readings.marker_code,
-          value: biomarker_readings.value,
-          unit: biomarker_readings.unit,
-          page_number: biomarker_readings.page_number,
-          source_snippet: biomarker_readings.source_snippet,
-        })
-        .from(biomarker_readings)
-        .where(
-          and(
-            eq(biomarker_readings.document_id, documentId),
-            ne(biomarker_readings.status, 'rejected'),
-          ),
-        );
-    },
-
-    async insertReadings(rows: NewReading[]): Promise<void> {
+    async storeNew(documentId, build): Promise<void> {
       await database.transaction(async (tx) => {
-        await tx.insert(biomarker_readings).values(rows);
+        // One extraction per report at a time, until this transaction ends.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${documentId}, 0))`);
+        const existing: ExistingReading[] = await tx
+          .select({
+            marker_code: biomarker_readings.marker_code,
+            value: biomarker_readings.value,
+            unit: biomarker_readings.unit,
+            page_number: biomarker_readings.page_number,
+            source_snippet: biomarker_readings.source_snippet,
+          })
+          .from(biomarker_readings)
+          .where(
+            and(
+              eq(biomarker_readings.document_id, documentId),
+              ne(biomarker_readings.status, 'rejected'),
+            ),
+          );
+        const rows = build(existing);
+        if (rows.length > 0) await tx.insert(biomarker_readings).values(rows);
       });
     },
   };
