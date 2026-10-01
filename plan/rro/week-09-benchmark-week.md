@@ -92,3 +92,11 @@ script; the raw CSV and sample xlsx stay internal.
 
 Pilot marker list confirm (Diabetes panel + related), critical thresholds, accuracy bar,
 resolution of the overlapping tiers, `apac.` billing / residency, whether the coach is in v1.
+
+## Update 2026-10-01 — extraction is parser-first, Sonnet is the fallback
+
+Decided by Vishal: a deterministic parser reads the report; only when it cannot does Sonnet
+extract (failed pages only). Both paths share one contract and the same checks (snippet in page
+text, value in snippet). Each reading records `extraction_method`. Full spec, API draft, open
+decisions D1–D10 and card re-sizing: `prep/planning/11-week9-benchmark-and-extraction.md`;
+tests: `prep/testing/week-09-benchmark-tests.md`. API and card re-sizing await sign-off.
