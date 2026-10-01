@@ -46,13 +46,16 @@ def parse_interval(text):
     t = t.replace("≤", "<=").replace("≥", ">=")
     m = re.fullmatch(rf"<\s*(=?)\s*({NUM})", t)
     if m:
-        return dict(lo=None, hi=float(m[2]), lo_incl=False, hi_incl=bool(m[1]), dec=decimals(m[2]))
+        return dict(lo=None, hi=float(m[2]), lo_incl=False, hi_incl=bool(m[1]), dec_lo=0, dec_hi=decimals(m[2]))
     m = re.fullmatch(rf">\s*(=?)\s*({NUM})", t)
     if m:
-        return dict(lo=float(m[2]), hi=None, lo_incl=bool(m[1]), hi_incl=False, dec=decimals(m[2]))
+        return dict(lo=float(m[2]), hi=None, lo_incl=bool(m[1]), hi_incl=False, dec_lo=decimals(m[2]), dec_hi=0)
     m = re.fullmatch(rf"({NUM})\s*-\s*({NUM})", t)
     if m:
-        return dict(lo=float(m[1]), hi=float(m[2]), lo_incl=True, hi_incl=True, dec=max(decimals(m[1]), decimals(m[2])))
+        return dict(lo=float(m[1]), hi=float(m[2]), lo_incl=True, hi_incl=True, dec_lo=decimals(m[1]), dec_hi=decimals(m[2]))
+    m = re.fullmatch(rf"({NUM})", t)  # a single printed value means exactly that value
+    if m:
+        return dict(lo=float(m[1]), hi=float(m[1]), lo_incl=True, hi_incl=True, dec_lo=decimals(m[1]), dec_hi=decimals(m[1]))
     return None
 
 
@@ -97,7 +100,8 @@ def analyse(row):
             elif b["lo"] < a["hi"] or (b["lo"] == a["hi"] and a["hi_incl"] and b["lo_incl"]):
                 problems.append(f"{a['tier']} and {b['tier']} overlap")
             else:
-                step = 10 ** -max(a["dec"], b["dec"])
+                # one unit in the last printed decimal of the TWO boundary numbers facing each other
+                step = 10 ** -max(a["dec_hi"], b["dec_lo"])
                 eff_hi = a["hi"] if a["hi_incl"] else a["hi"] - step
                 eff_lo = b["lo"] if b["lo_incl"] else b["lo"] + step
                 if eff_lo - eff_hi > step * 1.0000001 + 1e-12:
