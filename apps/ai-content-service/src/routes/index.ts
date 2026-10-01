@@ -1,3 +1,5 @@
+import { NotFoundError } from '@longeny/errors';
+import { and, eq, ne } from 'drizzle-orm';
 import { Elysia } from 'elysia';
 import { AdminController } from '../controllers/admin.controller.js';
 import { DocumentGenController } from '../controllers/document-gen.controller.js';
@@ -11,13 +13,19 @@ import { OnboardingController } from '../controllers/onboarding.controller.js';
 import { PostOnboardingController } from '../controllers/post-onboarding.controller.js';
 import { ProviderController } from '../controllers/provider.controller.js';
 import { RagController } from '../controllers/rag.controller.js';
+import { ReadingsController } from '../controllers/readings.controller.js';
 import { RecommendationController } from '../controllers/recommendation.controller.js';
 import { ReportController } from '../controllers/report.controller.js';
 import { RroAiController } from '../controllers/rro-ai.controller.js';
 import { SchedulingController } from '../controllers/scheduling.controller.js';
 import { SessionController } from '../controllers/session.controller.js';
+import { db } from '../db/index.js';
+import { documents } from '../db/schema.js';
 import { AdminService } from '../services/admin.service.js';
 import { BedrockService } from '../services/bedrock.service.js';
+import { getDictionary } from '../services/biomarkers/dictionary.js';
+import { BedrockExtractionModel } from '../services/biomarkers/extraction-model.js';
+import { createDbExtractionService } from '../services/biomarkers/extraction-store.js';
 import { DocumentGenService } from '../services/document-gen.service.js';
 import { DocumentService } from '../services/document.service.js';
 import { EmbeddingService } from '../services/embedding.service.js';
@@ -30,6 +38,7 @@ import { OnboardingOwnershipService } from '../services/onboarding-ownership.ser
 import { PostOnboardingService } from '../services/post-onboarding.service.js';
 import { ProfileAccessService } from '../services/profile-access.service.js';
 import { ProviderProfileService } from '../services/provider-profile.service.js';
+import { ReadingsService } from '../services/readings.service.js';
 import { RecommendationService } from '../services/recommendation.service.js';
 import type { ReportReader } from '../services/report-reader/reader.js';
 import { ReportService } from '../services/report.service.js';
@@ -50,6 +59,7 @@ import { createOnboardingRoutes } from './onboarding.routes.js';
 import { createPostOnboardingRoutes } from './post-onboarding.routes.js';
 import { createProviderRoutes } from './provider.routes.js';
 import { createRagRoutes } from './rag.routes.js';
+import { createReadingsRoutes } from './readings.routes.js';
 import { createRecommendationRoutes } from './recommendation.routes.js';
 import { createReportRoutes } from './report.routes.js';
 import { createRroAiRoutes } from './rro-ai.routes.js';
@@ -81,6 +91,39 @@ export function createRoutes(reader: ReportReader | null = null) {
   const notificationService = new NotificationService();
   const profileAccessService = new ProfileAccessService();
   const reportService = new ReportService(s3Service, profileAccessService, reader);
+  // ── Lab values and benchmarks ──
+  const dictionary = getDictionary();
+  const extractionModel = new BedrockExtractionModel();
+  const reportRef = async (reportId: string) => {
+    const [row] = await db
+      .select({
+        id: documents.id,
+        profile_id: documents.profile_id,
+        processing_status: documents.processing_status,
+        rro_state_at_upload: documents.rro_state_at_upload,
+      })
+      .from(documents)
+      .where(and(eq(documents.id, reportId), ne(documents.status, 'deleted')))
+      .limit(1);
+    if (!row || !row.profile_id) throw new NotFoundError('Report');
+    return { ...row, profile_id: row.profile_id };
+  };
+  // The HTTP route is audited by its own middleware, which also records the
+  // refusals that never reach the service; the service audit would double it.
+  const extraction = createDbExtractionService({
+    dictionary,
+    model: extractionModel,
+    loadReport: reportRef,
+    audit: async () => {},
+  });
+  // The signed internal route has no middleware, so the service writes the row.
+  const internalExtraction = createDbExtractionService({
+    dictionary,
+    model: extractionModel,
+    loadReport: reportRef,
+  });
+  const readingsService = new ReadingsService(profileAccessService, reportService, dictionary);
+  const readingsController = new ReadingsController(readingsService, reportService, extraction);
   const intakeService = new IntakeService();
   const rroAiService = new RroAiService(intakeService);
 
@@ -117,7 +160,8 @@ export function createRoutes(reader: ReportReader | null = null) {
     .use(createAdminRoutes(adminController))
     .use(createDocumentRoutes(documentController))
     .use(createReportRoutes(reportController))
-    .use(createInternalRoutes(internalController))
+    .use(createReadingsRoutes(readingsController))
+    .use(createInternalRoutes(internalController, internalExtraction))
     .use(createMatchingRoutes(matchingController))
     .use(createPostOnboardingRoutes(postOnboardingController))
     .use(createSchedulingRoutes(schedulingController))

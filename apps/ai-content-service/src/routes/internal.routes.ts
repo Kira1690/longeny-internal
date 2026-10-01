@@ -1,12 +1,40 @@
 import { verifyHmac } from '@longeny/middleware';
-import { Elysia } from 'elysia';
+import { Elysia, t } from 'elysia';
 import { config } from '../config/index.js';
 import type { InternalController } from '../controllers/internal.controller.js';
+import type { ExtractionService } from '../services/biomarkers/extraction.service.js';
 
-export function createInternalRoutes(controller: InternalController) {
-  return new Elysia({ prefix: '/internal' })
-    .use(verifyHmac(config.HMAC_SECRET))
-    .post('/embeddings/generate', controller.generateEmbedding)
-    .get('/gdpr/user-data/:userId', controller.getUserData)
-    .delete('/gdpr/user-data/:userId', controller.deleteUserData);
+export function createInternalRoutes(
+  controller: InternalController,
+  extraction: ExtractionService,
+) {
+  return (
+    new Elysia({ prefix: '/internal' })
+      .use(verifyHmac(config.HMAC_SECRET))
+      .post('/embeddings/generate', controller.generateEmbedding)
+      .get('/gdpr/user-data/:userId', controller.getUserData)
+      .delete('/gdpr/user-data/:userId', controller.deleteUserData)
+      // Service-to-service: the caller is trusted by signature, not by token, so
+      // it names the profile it believes the report belongs to and a mismatch is a 404.
+      .post(
+        '/reports/:reportId/extract',
+        async ({ params, body, set }) => {
+          const data = await extraction.extractReport({
+            documentId: params.reportId,
+            profileId: body.profileId,
+            actorAuthId: body.actorAuthId,
+            actorType: 'service',
+          });
+          set.status = 202;
+          return { success: true as const, data, meta: { timestamp: new Date().toISOString() } };
+        },
+        {
+          params: t.Object({ reportId: t.String({ format: 'uuid' }) }),
+          body: t.Object({
+            profileId: t.String({ format: 'uuid' }),
+            actorAuthId: t.String({ format: 'uuid' }),
+          }),
+        },
+      )
+  );
 }

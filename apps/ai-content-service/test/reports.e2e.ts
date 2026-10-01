@@ -796,14 +796,12 @@ try {
 
   // ── 13. Only through the gateway ───────────────────────────────────────────
 
-  console.log('\n13. The removed routes are gone from the gateway');
+  console.log('\n13. The routes that stay removed are gone from the gateway');
   via = GATEWAY;
 
-  for (const path of [
-    `/profiles/${dad}/benchmarks`,
-    `/profiles/${dad}/scores`,
-    '/reference-ranges',
-  ]) {
+  // Benchmarks came back in Week 9 (see biomarkers.e2e.ts); scores and the
+  // reference-ranges table do not exist.
+  for (const path of [`/profiles/${dad}/scores`, '/reference-ranges']) {
     r = await call('GET', path);
     check(`GET ${path.replace(dad, ':id')} → 404`, r.status === 404, r.status);
   }

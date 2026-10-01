@@ -761,7 +761,6 @@ export const onboarding_sessions = pgTable(
   }),
 );
 
-
 // ─────────────────────────────────────────────────────────────
 // Biomarkers — client reference tiers and readings read from reports
 // ─────────────────────────────────────────────────────────────
@@ -810,8 +809,14 @@ export const biomarker_reference = pgTable(
   (t) => ({
     marker_idx: index('biomarker_reference_marker_idx').on(t.marker_code, t.retired_at),
     panel_idx: index('biomarker_reference_panel_idx').on(t.panel_name),
-    source_row_unique: unique('biomarker_reference_source_row_unique').on(t.source, t.source_row_id),
-    code_format: check('biomarker_reference_code_format', sql`${t.marker_code} ~ '^[a-z][a-z0-9_]*$'`),
+    source_row_unique: unique('biomarker_reference_source_row_unique').on(
+      t.source,
+      t.source_row_id,
+    ),
+    code_format: check(
+      'biomarker_reference_code_format',
+      sql`${t.marker_code} ~ '^[a-z][a-z0-9_]*$'`,
+    ),
     age_ordered: check(
       'biomarker_reference_age_ordered',
       sql`${t.age_min_years} IS NULL OR ${t.age_max_years} IS NULL OR ${t.age_min_years} <= ${t.age_max_years}`,
@@ -886,7 +891,10 @@ export const biomarker_readings = pgTable(
       'biomarker_reading_code_format',
       sql`${t.marker_code} IS NULL OR ${t.marker_code} ~ '^[a-z][a-z0-9_]*$'`,
     ),
-    comparator_valid: check('biomarker_reading_comparator', sql`${t.comparator} IN ('=', '<', '>')`),
+    comparator_valid: check(
+      'biomarker_reading_comparator',
+      sql`${t.comparator} IN ('=', '<', '>')`,
+    ),
     confirmed_is_mapped: check(
       'biomarker_reading_confirmed_is_mapped',
       sql`${t.status} <> 'confirmed' OR ${t.marker_code} IS NOT NULL`,
