@@ -195,7 +195,7 @@ export const aiContentConfigSchema = requireDeployedSecrets(
      * access request and a data-residency decision, not a config change.
      */
     BEDROCK_MODEL_ID_RRO: z.string().default('apac.anthropic.claude-3-5-sonnet-20241022-v2:0'),
-    /** Sonnet model for reading values out of lab reports when the parser cannot. `global.` profile: works on this account via the instance role. */
+    /** Model for reading values out of lab reports when the parser cannot. `global.` profile: works on this account via the instance role. */
     BEDROCK_MODEL_ID_EXTRACTION: z
       .string()
       .default('global.anthropic.claude-sonnet-4-5-20250929-v1:0'),

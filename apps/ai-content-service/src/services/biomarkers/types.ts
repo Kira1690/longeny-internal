@@ -107,7 +107,7 @@ export interface BenchmarkResult {
 
 // ── Parser and extraction ────────────────────────────────────
 
-/** One stored page of a report (Week 8 `report_pages`). */
+/** One stored page of a report (`report_pages`). */
 export interface ReportPageInput {
   pageNumber: number;
   method: 'text_layer' | 'ocr';

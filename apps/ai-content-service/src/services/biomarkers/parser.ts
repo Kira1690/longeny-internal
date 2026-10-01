@@ -11,7 +11,7 @@ import {
 /**
  * Deterministic report parser — no model, no network.
  *
- * Reads the page text (and Textract tables) the report reader stored in Week 8
+ * Reads the page text (and Textract tables) the report reader stored by the report reader
  * and copies out `name · value · unit · printed range` rows. It decides for
  * each page whether it understood the page well enough to trust; a page it did
  * not understand goes to the model fallback instead, so nothing is guessed here.

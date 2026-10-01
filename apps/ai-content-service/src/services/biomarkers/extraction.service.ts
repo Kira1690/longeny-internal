@@ -20,7 +20,7 @@ const logger = createLogger('biomarker-extraction');
  * Reads a report's stored pages into **proposed** readings.
  *
  *   parser (deterministic) ──► pages it understood
- *                         └──► pages it did not ──► Sonnet fallback
+ *                         └──► pages it did not ──► model fallback
  *   every reading, either path ──► shared checks ──► one transaction
  *
  * A reading is a proposal until a clinician confirms it. If the model is needed

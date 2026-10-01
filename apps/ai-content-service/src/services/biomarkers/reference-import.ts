@@ -382,7 +382,7 @@ export function buildReport(result: ReferenceImport): ImportReport {
 
 // ── Generator ────────────────────────────────────────────────
 //
-//   bun run src/services/biomarkers/reference-import.ts [path/to/sheet.csv]
+//   bun run src/services/biomarkers/reference-import.ts <path/to/sheet.csv>
 //
 // Rewrites src/db/data/biomarker-reference.seed.json from the client's sheet. The
 // sheet itself is not shipped; the JSON is what the service seeds from.
@@ -390,13 +390,11 @@ export function buildReport(result: ReferenceImport): ImportReport {
 if (import.meta.main) {
   const { readFileSync, writeFileSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');
-  const defaultCsv = fileURLToPath(
-    new URL(
-      '../../../../../../prep/client-documents/week9-inputs/biomarkerreferences.csv',
-      import.meta.url,
-    ),
-  );
-  const csvPath = process.argv[2] ?? defaultCsv;
+  const csvPath = process.argv[2];
+  if (!csvPath) {
+    console.error('Usage: bun run reference-import.ts <path/to/sheet.csv>');
+    process.exit(1);
+  }
   const out = fileURLToPath(
     new URL('../../db/data/biomarker-reference.seed.json', import.meta.url),
   );

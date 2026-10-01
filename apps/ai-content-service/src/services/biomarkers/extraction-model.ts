@@ -57,7 +57,7 @@ export function parseJsonObject(text: string): unknown {
 }
 
 /**
- * Sonnet on Bedrock. No mock fallback: a fabricated lab value that a clinician
+ * The extraction model, on Bedrock. No mock fallback: a fabricated lab value that a clinician
  * sees as a real one is the worst failure this feature can produce. When the
  * model cannot be reached the caller gets a 503 and nothing is written.
  */
@@ -125,7 +125,7 @@ export class BedrockExtractionModel implements ExtractionModel {
     };
   }
 
-  /** One Anthropic Messages call. Temperature 0: the same page should read the same way twice. */
+  /** One model call. Temperature 0: the same page should read the same way twice. */
   private async invoke(
     system: string,
     user: string,
