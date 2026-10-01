@@ -8,3 +8,4 @@ export * from './payment.js';
 export * from './ai.js';
 export * from './rro.js';
 export * from './reports.js';
+export * from './biomarkers.js';

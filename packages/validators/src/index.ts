@@ -103,3 +103,6 @@ export {
   updateReportSchema,
 } from './reports.js';
 export type { DeclareReport, ReportTimelineQuery, UpdateReport } from './reports.js';
+
+// Biomarker extraction
+export * from './readings-extraction.js';

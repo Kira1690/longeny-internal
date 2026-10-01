@@ -1,4 +1,5 @@
 import type {
+  ReferenceTier,
   ReportPageMethod,
   ReportProcessingStatus,
   ReportReadMethod,
@@ -7,6 +8,7 @@ import type {
 } from '@longeny/types';
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -758,3 +760,151 @@ export const onboarding_sessions = pgTable(
     idx_profile: index('onboarding_session_profile_idx').on(t.profile_id),
   }),
 );
+
+
+// ─────────────────────────────────────────────────────────────
+// Biomarkers — client reference tiers and readings read from reports
+// ─────────────────────────────────────────────────────────────
+
+export const rangeSexEnum = pgEnum('range_sex', ['any', 'male', 'female']);
+export const referenceKindEnum = pgEnum('reference_kind', ['numeric', 'qualitative']);
+export const referenceReviewStatusEnum = pgEnum('reference_review_status', ['ok', 'needs_review']);
+export const readingStatusEnum = pgEnum('reading_status', ['proposed', 'confirmed', 'rejected']);
+export const readingEntryMethodEnum = pgEnum('reading_entry_method', ['manual', 'extracted']);
+export const extractionMethodEnum = pgEnum('extraction_method', ['parser', 'model']);
+
+/**
+ * The client's reference tiers, one row per marker (and per sex / age band where
+ * the sheet differs). Not patient data. A row whose tiers overlap or leave a gap
+ * is `needs_review` and never produces a tier.
+ */
+export const biomarker_reference = pgTable(
+  'biomarker_reference',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    panel_name: varchar('panel_name', { length: 120 }).notNull(),
+    marker_code: varchar('marker_code', { length: 64 }).notNull(),
+    marker_name: varchar('marker_name', { length: 200 }).notNull(),
+    unit: varchar('unit', { length: 40 }).notNull(),
+    sex: rangeSexEnum('sex').default('any').notNull(),
+    age_min_years: integer('age_min_years'),
+    age_max_years: integer('age_max_years'),
+    time_context: varchar('time_context', { length: 60 }),
+    /** The laboratory reference text the sheet carries, if any. */
+    lab_reference: text('lab_reference'),
+    kind: referenceKindEnum('kind').default('numeric').notNull(),
+    /** Ordered low→high: `[{ tier, min, max }]`. Empty for a qualitative marker. */
+    tiers: json('tiers').$type<ReferenceTier[]>().default([]).notNull(),
+    /** Qualitative labels as the sheet gives them, e.g. ["Absent","Present"]. */
+    qualitative_labels: json('qualitative_labels').$type<string[]>().default([]).notNull(),
+    review_status: referenceReviewStatusEnum('review_status').default('ok').notNull(),
+    review_note: text('review_note'),
+    /** The sheet's own row id and the tier text as received, kept for audit. */
+    source: varchar('source', { length: 120 }).notNull(),
+    source_row_id: integer('source_row_id'),
+    raw_labels: text('raw_labels'),
+    raw_ranges: text('raw_ranges'),
+    retired_at: timestamp('retired_at', { withTimezone: true }),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    marker_idx: index('biomarker_reference_marker_idx').on(t.marker_code, t.retired_at),
+    panel_idx: index('biomarker_reference_panel_idx').on(t.panel_name),
+    source_row_unique: unique('biomarker_reference_source_row_unique').on(t.source, t.source_row_id),
+    code_format: check('biomarker_reference_code_format', sql`${t.marker_code} ~ '^[a-z][a-z0-9_]*$'`),
+    age_ordered: check(
+      'biomarker_reference_age_ordered',
+      sql`${t.age_min_years} IS NULL OR ${t.age_max_years} IS NULL OR ${t.age_min_years} <= ${t.age_max_years}`,
+    ),
+    review_noted: check(
+      'biomarker_reference_review_noted',
+      sql`${t.review_status} = 'ok' OR ${t.review_note} IS NOT NULL`,
+    ),
+  }),
+);
+
+/**
+ * A value read out of a report. Health data: same access rule as the report it
+ * came from, `profile_id` copied from it so the check never needs a join.
+ *
+ * Extraction proposes; a clinician confirms. Correcting a reading writes a new
+ * row that supersedes the old one — a stored value is never edited.
+ */
+export const biomarker_readings = pgTable(
+  'biomarker_readings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    document_id: uuid('document_id')
+      .notNull()
+      .references(() => documents.id),
+    page_number: integer('page_number'),
+    /** The line of report text the value was read from, verbatim. */
+    source_snippet: text('source_snippet'),
+    printed_name: varchar('printed_name', { length: 200 }).notNull(),
+    /** Null = the printed name is not in the dictionary (unmapped). */
+    marker_code: varchar('marker_code', { length: 64 }),
+    raw_value: varchar('raw_value', { length: 40 }).notNull(),
+    comparator: varchar('comparator', { length: 1 }).default('=').notNull(),
+    /** As printed. */
+    value: numeric('value', { precision: 14, scale: 4 }).notNull(),
+    unit: varchar('unit', { length: 40 }).notNull(),
+    /** Brought to the marker's canonical unit; null when no safe conversion exists. */
+    normalised_value: numeric('normalised_value', { precision: 14, scale: 4 }),
+    normalised_unit: varchar('normalised_unit', { length: 40 }),
+    lab_range_low: numeric('lab_range_low', { precision: 14, scale: 4 }),
+    lab_range_high: numeric('lab_range_high', { precision: 14, scale: 4 }),
+    lab_range_text: varchar('lab_range_text', { length: 120 }),
+    measured_at: timestamp('measured_at', { withTimezone: true }),
+    status: readingStatusEnum('status').default('proposed').notNull(),
+    entry_method: readingEntryMethodEnum('entry_method').notNull(),
+    extraction_method: extractionMethodEnum('extraction_method'),
+    /** 0–1, extractor's own figure. Orders review; not calibrated. */
+    confidence: numeric('confidence', { precision: 4, scale: 3 }),
+    uncertain: boolean('uncertain').default(false).notNull(),
+    uncertain_reason: text('uncertain_reason'),
+    /** Model path only. */
+    model_id: varchar('model_id', { length: 200 }),
+    prompt_version: varchar('prompt_version', { length: 60 }),
+    /** The profile's care stage when the reading was made. Never updated. */
+    rro_state_at_reading: rroStateEnum('rro_state_at_reading'),
+    created_by_auth_id: uuid('created_by_auth_id').notNull(),
+    reviewed_by_auth_id: uuid('reviewed_by_auth_id'),
+    reviewed_at: timestamp('reviewed_at', { withTimezone: true }),
+    supersedes_id: uuid('supersedes_id').references((): AnyPgColumn => biomarker_readings.id),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    profile_marker_idx: index('biomarker_reading_profile_marker_idx').on(
+      t.profile_id,
+      t.marker_code,
+      t.measured_at,
+    ),
+    document_idx: index('biomarker_reading_document_idx').on(t.document_id),
+    supersedes_unique: unique('biomarker_reading_supersedes_unique').on(t.supersedes_id),
+    code_format: check(
+      'biomarker_reading_code_format',
+      sql`${t.marker_code} IS NULL OR ${t.marker_code} ~ '^[a-z][a-z0-9_]*$'`,
+    ),
+    comparator_valid: check('biomarker_reading_comparator', sql`${t.comparator} IN ('=', '<', '>')`),
+    confirmed_is_mapped: check(
+      'biomarker_reading_confirmed_is_mapped',
+      sql`${t.status} <> 'confirmed' OR ${t.marker_code} IS NOT NULL`,
+    ),
+    review_pair: check(
+      'biomarker_reading_review_pair',
+      sql`(${t.status} = 'proposed') = (${t.reviewed_at} IS NULL)`,
+    ),
+    extracted_has_source: check(
+      'biomarker_reading_extracted_has_source',
+      sql`${t.entry_method} <> 'extracted' OR (${t.page_number} IS NOT NULL AND ${t.source_snippet} IS NOT NULL AND ${t.extraction_method} IS NOT NULL)`,
+    ),
+    model_has_version: check(
+      'biomarker_reading_model_has_version',
+      sql`${t.extraction_method} IS DISTINCT FROM 'model' OR (${t.model_id} IS NOT NULL AND ${t.prompt_version} IS NOT NULL)`,
+    ),
+  }),
+);
+
+export type BiomarkerReferenceRow = typeof biomarker_reference.$inferSelect;
+export type BiomarkerReadingRow = typeof biomarker_readings.$inferSelect;
