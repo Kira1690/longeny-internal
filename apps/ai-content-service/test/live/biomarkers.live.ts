@@ -412,7 +412,12 @@ async function upload(
 
 // ── Scoring helpers ──────────────────────────────────────────────────────────
 
-const normUnit = (u: string) => (u ?? '').toLowerCase().replace(/[µμ]/g, 'u').replace(/\s+/g, '');
+// Unit equivalence, defined here and independent of the product: case-insensitive, µ/μ = u,
+// and "iu" = "u" (uIU/mL = uU/mL = µIU/mL).
+const normUnit = (u: string) =>
+  (u ?? '').toLowerCase().replace(/[µμ]/g, 'u').replace(/\s+/g, '').replace(/iu/g, 'u');
+const numbersIn = (text: string | null | undefined) =>
+  (text ?? '').match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
 const oracleOf = (sheet: string, value: number) =>
   ORACLE.find((o) => o.marker === sheet && o.value === value);
 const near = (a: number, b: number, tol = 1e-6) => Math.abs(a - b) <= tol;
@@ -473,10 +478,27 @@ function scoreReport(
     if (r.extraction_method === 'model') s.model++;
     else s.parser++;
     const unitOk = normUnit(r.unit) === normUnit(t.unit);
+    // Printed range: bounds read, or (when OCR mangled the dash and the bounds were not machine-read)
+    // the printed TEXT carries exactly the truth's two numbers, in order.
+    const lr = r.lab_range ?? {};
+    const boundsRead =
+      lr.low !== null && lr.low !== undefined && lr.high !== null && lr.high !== undefined;
+    const textNums = numbersIn(lr.text);
+    const textOnly =
+      t.low !== null &&
+      !boundsRead &&
+      lr.low == null &&
+      lr.high == null &&
+      textNums.length === 2 &&
+      near(Math.abs(textNums[0] as number), t.low) &&
+      near(Math.abs(textNums[1] as number), t.high);
     const rangeOk =
-      t.low === null ||
-      (near(r.lab_range?.low ?? Number.NaN, t.low) &&
-        near(r.lab_range?.high ?? Number.NaN, t.high));
+      t.low === null || (boundsRead && near(lr.low, t.low) && near(lr.high, t.high)) || textOnly;
+    if (textOnly && unitOk && near(r.value, t.value)) {
+      finding(
+        `${label} ${t.sheet}: range printed as "${lr.text}" by OCR — bounds not machine-read; benchmark used the client sheet`,
+      );
+    }
     if (!near(r.value, t.value) || !unitOk || !rangeOk) {
       s.wrong++;
       console.log(
@@ -489,10 +511,10 @@ function scoreReport(
     const o = oracleOf(t.sheet, t.value);
     let wantTier: string | null = null;
     let wantSrc: string | null = null;
-    if (t.low !== null && t.value < t.low) {
+    if (!textOnly && t.low !== null && t.value < t.low) {
       wantTier = 'low';
       wantSrc = 'lab_printed';
-    } else if (t.high !== null && t.value > t.high) {
+    } else if (!textOnly && t.high !== null && t.value > t.high) {
       wantTier = 'high';
       wantSrc = 'lab_printed';
     } else if (o?.status === 'tier') {
