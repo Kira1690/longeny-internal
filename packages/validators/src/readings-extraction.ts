@@ -16,7 +16,10 @@ import { z } from 'zod';
 
 export const READING_EXTRACTION_CONTRACT = 'extract-v1' as const;
 
-export const markerCodeSchema = z.string().regex(/^[a-z][a-z0-9_]*$/).max(64);
+export const markerCodeSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*$/)
+  .max(64);
 
 export const printedRangeSchema = z.object({
   low: z.number().finite().nullable(),
