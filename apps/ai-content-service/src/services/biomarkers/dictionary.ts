@@ -36,6 +36,9 @@ export const CURATED_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
     'Hemoglobin A1c',
     'Hb A1c',
     'HbA1c (Glycosylated Haemoglobin)',
+    'Glycosylated Hemoglobin, HbA1c',
+    'Glycosylated Haemoglobin, HbA1c',
+    'Glycated Hemoglobin, HbA1c',
     'A1C',
   ],
   fasting_blood_sugar: [
@@ -45,6 +48,8 @@ export const CURATED_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
     'Glucose Fasting',
     'Glucose - Fasting',
     'Glucose, Fasting',
+    'Glucose, Fasting, Plasma',
+    'Glucose Fasting Plasma',
     'Glucose (Fasting)',
     'Fasting Plasma Glucose',
     'Fasting Blood Glucose',
@@ -188,8 +193,33 @@ export const nameKey = (s: string): string =>
 const stripBrackets = (s: string, minLen: number): string =>
   s.replace(/\s*[([]([^()[\]]*)[)\]]/g, (m, inner: string) => (inner.length >= minLen ? '' : m));
 
+/**
+ * Words printed in brackets that describe the method or the sample, not the test:
+ * "Urea (calculated)" must not make a bare "Calculated" mean urea, which is what a
+ * lab prints under every derived lipid row.
+ */
+const GENERIC_BRACKET = new Set([
+  'calculated',
+  'derived',
+  'direct',
+  'indirect',
+  'total',
+  'absolute',
+  'serum',
+  'plasma',
+  'urine',
+  'blood',
+  'fasting',
+  'random',
+  'automated',
+  'manual',
+  'method',
+]);
+
 const bracketContents = (s: string): string[] =>
-  [...s.matchAll(/[([]([^()[\]]{3,})[)\]]/g)].map((m) => m[1] as string);
+  [...s.matchAll(/[([]([^()[\]]{3,})[)\]]/g)]
+    .map((m) => m[1] as string)
+    .filter((inner) => !GENERIC_BRACKET.has(inner.trim().toLowerCase()));
 
 /** The keys a printed name is looked up by, most specific first. */
 export function candidateKeys(printed: string): string[] {

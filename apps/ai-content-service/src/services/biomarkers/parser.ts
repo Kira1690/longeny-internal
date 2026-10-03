@@ -35,6 +35,14 @@ const CMP = String.raw`<=|>=|≤|≥|<|>|=`;
 /** `5.8`, `<0.5`, `1,200`, `5.8H`, `5.8*` — a whole token. */
 const VALUE_TOKEN = new RegExp(String.raw`^(${CMP})?(${NUM})(?:\*|\(?[HL]{1,2}\)?)?$`, 'i');
 const FLAG_TOKEN = /^(?:\*|\(?\[?(?:H|L|HH|LL|HIGH|LOW|CRITICAL|ABNORMAL)\]?\)?|↑|↓|▲|▼)$/i;
+/**
+ * Words a lab prints in a flag column between the result and the range:
+ * "High", "Very High", "Normal", "Diabetes", "Borderline High". Skipped, never
+ * kept as range text. Only read directly after a value.
+ */
+const FLAG_WORD =
+  /^(?:high|low|normal|very|borderline|diabetes|prediabetes|abnormal|critical|optimal|desirable|elevated|increased|decreased|deficient|insufficient|sufficient|borderline)$/i;
+const isFlagToken = (t: string) => FLAG_TOKEN.test(t) || FLAG_WORD.test(t);
 
 const UNIT_PATTERNS: RegExp[] = [
   /^%$/,
@@ -64,6 +72,9 @@ export function parseValueToken(token: string): ParsedValue | null {
   if (!m) return null;
   const cmp = m[1];
   const rawNumber = (m[2] as string).replace(/,/g, '');
+  // A phone number, an accession or a barcode is not a lab value: no analyte
+  // is reported to eight whole digits.
+  if ((rawNumber.split('.')[0] ?? '').length > 7) return null;
   const comparator =
     cmp === undefined || cmp === '=' ? '=' : cmp.startsWith('<') || cmp === '≤' ? '<' : '>';
   return { comparator, rawNumber, value: Number(rawNumber) };
@@ -107,17 +118,68 @@ const HEADER_WORDS =
   /\b(test name|test|investigations?|parameters?|analytes?|results?|values?|units?|reference|ref\.?|range|bio\.? ?ref|normal|flag|method)\b/gi;
 
 const ADMIN_LINE =
-  /^(?:patient|name|age|sex|gender|dob|date|sample|specimen|collected|collection|received|reported|report|lab|referred|ref by|doctor|dr\.?|consultant|address|phone|tel|mobile|email|e-?mail|barcode|uhid|mrn|visit|bill|invoice|page|printed|authori[sz]ed|verified|checked|signature|nabl|note|notes|method|interpretation|comments?|remarks?|disclaimer|end of|instructions?|kindly|please|clinical|as per|criteria|guidelines?|reference)\b/i;
+  /^(?:patient|name|age|sex|gender|dob|date|sample|specimen|collected|collection|received|reported|report|lab|referred|ref by|doctor|dr\.?|consultant|address|phone|tel|mobile|email|e-?mail|barcode|uhid|mrn|visit|bill|invoice|page|printed|authori[sz]ed|verified|checked|signature|nabl|note|notes|method|interpretation|comments?|remarks?|disclaimer|end of|instructions?|kindly|please|clinical|as per|criteria|guidelines?|reference|registered|generated|pid|tat|thanks|therapeutic)\b/i;
 
 const INTERPRETATION_LINE =
   /^(?:desirable|borderline|optimal|near optimal|very high|normal|pre-?diabetes|diabetes|non-?diabetic|criteria|guidelines?)\s*[:(<>≤≥-]/i;
 
-const DATE_LIKE = /\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b/;
+const DATE_LIKE =
+  /\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*,?\s+\d{0,4}[0-9xX]*/i;
 
 const QUALITATIVE = /\b(?:absent|present|negative|positive|nil|trace|not detected|detected)\b/i;
 
 const tokensOf = (line: string) => line.split(' ').filter(Boolean);
 const hasNumericToken = (tokens: string[]) => tokens.some((t) => parseValueToken(t) !== null);
+
+/** Words that make the number after them a bound, not a result. */
+const BOUND_WORD = /^(?:between|over|under|above|below|than|upto|up|to|and|from|goal|age)$/i;
+const AFTER_BOUND = /^(?:or|and|-|–|—|to)$/i;
+
+/**
+ * True when every number on the line is a bound — `< 40`, `100 - 129`,
+ * `between 100 and 125`, `126 mg/dL or higher` — which is how interpretation
+ * grids and reference-range prose read. Such a line is understood and carries
+ * no result; it must not be counted as a result the parser failed to place.
+ */
+function onlyBounds(tokens: string[]): boolean {
+  let sawNumber = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i] as string;
+    const numeric = parseValueToken(t);
+    const cmpAlone = /^(?:<=|>=|≤|≥|<|>)$/.test(t);
+    if (!numeric && !(cmpAlone && tokens[i + 1] && parseValueToken(tokens[i + 1] as string)))
+      continue;
+    if (cmpAlone) {
+      sawNumber = true;
+      i += 1;
+      continue;
+    }
+    sawNumber = true;
+    const m = numeric as ParsedValue;
+    const prev = tokens[i - 1] ?? '';
+    const next = tokens[i + 1] ?? '';
+    const next2 = tokens[i + 2] ?? '';
+    const next3 = tokens[i + 3] ?? '';
+    const bound =
+      m.comparator !== '=' ||
+      (/^(?:19|20)\d{2}$/.test(m.rawNumber) && !isUnit(next)) ||
+      BOUND_WORD.test(prev) ||
+      (AFTER_BOUND.test(next) && parseValueToken(next2) !== null) ||
+      (/^(?:-|–|—|to)$/.test(prev) && parseValueToken(tokens[i - 2] ?? '') !== null) ||
+      (isUnit(next) &&
+        /^or$/i.test(next2) &&
+        /^(?:higher|lower|more|less|above|below)$/i.test(next3)) ||
+      /^(?:years?|yrs?|days?|hrs?|hours?|weeks?|months?)$/i.test(next);
+    if (!bound) return false;
+  }
+  return sawNumber;
+}
+
+/** A sentence, not a table row: this many words is prose, never `name value unit`. */
+const NARRATIVE_TOKENS = 12;
+
+const TRAILING_STOPWORD =
+  /\b(?:of|than|is|are|was|were|to|at|in|by|and|or|the|a|an|above|below|between|over|under|about|for|with|from|may|can|be|as|on|that|which|levels?)$/i;
 
 function isHeaderLine(line: string): boolean {
   const words = new Set((line.match(HEADER_WORDS) ?? []).map((w) => w.toLowerCase()));
@@ -160,6 +222,52 @@ function resolveName(dictionary: MarkerDictionary, name: string) {
   return inner ? dictionary.resolve(inner.trim()) : null;
 }
 
+/** Does any 1–5 word run in the line name a marker the dictionary knows? */
+function mentionsMarker(tokens: string[], dictionary: MarkerDictionary): boolean {
+  for (let i = 0; i < tokens.length; i++) {
+    for (let len = 1; len <= 5 && i + len <= tokens.length; len++) {
+      const run = tokens.slice(i, i + len).join(' ');
+      if (run.length >= 3 && dictionary.resolve(run.replace(/[,:;.]+$/, ''))) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The result of a row whose own line carries only the name, range and unit: the
+ * next one or two lines hold a lone number, optionally after a method name
+ * ("Spectrophotometry  100.00"). Method words never resolve to a marker.
+ */
+function findLoneResult(
+  lines: readonly string[],
+  at: number,
+  consumed: ReadonlySet<number>,
+  dictionary: MarkerDictionary,
+): { token: string; index: number } | null {
+  for (let k = at + 1; k <= at + 2 && k < lines.length; k++) {
+    const line = lines[k] as string;
+    if (!line || consumed.has(k)) continue;
+    const t = tokensOf(line);
+    const last = t[t.length - 1] as string;
+    const parsed = parseValueToken(last);
+    const prefix = t.slice(0, -1);
+    // A bare method line ("Calculated") between the row and its result is skipped.
+    if (
+      !parsed &&
+      t.length <= 3 &&
+      !t.some((w) => /\d/.test(w)) &&
+      dictionary.resolve(line) === null
+    ) {
+      continue;
+    }
+    if (!parsed || parsed.comparator !== '=') return null;
+    if (prefix.length > 3 || prefix.some((w) => /\d/.test(w))) return null;
+    if (prefix.length > 0 && dictionary.resolve(prefix.join(' ')) !== null) return null;
+    return { token: last, index: k };
+  }
+  return null;
+}
+
 // ── Row parsing ─────────────────────────────────────────────────────────────
 
 interface Row {
@@ -183,6 +291,23 @@ function readUnit(
     if (isUnit(candidate) || known.has(candidate.toLowerCase())) {
       return { unit: candidate, used: len };
     }
+  }
+  return null;
+}
+
+const RANGE_SHAPE = /^(?:(?:<=|>=|≤|≥|<|>)\s*)?\d[\d.,]*(?:\s*(?:-|–|—|to)\s*\d[\d.,]*)?$/i;
+
+/** `< 5.70 %` / `70.00 - 100.00 mg/dL`: a range, then the unit that closes the cell. */
+function rangeThenUnit(
+  tokens: string[],
+  from: number,
+  known: ReadonlySet<string>,
+): { range: string; unit: string; end: number } | null {
+  for (let j = from + 1; j < tokens.length && j <= from + 5; j++) {
+    const range = tokens.slice(from, j).join(' ');
+    if (!RANGE_SHAPE.test(range)) continue;
+    const unit = readUnit(tokens, j, known);
+    if (unit) return { range, unit: unit.unit, end: j + unit.used };
   }
   return null;
 }
@@ -225,15 +350,28 @@ function parseRow(
 
     const nameTokens = tokens.slice(0, v);
     let i = at + 1;
-    while (i < tokens.length && FLAG_TOKEN.test(tokens[i] as string)) i++;
-    const unit = readUnit(tokens, i, knownUnits(dictionary, nameTokens));
-    if (!unit) continue;
-
-    const tail = tokens
-      .slice(i + unit.used)
-      .filter((t) => !FLAG_TOKEN.test(t))
-      .join(' ');
-    return { nameTokens, value: parsed, unit: unit.unit, tail };
+    while (i < tokens.length && isFlagToken(tokens[i] as string)) i++;
+    const known = knownUnits(dictionary, nameTokens);
+    const unit = readUnit(tokens, i, known);
+    if (unit) {
+      const tail = tokens
+        .slice(i + unit.used)
+        .filter((t) => !isFlagToken(t))
+        .join(' ');
+      return { nameTokens, value: parsed, unit: unit.unit, tail };
+    }
+    // Real layouts: `value  flag  range  unit` — the range sits BEFORE the unit.
+    const afterRange = rangeThenUnit(tokens, i, known);
+    if (afterRange) {
+      return {
+        nameTokens,
+        value: parsed,
+        unit: afterRange.unit,
+        tail: [afterRange.range, ...tokens.slice(afterRange.end).filter((t) => !isFlagToken(t))]
+          .join(' ')
+          .trim(),
+      };
+    }
   }
   return null;
 }
@@ -241,7 +379,7 @@ function parseRow(
 const cleanName = (tokens: string[]) =>
   tokens
     .join(' ')
-    .replace(/^[\s:.\-–—*=]+|[\s:.\-–—*=]+$/g, '')
+    .replace(/^[\s:.\-–—*=,]+|[\s:.\-–—*=,]+$/g, '')
     .replace(/^(?:\*|H|L)\s+(?=\S)/, '')
     .replace(/\s+(?:HH|LL|H|L|\*|↑|↓)$/, '')
     .trim();
@@ -249,6 +387,14 @@ const cleanName = (tokens: string[]) =>
 /** Words that make a "name" a sentence or an instruction rather than a test. */
 const SENTENCE_WORDS =
   /\b(?:ignore|disregard|instructions?|system|assistant|prompt|output|please|report as|you)\b/i;
+
+/**
+ * Analytical methods a lab prints on the line under a test name. They are never
+ * the test: when page text arrives with the method line standing where the name
+ * should be, the row is refused and the page goes to the fallback.
+ */
+const METHOD_NAME =
+  /^(?:hplc|hexokinase|spectrophotometry|spectrophotometric|calculated|derived|colou?rimetric|colou?rimetry|turbidimetry|turbidimetric|nephelometry|immunoassay|immunoturbidimetry|chemiluminescence|clia|eclia|elisa|enzymatic|photometry|photometric|jaffe|god-?pod|ise|ion selective electrode|electrical impedance|flow cytometry|microscopic|microscopy|chromatography|electrophoresis|capillary|boronate|immunoinhibition|uricase|glucose oxidase|kinetic)\b/i;
 
 /**
  * A name worth keeping: letters in it, not a sentence. A name the dictionary
@@ -259,7 +405,16 @@ function plausibleName(name: string, known: boolean): boolean {
   const letters = (name.match(/[a-zA-Z]/g) ?? []).length;
   if (letters < 2 || name.length > 120) return false;
   if (known) return name.split(' ').length <= 12;
-  return name.split(' ').length <= 7 && !SENTENCE_WORDS.test(name);
+  if (METHOD_NAME.test(name)) return false;
+  return (
+    name.split(' ').length <= 7 &&
+    !SENTENCE_WORDS.test(name) &&
+    // "2. Target goals of", "Diabetes: Fasting Plasma Glucose levels of": a fragment of
+    // a sentence that happens to sit next to a number and a unit.
+    !/^\d+[.)]\s/.test(name) &&
+    !TRAILING_STOPWORD.test(name) &&
+    !/:\s*\S/.test(name)
+  );
 }
 
 // ── Readings ────────────────────────────────────────────────────────────────
@@ -439,10 +594,12 @@ function parsePage(
   }
 
   // Text lines.
+  const lines = page.text.split(/\r?\n/).map(collapse);
+  const consumed = new Set<number>();
   let pendingName: string | null = null;
-  for (const raw of page.text.split(/\r?\n/)) {
-    const line = collapse(raw);
-    if (!line || covered.has(line)) continue;
+  for (let at = 0; at < lines.length; at++) {
+    const line = lines[at] as string;
+    if (!line || covered.has(line) || consumed.has(at)) continue;
 
     const tokens = tokensOf(line);
     const numeric = hasNumericToken(tokens);
@@ -461,12 +618,35 @@ function parsePage(
     }
 
     const nameless = isRangeFragment(tokens);
-    const row = parseRow(tokens, dictionary, nameless && pendingName !== null);
+    let row = parseRow(tokens, dictionary, nameless && pendingName !== null);
+    let rowSnippet = line;
+    let split = false;
+
+    // `Triglycerides  < 150.00  mg/dL` with the result drawn on a nearby line
+    // (labs centre a result vertically in a tall row). The comparator number is the
+    // printed range; the result is the lone number just below or above.
+    if (row && row.value.comparator !== '=' && row.tail === '') {
+      const found = findLoneResult(lines, at, consumed, dictionary);
+      if (found) {
+        const joined = [...row.nameTokens, found.token, ...tokens.slice(row.nameTokens.length)];
+        const merged = parseRow(joined, dictionary, false);
+        if (merged) {
+          row = merged;
+          rowSnippet = lines
+            .slice(at, found.index + 1)
+            .filter(Boolean)
+            .join(' ');
+          consumed.add(found.index);
+          split = true;
+        }
+      }
+    }
+
     if (row) {
       const own = cleanName(row.nameTokens);
       let name = own;
-      let snippet = line;
-      let wrapped = false;
+      let snippet = rowSnippet;
+      let wrapped = split;
       if (pendingName) {
         const combined = `${pendingName} ${own}`.trim();
         const fragment =
@@ -478,7 +658,7 @@ function parsePage(
           (fragment && (resolveName(dictionary, combined) !== null || own === ''))
         ) {
           name = combined;
-          snippet = `${pendingName} ${line}`;
+          snippet = `${pendingName} ${rowSnippet}`;
           wrapped = true;
         }
       }
@@ -497,6 +677,10 @@ function parsePage(
     pendingName = null;
     if (QUALITATIVE.test(line)) continue; // a qualitative result, not a reading
     if (nameless) continue; // a range fragment ("5.7 - 6.4 % pre-diabetes"), not a named result
+    if (onlyBounds(tokens)) continue; // interpretation grid or reference-range prose
+    // Prose is not a table row. One that names a marker beside a bare number and a
+    // unit is still counted, so a result stated only in a sentence is not lost silently.
+    if (tokens.length >= NARRATIVE_TOKENS && !mentionsMarker(tokens, dictionary)) continue;
     unassigned.push(line);
   }
 

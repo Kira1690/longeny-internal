@@ -13,6 +13,41 @@ export type CheckResult = { ok: true } | { ok: false; reason: string };
 /** Whitespace-insensitive, so a snippet that crosses a line break still matches. */
 export const normaliseText = (s: string) => s.replace(/[\s ]+/g, ' ').trim();
 
+/** How many consecutive page lines a reassembled snippet may span. */
+export const SNIPPET_LINE_WINDOW = 4;
+
+/**
+ * Is the snippet on the page? Whitespace-insensitive and contiguous first. A
+ * model that reads a table row drawn across lines (name, then the result a line
+ * below) reassembles it into one string; that is accepted only when every word
+ * of the snippet occurs, in order, inside a window of a few adjacent lines. A
+ * snippet with a word the page does not have, or whose words are spread over
+ * distant lines, is refused — a snippet cannot name text that is not there.
+ */
+export function snippetInPage(pageText: string, snippet: string): boolean {
+  const flatSnippet = normaliseText(snippet);
+  if (flatSnippet.length === 0) return false;
+  if (normaliseText(pageText).includes(flatSnippet)) return true;
+
+  const words = flatSnippet.split(' ');
+  const lines = pageText
+    .split(/\r?\n/)
+    .map(normaliseText)
+    .filter((l) => l.length > 0);
+  for (let start = 0; start < lines.length; start++) {
+    const windowWords = lines
+      .slice(start, start + SNIPPET_LINE_WINDOW)
+      .join(' ')
+      .split(' ');
+    let w = 0;
+    for (const word of windowWords) {
+      if (word === words[w]) w++;
+      if (w === words.length) return true;
+    }
+  }
+  return false;
+}
+
 /** The number inside a printed value: `<0.5` → `0.5`, `1,200` → `1200`. */
 const numberOf = (raw: string) =>
   raw
@@ -28,7 +63,7 @@ export function checkReading(reading: ExtractedReading, pageText: string): Check
   if (reading.unit.trim().length === 0) return { ok: false, reason: 'no unit' };
 
   const snippet = normaliseText(reading.snippet);
-  if (!normaliseText(pageText).includes(snippet)) {
+  if (!snippetInPage(pageText, reading.snippet)) {
     return { ok: false, reason: 'snippet is not in the page text' };
   }
 
