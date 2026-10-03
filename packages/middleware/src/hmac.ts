@@ -1,9 +1,27 @@
 import { UnauthorizedError } from '@longeny/errors';
-import { hmacSign, hmacVerify } from '@longeny/utils';
+import { createLogger, hmacSign, hmacVerify } from '@longeny/utils';
 import Elysia from 'elysia';
 import { requestCtx } from './request-context.js';
 
 const HMAC_MAX_AGE_MS = 30_000; // 30 seconds
+
+const logger = createLogger('hmac');
+
+/**
+ * A refused internal call is either a bug (clock skew, a signing mistake) or
+ * someone probing, and both need a person to look. The line is stable so an
+ * alert can match it; it names the reason and the route, never a signature.
+ */
+function rejected(
+  reason: 'missing_headers' | 'stale_timestamp' | 'bad_signature',
+  request: Request,
+  serviceName: string | null,
+) {
+  logger.warn(
+    { reason, serviceName, method: request.method, path: new URL(request.url).pathname },
+    'HMAC rejected',
+  );
+}
 
 /**
  * Elysia plugin: verify HMAC signature on incoming inter-service requests.
@@ -43,6 +61,7 @@ export const verifyHmac = (secret: string) =>
       const signature = request.headers.get('X-Signature');
 
       if (!serviceName || !timestamp || !signature) {
+        rejected('missing_headers', request, serviceName);
         set.status = 401;
         return {
           success: false,
@@ -53,6 +72,7 @@ export const verifyHmac = (secret: string) =>
       // Replay attack prevention
       const age = Date.now() - Number.parseInt(timestamp, 10);
       if (Math.abs(age) > HMAC_MAX_AGE_MS) {
+        rejected('stale_timestamp', request, serviceName);
         set.status = 401;
         return {
           success: false,
@@ -78,6 +98,7 @@ export const verifyHmac = (secret: string) =>
       const isValid = hmacVerify(signature, method, path, timestamp, body, secret);
 
       if (!isValid) {
+        rejected('bad_signature', request, serviceName);
         set.status = 401;
         return {
           success: false,

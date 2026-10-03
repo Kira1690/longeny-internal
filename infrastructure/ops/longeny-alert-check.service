@@ -1,0 +1,13 @@
+[Unit]
+Description=LONGENY alert check (model, OCR, audit, internal calls, services)
+After=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+# Publish with the instance role, never a key left in ~/.aws.
+Environment=AWS_SHARED_CREDENTIALS_FILE=/dev/null
+Environment=AWS_CONFIG_FILE=/dev/null
+Environment=AWS_REGION=ap-south-1
+EnvironmentFile=-/etc/longeny-alerts.env
+ExecStart=/home/ubuntu/longeny/infrastructure/ops/alert-check.sh

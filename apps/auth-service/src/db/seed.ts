@@ -380,7 +380,11 @@ async function main() {
   console.log('\nSeed completed successfully!');
 }
 
-main().catch((error) => {
-  console.error('Seed failed:', error);
-  process.exit(1);
-});
+// The database pool keeps the process alive, so exit explicitly: the deploy hook
+// runs this on every release and must be able to tell "finished" from "hung".
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error('Seed failed:', error);
+    process.exit(1);
+  });
