@@ -2,6 +2,7 @@ import { verifyHmac } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import { config } from '../config/index.js';
 import type { InternalController } from '../controllers/internal.controller.js';
+import { usageController } from '../controllers/usage.controller.js';
 import type { ExtractionService } from '../services/biomarkers/extraction.service.js';
 
 export function createInternalRoutes(
@@ -16,6 +17,16 @@ export function createInternalRoutes(
       .delete('/gdpr/user-data/:userId', controller.deleteUserData)
       // Service-to-service: the caller is trusted by signature, not by token, so
       // it names the profile it believes the report belongs to and a mismatch is a 404.
+      .get('/usage/reports/:reportId', usageController.report, {
+        params: t.Object({ reportId: t.String({ format: 'uuid' }) }),
+      })
+      .get('/usage/profiles/:profileId', usageController.profile, {
+        params: t.Object({ profileId: t.String({ format: 'uuid' }) }),
+        query: t.Object({ since: t.Optional(t.String()) }),
+      })
+      .get('/usage/summary', usageController.summary, {
+        query: t.Object({ since: t.Optional(t.String()) }),
+      })
       .post(
         '/reports/:reportId/extract',
         async ({ params, body, set }) => {

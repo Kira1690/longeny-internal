@@ -916,3 +916,49 @@ export const biomarker_readings = pgTable(
 
 export type BiomarkerReferenceRow = typeof biomarker_reference.$inferSelect;
 export type BiomarkerReadingRow = typeof biomarker_readings.$inferSelect;
+
+// ─────────────────────────────────────────────────────────────
+// Model + OCR usage metering (append-only; the app never UPDATEs or DELETEs)
+// ─────────────────────────────────────────────────────────────
+
+export const aiUsageKindEnum = pgEnum('ai_usage_kind', ['model', 'textract']);
+export const aiUsageStatusEnum = pgEnum('ai_usage_status', ['ok', 'error', 'timeout']);
+
+export const ai_usage = pgTable(
+  'ai_usage',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    occurred_at: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
+    kind: aiUsageKindEnum('kind').notNull(),
+    profile_id: uuid('profile_id'),
+    document_id: uuid('document_id'),
+    actor_auth_id: uuid('actor_auth_id'),
+    purpose: varchar('purpose', { length: 60 }).notNull(),
+    model_id: varchar('model_id', { length: 120 }),
+    prompt_version: varchar('prompt_version', { length: 60 }),
+    input_tokens: integer('input_tokens').notNull().default(0),
+    output_tokens: integer('output_tokens').notNull().default(0),
+    pages: integer('pages').notNull().default(0),
+    /** Null when the model id has no known price: unknown, never guessed. */
+    cost_usd: numeric('cost_usd', { precision: 12, scale: 6 }),
+    status: aiUsageStatusEnum('status').notNull(),
+    error_code: varchar('error_code', { length: 60 }),
+    duration_ms: integer('duration_ms').notNull().default(0),
+  },
+  (t) => ({
+    document_idx: index('ai_usage_document_idx').on(t.document_id),
+    profile_time_idx: index('ai_usage_profile_time_idx').on(t.profile_id, t.occurred_at),
+    status_time_idx: index('ai_usage_status_time_idx').on(t.status, t.occurred_at),
+    model_has_id: check(
+      'ai_usage_model_has_id',
+      sql`${t.kind} <> 'model' OR ${t.model_id} IS NOT NULL`,
+    ),
+    textract_shape: check(
+      'ai_usage_textract_shape',
+      sql`${t.kind} <> 'textract' OR (${t.pages} > 0 AND ${t.input_tokens} = 0 AND ${t.output_tokens} = 0)`,
+    ),
+  }),
+);
+
+export type AiUsageRow = typeof ai_usage.$inferSelect;
+export type NewAiUsageRow = typeof ai_usage.$inferInsert;

@@ -10,6 +10,7 @@ import type {
 } from '@longeny/validators';
 import { explicitAwsCredentials, hasExplicitAwsKeys } from '../../config/aws.js';
 import { config } from '../../config/index.js';
+import { type UsageContext, classifyFailure, recordModelUsage } from '../usage/recorder.js';
 import {
   CLASSIFIER_SYSTEM_PROMPT,
   SUMMARY_SYSTEM_PROMPT,
@@ -60,13 +61,31 @@ export class RroBedrockProvider implements RroAiProvider {
     return this.client;
   }
 
-  async classify(input: RroClassifierInput): Promise<RroClassifierOutput | RroRefusal> {
-    const text = await this.invoke(CLASSIFIER_SYSTEM_PROMPT, buildClassifierPrompt(input), 1200);
+  async classify(
+    input: RroClassifierInput,
+    usage: UsageContext = {},
+  ): Promise<RroClassifierOutput | RroRefusal> {
+    const text = await this.invoke(
+      CLASSIFIER_SYSTEM_PROMPT,
+      buildClassifierPrompt(input),
+      1200,
+      'rro_classify',
+      usage,
+    );
     return parseJsonObject(text) as RroClassifierOutput | RroRefusal;
   }
 
-  async summarise(input: RroSummaryInput): Promise<RroSummaryOutput | RroRefusal> {
-    const text = await this.invoke(SUMMARY_SYSTEM_PROMPT, buildSummaryPrompt(input), 1600);
+  async summarise(
+    input: RroSummaryInput,
+    usage: UsageContext = {},
+  ): Promise<RroSummaryOutput | RroRefusal> {
+    const text = await this.invoke(
+      SUMMARY_SYSTEM_PROMPT,
+      buildSummaryPrompt(input),
+      1600,
+      'rro_summarise',
+      usage,
+    );
     return parseJsonObject(text) as RroSummaryOutput | RroRefusal;
   }
 
@@ -75,7 +94,13 @@ export class RroBedrockProvider implements RroAiProvider {
    * should classify the same way twice, and a clinical decision is not the place
    * for sampling variety.
    */
-  private async invoke(system: string, user: string, maxTokens: number): Promise<string> {
+  private async invoke(
+    system: string,
+    user: string,
+    maxTokens: number,
+    purpose: 'rro_classify' | 'rro_summarise',
+    context: UsageContext,
+  ): Promise<string> {
     const body = JSON.stringify({
       anthropic_version: 'bedrock-2023-05-31',
       max_tokens: maxTokens,
@@ -83,6 +108,23 @@ export class RroBedrockProvider implements RroAiProvider {
       system,
       messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
     });
+
+    const started = Date.now();
+    const meter = (
+      inputTokens: number,
+      outputTokens: number,
+      failure?: { status: 'error' | 'timeout'; errorCode: string },
+    ) =>
+      recordModelUsage({
+        ...context,
+        purpose,
+        modelId: this.modelId,
+        inputTokens,
+        outputTokens,
+        status: failure?.status ?? 'ok',
+        errorCode: failure?.errorCode ?? null,
+        durationMs: Date.now() - started,
+      });
 
     try {
       const response = await this.getClient().send(
@@ -96,7 +138,9 @@ export class RroBedrockProvider implements RroAiProvider {
 
       const parsed = JSON.parse(new TextDecoder().decode(response.body)) as {
         content?: { type: string; text?: string }[];
+        usage?: { input_tokens?: number; output_tokens?: number };
       };
+      await meter(parsed.usage?.input_tokens ?? 0, parsed.usage?.output_tokens ?? 0);
       const text = parsed.content?.find((part) => part.type === 'text')?.text ?? '';
       if (!text) {
         throw new AppError('Model returned no text', 502, 'AI_INVALID_RESPONSE');
@@ -104,6 +148,7 @@ export class RroBedrockProvider implements RroAiProvider {
       return text;
     } catch (error) {
       if (error instanceof AppError) throw error;
+      await meter(0, 0, classifyFailure(error));
       logger.error({ error, modelId: this.modelId }, 'Bedrock RRO invocation failed');
       throw new ServiceUnavailableError('bedrock');
     }

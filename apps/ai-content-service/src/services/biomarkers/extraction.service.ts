@@ -167,7 +167,11 @@ export class ExtractionService {
     let modelInfo: { modelId: string; promptVersion: string } | null = null;
 
     if (fallbackPages.length > 0) {
-      const result = await model.extract(fallbackPages, dictionary);
+      const result = await model.extract(fallbackPages, dictionary, {
+        profileId: report.profile_id,
+        documentId: report.id,
+        actorAuthId: input.actorAuthId,
+      });
       modelInfo = { modelId: result.modelId, promptVersion: result.promptVersion };
       usage.inputTokens += result.usage.inputTokens;
       usage.outputTokens += result.usage.outputTokens;

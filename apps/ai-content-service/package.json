@@ -13,7 +13,8 @@
     "db:push": "bunx drizzle-kit push",
     "db:seed": "bun run src/db/seed.ts",
     "db:seed-reference": "bun run src/db/seed-reference.ts",
-    "db:studio": "bunx drizzle-kit studio"
+    "db:studio": "bunx drizzle-kit studio",
+    "usage:report": "bun run src/scripts/usage-report.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.700.0",

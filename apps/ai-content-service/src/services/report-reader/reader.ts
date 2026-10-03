@@ -4,6 +4,7 @@ import { config } from '../../config/index.js';
 import { db } from '../../db/index.js';
 import { documents, report_pages } from '../../db/schema.js';
 import type { S3Service } from '../s3.service.js';
+import { classifyFailure, recordTextractUsage } from '../usage/recorder.js';
 import { type OcrProvider, createOcrProvider } from './ocr.js';
 import { UnreadableReportError, readReport } from './read-report.js';
 
@@ -157,7 +158,13 @@ export class ReportReader {
         throw error;
       }
 
-      const result = await readReport(bytes, row.mime_type, this.ocr, this.maxOcrPages);
+      const metered = this.meterOcr(row);
+      let result: Awaited<ReturnType<typeof readReport>>;
+      try {
+        result = await readReport(bytes, row.mime_type, metered.provider, this.maxOcrPages);
+      } finally {
+        await metered.flush();
+      }
 
       // Pages and status together: a report is never `read` with half its pages.
       await db.transaction(async (tx) => {
@@ -218,6 +225,54 @@ export class ReportReader {
         'Report read failed',
       );
     }
+  }
+
+  /**
+   * Counts the pages this read sends to OCR, by outcome, and writes them as
+   * usage rows when `flush` runs, so a read that fails halfway still shows what
+   * it spent and which error it hit.
+   */
+  private meterOcr(row: ClaimedRow): { provider: OcrProvider; flush: () => Promise<void> } {
+    if (this.ocr.name === 'disabled') return { provider: this.ocr, flush: async () => {} };
+    let ok = 0;
+    let okMs = 0;
+    const failed = new Map<string, { status: 'error' | 'timeout'; pages: number; ms: number }>();
+    const ocr = this.ocr;
+    const provider: OcrProvider = {
+      name: ocr.name,
+      async readPage(bytes) {
+        const t = Date.now();
+        try {
+          const page = await ocr.readPage(bytes);
+          ok++;
+          okMs += Date.now() - t;
+          return page;
+        } catch (error) {
+          const f = classifyFailure(error);
+          const prev = failed.get(f.errorCode) ?? { status: f.status, pages: 0, ms: 0 };
+          prev.pages++;
+          prev.ms += Date.now() - t;
+          failed.set(f.errorCode, prev);
+          throw error;
+        }
+      },
+    };
+    const ctx = { profileId: row.profile_id, documentId: row.id };
+    return {
+      provider,
+      flush: async () => {
+        await recordTextractUsage({ ...ctx, pages: ok, status: 'ok', durationMs: okMs });
+        for (const [errorCode, f] of failed) {
+          await recordTextractUsage({
+            ...ctx,
+            pages: f.pages,
+            status: f.status,
+            errorCode,
+            durationMs: f.ms,
+          });
+        }
+      },
+    };
   }
 
   private async finish(id: string, status: 'failed' | 'uploaded', reason: string | null) {

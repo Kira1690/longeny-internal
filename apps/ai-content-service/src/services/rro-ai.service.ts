@@ -91,7 +91,7 @@ export class RroAiService {
     };
 
     const started = Date.now();
-    const raw = await provider.classify(input);
+    const raw = await provider.classify(input, { profileId });
     const latencyMs = Date.now() - started;
 
     const parsed = rroClassifierResponseSchema.safeParse(raw);
@@ -221,7 +221,7 @@ export class RroAiService {
     };
 
     const started = Date.now();
-    const raw = await provider.summarise(input);
+    const raw = await provider.summarise(input, { profileId });
     const latencyMs = Date.now() - started;
 
     const parsed = rroSummaryResponseSchema.safeParse(raw);

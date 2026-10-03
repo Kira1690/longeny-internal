@@ -5,6 +5,7 @@ import type {
   RroSummaryInput,
   RroSummaryOutput,
 } from '@longeny/validators';
+import type { UsageContext } from '../usage/recorder.js';
 
 /**
  * The two implementations behind the RRO endpoints.
@@ -23,6 +24,9 @@ export interface RroAiProvider {
   readonly name: 'bedrock' | 'rules';
   /** Model identifier for the audit row, or null for a provider with no model. */
   readonly modelId: string | null;
-  classify(input: RroClassifierInput): Promise<RroClassifierOutput | RroRefusal>;
-  summarise(input: RroSummaryInput): Promise<RroSummaryOutput | RroRefusal>;
+  classify(
+    input: RroClassifierInput,
+    usage?: UsageContext,
+  ): Promise<RroClassifierOutput | RroRefusal>;
+  summarise(input: RroSummaryInput, usage?: UsageContext): Promise<RroSummaryOutput | RroRefusal>;
 }

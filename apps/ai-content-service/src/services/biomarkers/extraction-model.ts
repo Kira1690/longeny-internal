@@ -4,6 +4,7 @@ import { createLogger } from '@longeny/utils';
 import { type ReadingExtractionOutput, readingExtractionOutputSchema } from '@longeny/validators';
 import { explicitAwsCredentials, hasExplicitAwsKeys } from '../../config/aws.js';
 import { config } from '../../config/index.js';
+import { type UsageContext, classifyFailure, recordModelUsage } from '../usage/recorder.js';
 import {
   EXTRACTION_PROMPT_VERSION,
   buildSystemPrompt,
@@ -30,7 +31,11 @@ export interface ModelExtraction {
  * everything it returns passes the same checks as the parser's output.
  */
 export interface ExtractionModel {
-  extract(pages: ReportPageInput[], dictionary: MarkerDictionary): Promise<ModelExtraction>;
+  extract(
+    pages: ReportPageInput[],
+    dictionary: MarkerDictionary,
+    usage?: UsageContext,
+  ): Promise<ModelExtraction>;
 }
 
 /** Pages per model call. Smaller calls fail small and keep the reply well under the token limit. */
@@ -84,7 +89,11 @@ export class BedrockExtractionModel implements ExtractionModel {
     return this.client;
   }
 
-  async extract(pages: ReportPageInput[], dictionary: MarkerDictionary): Promise<ModelExtraction> {
+  async extract(
+    pages: ReportPageInput[],
+    dictionary: MarkerDictionary,
+    context: UsageContext = {},
+  ): Promise<ModelExtraction> {
     const system = buildSystemPrompt(dictionary);
     const merged: ReadingExtractionOutput = {
       contract: 'extract-v1',
@@ -96,7 +105,7 @@ export class BedrockExtractionModel implements ExtractionModel {
 
     for (let i = 0; i < pages.length; i += PAGES_PER_CALL) {
       const chunk = pages.slice(i, i + PAGES_PER_CALL);
-      const { text, usage: u } = await this.invoke(system, buildUserPrompt(chunk));
+      const { text, usage: u } = await this.invoke(system, buildUserPrompt(chunk), context);
       usage.inputTokens += u.inputTokens;
       usage.outputTokens += u.outputTokens;
 
@@ -129,6 +138,7 @@ export class BedrockExtractionModel implements ExtractionModel {
   private async invoke(
     system: string,
     user: string,
+    context: UsageContext,
   ): Promise<{ text: string; usage: ExtractionUsage }> {
     const body = JSON.stringify({
       anthropic_version: 'bedrock-2023-05-31',
@@ -137,6 +147,24 @@ export class BedrockExtractionModel implements ExtractionModel {
       system,
       messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
     });
+
+    const started = Date.now();
+    const meter = (
+      inputTokens: number,
+      outputTokens: number,
+      failure?: { status: 'error' | 'timeout'; errorCode: string },
+    ) =>
+      recordModelUsage({
+        ...context,
+        purpose: 'report_extraction',
+        modelId: this.modelId,
+        promptVersion: EXTRACTION_PROMPT_VERSION,
+        inputTokens,
+        outputTokens,
+        status: failure?.status ?? 'ok',
+        errorCode: failure?.errorCode ?? null,
+        durationMs: Date.now() - started,
+      });
 
     try {
       const response = await this.getClient().send(
@@ -151,17 +179,18 @@ export class BedrockExtractionModel implements ExtractionModel {
         content?: { type: string; text?: string }[];
         usage?: { input_tokens?: number; output_tokens?: number };
       };
+      const usage = {
+        inputTokens: parsed.usage?.input_tokens ?? 0,
+        outputTokens: parsed.usage?.output_tokens ?? 0,
+      };
+      // The call was made and billed even if the reply is unusable.
+      await meter(usage.inputTokens, usage.outputTokens);
       const text = parsed.content?.find((part) => part.type === 'text')?.text ?? '';
       if (!text) throw new AppError('Model returned no text', 502, 'AI_INVALID_RESPONSE');
-      return {
-        text,
-        usage: {
-          inputTokens: parsed.usage?.input_tokens ?? 0,
-          outputTokens: parsed.usage?.output_tokens ?? 0,
-        },
-      };
+      return { text, usage };
     } catch (error) {
       if (error instanceof AppError) throw error;
+      await meter(0, 0, classifyFailure(error));
       logger.error({ error, modelId: this.modelId }, 'Bedrock extraction invocation failed');
       throw new ServiceUnavailableError('bedrock');
     }
