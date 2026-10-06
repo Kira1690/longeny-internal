@@ -1,4 +1,10 @@
-# Week 10 — Dashboards + Reporting
+# Dashboards + Reporting — moved to Week 13+, no longer Week 10
+
+> **Moved 2026-10-07.** Week 10 is the care team and care plans
+> ([week-10-care-team-care-plans.md](./week-10-care-team-care-plans.md)). The dashboard
+> reads care plans, tasks and check-ins, none of which exist yet. This content lands after
+> Weeks 11 (tasks, check-ins) and 12 (queue, case detail). The file keeps its name so links
+> resolve.
 
 Plan rows 17–19. Endpoints 30–32.
 

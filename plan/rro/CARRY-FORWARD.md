@@ -199,6 +199,24 @@ Two things to hold on to:
 consent (27h) → care team (23h) → queue + workspace (45h). Nothing in Week 8 advances that
 chain; it simply does not break it. Built out of order, the workspace gets written twice.
 
+### Week 9 — closed 2026-10-06
+
+Benchmark week shipped: reference import (158 markers; 93 usable, 64 `needs_review`,
+1 unmapped), parser + Sonnet fallback, benchmark engine, readings/benchmarks API, usage
+metering, role-only Bedrock access, alert check. Deployed on dev, 248/0/1 on the server.
+Parser verified on 5 real Drlogy layouts, 15/15. Open: residency (`global.` vs `apac.`),
+64 `needs_review` rows, critical thresholds, real anonymised reports from the client's
+labs, SNS topic has no subscriber. P-W9-2/3/4 carried into Week 10.
+
+### Week 10 — planned 2026-10-07: care team + care plans
+
+Spec `prep/planning/12-week10-care-team-and-care-plans.md`; plan
+[week-10-care-team-care-plans.md](./week-10-care-team-care-plans.md). The XLS Week 10
+(dashboard, reporting, admin) moves to Week 13+. The chain above starts here with a
+**consent bridge**: a member lands `pending_consent` and the account holder confirms through
+the existing self-attested `consent:grant` path; `consent_id` re-points to verified consent
+when that ships (D-4 kept, no bespoke consent). The XLS has not been edited to match.
+
 ---
 
 ## F. Where everything lives

@@ -174,7 +174,8 @@ health data. Every isolation test passed against it, because they ran serially.
 | 8 | [week-08-reports-benchmarks-scoring.md](./week-08-reports-benchmarks-scoring.md) | biomarker readings, reference ranges, trends, pillar scoring |
 | — | [week-08-workspace.md](./week-08-workspace.md) | clinician queue + patient workspace — **deferred, no slot yet** |
 | 9 | [week-09-care-plans-checkins.md](./week-09-care-plans-checkins.md) | document/care-plan builder, check-ins, adherence |
-| 10 | [week-10-dashboards-reporting.md](./week-10-dashboards-reporting.md) | user dashboard, outcomes, reporting |
+| 10 | [week-10-care-team-care-plans.md](./week-10-care-team-care-plans.md) | care team model, access resolver, care plans with versioning — planned 2026-10-07 |
+| — | [week-10-dashboards-reporting.md](./week-10-dashboards-reporting.md) | user dashboard, outcomes, reporting — **moved to Week 13+** |
 | 11 | [week-11-integration-qa.md](./week-11-integration-qa.md) | E2E family flows, AI eval, hardening |
 | 12 | [week-12-pilot-readiness.md](./week-12-pilot-readiness.md) | backend tail, security pass, production deploy, handover |
 
