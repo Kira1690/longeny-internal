@@ -1199,3 +1199,32 @@ export const care_plan_drafts_log = pgTable(
 );
 
 export type CarePlanDraftLogRow = typeof care_plan_drafts_log.$inferSelect;
+
+// ─────────────────────────────────────────────────────────────
+// outcome_narratives_log — one row per outcome-review narrative (P-W13-1). Append-only (trigger
+// in enforce-append-only.sql). The narrative is held here as the care team read it; it contains
+// no profile name and no clinician note text (the generators never receive either).
+// ─────────────────────────────────────────────────────────────
+export const outcome_narratives_log = pgTable(
+  'outcome_narratives_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    /** JWT sub of the clinician who asked. */
+    requested_by_auth_id: uuid('requested_by_auth_id').notNull(),
+    /** The provider that wrote the stored narrative (`rules` after a fallback). */
+    provider: aiProviderEnum('provider').notNull(),
+    model_id: varchar('model_id', { length: 100 }),
+    prompt_version: varchar('prompt_version', { length: 40 }).notNull(),
+    fallback_from: varchar('fallback_from', { length: 20 }),
+    fallback_reason: varchar('fallback_reason', { length: 200 }),
+    /** Contract `outcome-narrative-v1`: { contract, summary, domain_notes, discussion_points }. */
+    narrative: jsonb('narrative').$type<Record<string, unknown>>().notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    idx_profile: index('outcome_narratives_log_profile_idx').on(t.profile_id, t.created_at),
+  }),
+);
+
+export type OutcomeNarrativeLogRow = typeof outcome_narratives_log.$inferSelect;

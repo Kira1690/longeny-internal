@@ -225,6 +225,7 @@ Textract answer. A canned answer proves nothing about the real service, so the t
 | 8 | `Textract hook: pages sent are counted by outcome` (usage-metering.test.ts), the ok half | one `textract` row, `status ok`, `pages` = pages Textract read, `cost_usd` = pages x $0.015 | scan variant, step "pagesBilled" in the metering block (lines ~1390-1410) | Yes (scan variant asserts billed pages and cost) |
 | 9 | `a model reading that traces to the page text is stored with model, version and tokens` (biomarker-extraction.test.ts, V-W11-9 part D) | the model ANSWERING for the pages the parser hands over: the stored `model` reading has `model_id`, `prompt_version` (`extract-...`), `extraction_method model`, `status proposed`; one `report_extraction` `ai_usage` row `status ok`, `input_tokens` > 0, `output_tokens` > 0, `cost_usd` > 0, the same `prompt_version`, `document_id`, `profile_id` | extraction fallback stage: a document whose page the parser hands over (the old-order Drlogy pages, or a scan variant): assert the model rows' provenance columns and the usage row | Covered by stage 3 (extraction metering): model readings carry extraction_method model, model_id, prompt_version equal to the usage rows' (only when a real run sends a page to the model; otherwise a counted skip) |
 | 10 | `only the page the parser could not read goes to the model` (biomarker-extraction.test.ts, part D) | with a real model, a mixed report sends only the fallback pages (usage `input_tokens` is for those pages, parser rows keep `extraction_method parser` with null model columns, model rows the model's) | same extraction fallback stage, on a report with both kinds of page | Covered by stage 3 (extraction metering): parser rows carry no model id, the printed `parser N, model M, pagesFallback P` equals the database readings by method, model readings come from at most P distinct pages |
+| 11 | (new, P-W13-1: no old test; a model that ANSWERS the outcome-review narrative) | `outcome-narrative-1` answers with valid JSON: the stored row is provider `bedrock`, `model_id` = `BEDROCK_MODEL_ID_RRO`, `prompt_version` `outcome-narrative-1`, no `fallback_*`; one `ai_usage` row purpose `outcome_narrative`, provider `bedrock`, `status ok`, tokens > 0 as reported, `cost_usd` = tokens x price, `profile_id` and `actor_auth_id` set; the narrative passes the validator (no medicine, dose, diagnosis or decision wording; every `change` equals the review's); a rejected reply is captured when `REJECTED_REPLY_DIR` is set | a new narrative stage after classification and the lead's confirmation, or a standalone paid script (see "P-W13-1" below) | NOT covered: no stage in `real-pipeline.e2e.ts` yet. The free suites cover the request body, every reply branch over recorded text, the fallback and the dead-port metering row |
 
 Still unit-tested without any stub: pricing, `classifyFailure` (including the timeout names, which
 replaces the old stubbed `a timeout is recorded as one`), the recorder's swallow rule, the failed-call
@@ -477,3 +478,31 @@ What a paid run would additionally assert for P-W12-2 (none of it can be asserte
 Cost: no new paid call is needed if these ride on the existing `real-pipeline.e2e.ts` stages (items 1, 2, 5);
 items 3 and 4 add one extra Sonnet draft call each (about the price of one draft in the estimate table). Not
 scheduled; add to the next paid acceptance run.
+
+## P-W13-1 Outcome-review narrative: the `--real` backlog (PENDING, 2026-10-20)
+
+**Status: pending.** `apps/ai-content-service/test/outcome-narrative.e2e.ts` is green with the RULES writer and the
+model that cannot be reached (real SDK client, dead local port, in-process). A model that answers has **not** been run;
+nothing below is proven until a `--real --yes-spend` run says so. Row 11 of the paid-run table above is the same item.
+
+**Why no stage was added to `real-pipeline.e2e.ts`.** It is not trivial: the narrative needs a profile with a lead on
+its care team, a lead-confirmed baseline per domain, a plan and check-ins (the outcome review reads all of them from
+user-provider), none of which that suite builds. The cheapest honest shape is a small paid script (or a stage that
+follows stage 2 for one document: confirm the classification as lead, then `POST /profiles/{id}/outcome-review/narrative`).
+Not scheduled; add to the next paid acceptance run.
+
+What a paid run (`RRO_AI_PROVIDER=bedrock`, prompt `outcome-narrative-1`, about one Sonnet call of roughly 1k input and
+under 1k output tokens; far below the draft) must assert:
+
+1. **Provenance:** the response and the `outcome_narratives_log` row say provider `bedrock`, model id = `BEDROCK_MODEL_ID_RRO`,
+   prompt `outcome-narrative-1`, no `fallbackFrom`.
+2. **Metering:** exactly one `ai_usage` row, purpose `outcome_narrative`, provider `bedrock`, kind `model`, `status ok`,
+   tokens > 0 from the response, `cost_usd` = tokens x price, `profile_id` and `actor_auth_id` set.
+3. **The contract holds for real text:** `outcome-narrative-v1`, a note only for reviewed domains, every note's `change`
+   equals the review's `trend_vs_baseline` (the model must not report an improvement the figures do not show), caps respected.
+4. **Wording gate on model text:** no medicine or dose, no diagnosis, no sentence that states a decision (stage, plan,
+   team, discharge). Rejections show in `REJECTED_REPLY_DIR` (set it to `test/fixtures/private/rejected-replies`); count
+   how often the model is rejected and falls back: that rate is the real measure of prompt `outcome-narrative-1`.
+5. **No private text:** the intake text and the clinician's decision notes are not in the narrative (they are never sent).
+6. **Metering of an unusable reply:** a rejected reply is still billed (`status ok`, tokens), exactly like #3 above.
+

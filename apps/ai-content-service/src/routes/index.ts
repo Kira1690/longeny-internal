@@ -12,6 +12,7 @@ import { KbController } from '../controllers/kb.controller.js';
 import { MatchingController } from '../controllers/matching.controller.js';
 import { NotificationController } from '../controllers/notification.controller.js';
 import { OnboardingController } from '../controllers/onboarding.controller.js';
+import { OutcomeNarrativeController } from '../controllers/outcome-narrative.controller.js';
 import { PostOnboardingController } from '../controllers/post-onboarding.controller.js';
 import { ProviderController } from '../controllers/provider.controller.js';
 import { RagController } from '../controllers/rag.controller.js';
@@ -40,6 +41,7 @@ import { MatchingService } from '../services/matching.service.js';
 import { NotificationService } from '../services/notification.service.js';
 import { OnboardingAgentService } from '../services/onboarding-agent.service.js';
 import { OnboardingOwnershipService } from '../services/onboarding-ownership.service.js';
+import { OutcomeNarrativeService } from '../services/outcome-narrative/service.js';
 import { PostOnboardingService } from '../services/post-onboarding.service.js';
 import { ProfileAccessService } from '../services/profile-access.service.js';
 import { ProviderProfileService } from '../services/provider-profile.service.js';
@@ -65,6 +67,7 @@ import { createKbRoutes } from './kb.routes.js';
 import { createMatchingRoutes } from './matching.routes.js';
 import { createNotificationRoutes } from './notification.routes.js';
 import { createOnboardingRoutes } from './onboarding.routes.js';
+import { createOutcomeNarrativeRoutes } from './outcome-narrative.routes.js';
 import { createPostOnboardingRoutes } from './post-onboarding.routes.js';
 import { createProviderRoutes } from './provider.routes.js';
 import { createRagRoutes } from './rag.routes.js';
@@ -166,6 +169,7 @@ export function createRoutes(reader: ReportReader | null = null) {
   const rroAiController = new RroAiController(rroAiService, profileAccessService);
   const rroDomainController = new RroDomainController(profileAccessService);
   const carePlanDraftController = new CarePlanDraftController(new CarePlanDraftService());
+  const outcomeNarrativeController = new OutcomeNarrativeController(new OutcomeNarrativeService());
 
   return new Elysia()
     .use(createOnboardingRoutes(onboardingController))
@@ -188,5 +192,6 @@ export function createRoutes(reader: ReportReader | null = null) {
     .use(createIntakeRoutes(intakeController))
     .use(createRroAiRoutes(rroAiController))
     .use(createRroDomainRoutes(rroDomainController))
-    .use(createCarePlanDraftRoutes(carePlanDraftController));
+    .use(createCarePlanDraftRoutes(carePlanDraftController))
+    .use(createOutcomeNarrativeRoutes(outcomeNarrativeController));
 }

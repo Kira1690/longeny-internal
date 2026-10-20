@@ -127,6 +127,13 @@
       "when": 1792498632351,
       "tag": "0017_usage_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792508490793,
+      "tag": "0018_outcome_narratives_log",
+      "breakpoints": true
     }
   ]
 }

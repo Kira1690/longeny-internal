@@ -30,3 +30,10 @@ DROP TRIGGER IF EXISTS care_plan_drafts_log_append_only ON care_plan_drafts_log;
 CREATE TRIGGER care_plan_drafts_log_append_only
   BEFORE UPDATE OR DELETE ON care_plan_drafts_log
   FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();
+
+-- One row per outcome-review narrative (P-W13-1): what the care team was shown, who wrote it and
+-- who asked. Corrected by a new row, never by rewriting this one.
+DROP TRIGGER IF EXISTS outcome_narratives_log_append_only ON outcome_narratives_log;
+CREATE TRIGGER outcome_narratives_log_append_only
+  BEFORE UPDATE OR DELETE ON outcome_narratives_log
+  FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();

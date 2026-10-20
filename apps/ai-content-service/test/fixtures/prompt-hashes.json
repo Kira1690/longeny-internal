@@ -15,6 +15,10 @@
     "version": "care-plan-draft-1",
     "sha256": "a41553898657edb64b11d09b42e80532bca56b4f32949fbc7ea59bf539af2006"
   },
+  "outcome-narrative": {
+    "version": "outcome-narrative-1",
+    "sha256": "c384fdfd49ae05db04d5f4c6a2809dd15ffcd95b42de2d931adfe4ed2c98fd40"
+  },
   "rro-classifier-summary": {
     "version": "rro-2026-08-27.1",
     "sha256": "50f3aca2bafb0e8689d4e1e60c0c695886916361a40e75eb72d8e5aaa814f1f5"

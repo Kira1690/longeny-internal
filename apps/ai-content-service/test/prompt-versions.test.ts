@@ -28,6 +28,12 @@ import {
   buildDraftUserPrompt,
 } from '../src/services/care-plan-draft/prompt.js';
 import { RulesDraftGenerator } from '../src/services/care-plan-draft/rules-generator.js';
+import { BedrockNarrativeGenerator } from '../src/services/outcome-narrative/bedrock-generator.js';
+import {
+  NARRATIVE_SYSTEM_PROMPT,
+  buildNarrativeUserPrompt,
+} from '../src/services/outcome-narrative/prompt.js';
+import { RulesNarrativeGenerator } from '../src/services/outcome-narrative/rules-generator.js';
 import { PROMPT_REGISTRY, promptVersionOf } from '../src/services/prompt-versions.js';
 import { BedrockSectionsWriter } from '../src/services/report-sections/bedrock-writer.js';
 import {
@@ -82,6 +88,21 @@ function renderTexts(): Record<string, string[]> {
       DRAFT_SYSTEM_PROMPT,
       buildDraftUserPrompt({ rroStage: null, domains: [], sections: [], intake: null }),
     ],
+    'outcome-narrative': [
+      NARRATIVE_SYSTEM_PROMPT,
+      buildNarrativeUserPrompt({
+        stage: null,
+        reviewRequired: false,
+        adherence: { overallPct: null, days: 28, checkInCount: 0, expectedTotal: 0 },
+        checkInStreakDays: 0,
+        outcomePeriods: [],
+        domains: [],
+        transitionReview: { available: false },
+        openFlagKeys: [],
+        pendingReassessmentReasons: [],
+        recentDecisions: [],
+      }),
+    ],
     'rro-classifier-summary': [
       CLASSIFIER_SYSTEM_PROMPT,
       SUMMARY_SYSTEM_PROMPT,
@@ -132,6 +153,12 @@ describe('prompt registry', () => {
     expect(new RulesSectionsWriter().promptVersion).toBe(promptVersionOf('sections-rules'));
     expect(new BedrockDraftGenerator().promptVersion).toBe(promptVersionOf('care-plan-draft'));
     expect(new RulesDraftGenerator().promptVersion).toBe(promptVersionOf('care-plan-rules'));
+    expect(new BedrockNarrativeGenerator().promptVersion).toBe(
+      promptVersionOf('outcome-narrative'),
+    );
+    expect(new RulesNarrativeGenerator().promptVersion).toBe(
+      promptVersionOf('outcome-narrative-rules'),
+    );
     expect(RULES_VERSION).toBe(promptVersionOf('domain-rules'));
   });
 
@@ -140,6 +167,7 @@ describe('prompt registry', () => {
     expect(promptVersionOf('extract')).toMatch(/^extract-/);
     expect(promptVersionOf('sections')).toMatch(/^sections-/);
     expect(promptVersionOf('care-plan-draft')).toMatch(/^care-plan-draft-\d+$/);
+    expect(promptVersionOf('outcome-narrative')).toBe('outcome-narrative-1');
   });
 
   test('an unknown key throws', () => {
