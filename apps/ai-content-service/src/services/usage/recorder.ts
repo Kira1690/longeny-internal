@@ -100,6 +100,7 @@ export function recordModelUsage(input: ModelUsageInput): Promise<void> {
     }
     return write({
       kind: 'model',
+      provider: 'bedrock',
       purpose: input.purpose,
       profile_id: input.profileId ?? null,
       document_id: input.documentId ?? null,
@@ -119,26 +120,38 @@ export function recordModelUsage(input: ModelUsageInput): Promise<void> {
   }
 }
 
+/** Which OCR served the pages. 'fake' is the local stand-in: it is recorded, never priced. */
+export type OcrUsageProvider = 'textract' | 'fake';
+
 export interface TextractUsageInput extends UsageContext {
+  /** The OCR provider that read the pages (`OcrProvider.name`). Required: no silent default. */
+  provider: OcrUsageProvider;
   pages: number;
   status: UsageStatus;
   errorCode?: string | null;
   durationMs: number;
 }
 
-/** Record Textract pages sent. A count of zero or less is not a row (the table forbids it). */
+/**
+ * Record OCR pages sent. A count of zero or less is not a row (the table forbids it).
+ * Fake pages are written with provider 'fake' and cost 0, so they can never look like AWS spend.
+ */
 export function recordTextractUsage(input: TextractUsageInput): Promise<void> {
   if (!Number.isInteger(input.pages) || input.pages <= 0) return Promise.resolve();
   try {
     return write({
       kind: 'textract',
+      provider: input.provider,
       purpose: 'report_ocr',
       profile_id: input.profileId ?? null,
       document_id: input.documentId ?? null,
       actor_auth_id: input.actorAuthId ?? null,
       pages: input.pages,
       // A page that failed was not analysed, so it is not billed.
-      cost_usd: (input.status === 'ok' ? textractCostUsd(input.pages) : 0).toFixed(6),
+      cost_usd: (input.status === 'ok' && input.provider === 'textract'
+        ? textractCostUsd(input.pages)
+        : 0
+      ).toFixed(6),
       status: input.status,
       error_code: input.status === 'ok' ? null : (input.errorCode ?? 'unknown'),
       duration_ms: Math.max(0, Math.round(input.durationMs)),

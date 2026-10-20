@@ -10,52 +10,19 @@
       "tables": [
         {
           "rows": [
-            [
-              "Investigation",
-              "Result",
-              "Reference Value",
-              "Unit"
-            ],
-            [
-              "Sample Type",
-              "Plasma (2 ml)",
-              "TAT: 1 hr (Normal: 1- 4 hrs)",
-              ""
-            ],
-            [
-              "GLUCOSE, FASTING Hexokinase",
-              "315.00",
-              "Diabetes 70.00 - 100.00",
-              "mg/dL"
-            ]
+            ["Investigation", "Result", "Reference Value", "Unit"],
+            ["Sample Type", "Plasma (2 ml)", "TAT: 1 hr (Normal: 1- 4 hrs)", ""],
+            ["GLUCOSE, FASTING Hexokinase", "315.00", "Diabetes 70.00 - 100.00", "mg/dL"]
           ]
         },
         {
           "rows": [
-            [
-              "Interpretation",
-              ""
-            ],
-            [
-              "RESULT (mg/dL)",
-              "REMARK"
-            ],
-            [
-              "70.00- 99.00",
-              "Normal"
-            ],
-            [
-              "100.00 126.00",
-              "Prediabetes/increased risk of diabetes"
-            ],
-            [
-              "Over 126.00",
-              "Diabetes"
-            ],
-            [
-              "Under 55.00",
-              "Hypoglycemia/dangerously low"
-            ]
+            ["Interpretation", ""],
+            ["RESULT (mg/dL)", "REMARK"],
+            ["70.00- 99.00", "Normal"],
+            ["100.00 126.00", "Prediabetes/increased risk of diabetes"],
+            ["Over 126.00", "Diabetes"],
+            ["Under 55.00", "Hypoglycemia/dangerously low"]
           ]
         }
       ],

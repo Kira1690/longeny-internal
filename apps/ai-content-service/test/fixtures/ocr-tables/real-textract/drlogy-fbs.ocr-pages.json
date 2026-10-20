@@ -10,20 +10,8 @@
       "tables": [
         {
           "rows": [
-            [
-              "Investigation",
-              "Result",
-              "",
-              "Reference Value",
-              "Unit"
-            ],
-            [
-              "GLUCOSE, FASTING, PLASMA Hexokinase",
-              "245.00",
-              "Very High",
-              "70.00- 100.00",
-              "mg/dL"
-            ]
+            ["Investigation", "Result", "", "Reference Value", "Unit"],
+            ["GLUCOSE, FASTING, PLASMA Hexokinase", "245.00", "Very High", "70.00- 100.00", "mg/dL"]
           ]
         }
       ],

@@ -954,6 +954,11 @@ export const ai_usage = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     occurred_at: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
     kind: aiUsageKindEnum('kind').notNull(),
+    /**
+     * Who served the call: 'bedrock' (model rows), 'textract' (paid OCR) or 'fake'
+     * (the local OCR stand-in, never billed). A cost total counts provider <> 'fake' only.
+     */
+    provider: varchar('provider', { length: 20 }).notNull(),
     profile_id: uuid('profile_id'),
     document_id: uuid('document_id'),
     actor_auth_id: uuid('actor_auth_id'),
@@ -980,6 +985,14 @@ export const ai_usage = pgTable(
     textract_shape: check(
       'ai_usage_textract_shape',
       sql`${t.kind} <> 'textract' OR (${t.pages} > 0 AND ${t.input_tokens} = 0 AND ${t.output_tokens} = 0)`,
+    ),
+    provider_valid: check(
+      'ai_usage_provider_valid',
+      sql`(${t.kind} = 'model' AND ${t.provider} = 'bedrock') OR (${t.kind} = 'textract' AND ${t.provider} IN ('textract', 'fake'))`,
+    ),
+    fake_is_free: check(
+      'ai_usage_fake_is_free',
+      sql`${t.provider} <> 'fake' OR (${t.cost_usd} IS NOT NULL AND ${t.cost_usd} = 0)`,
     ),
   }),
 );

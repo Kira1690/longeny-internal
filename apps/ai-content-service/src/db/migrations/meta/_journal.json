@@ -120,6 +120,13 @@
       "when": 1792490651235,
       "tag": "0016_care_plan_drafts_log",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792498632351,
+      "tag": "0017_usage_provider",
+      "breakpoints": true
     }
   ]
 }

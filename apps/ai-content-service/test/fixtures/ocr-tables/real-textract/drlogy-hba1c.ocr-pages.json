@@ -10,48 +10,18 @@
       "tables": [
         {
           "rows": [
-            [
-              "Investigation",
-              "Result",
-              "Reference Value",
-              "Unit"
-            ],
-            [
-              "Sample Type",
-              "Blood (2 ml)",
-              "TAT: 1 day (Normal: 1- 3 days)",
-              ""
-            ],
-            [
-              "GLYCOSYLATED HEMOGLOBIN, HbA1c HPLC, NGSP certified",
-              "8.90 High",
-              "< 5.70",
-              "%"
-            ]
+            ["Investigation", "Result", "Reference Value", "Unit"],
+            ["Sample Type", "Blood (2 ml)", "TAT: 1 day (Normal: 1- 3 days)", ""],
+            ["GLYCOSYLATED HEMOGLOBIN, HbA1c HPLC, NGSP certified", "8.90 High", "< 5.70", "%"]
           ]
         },
         {
           "rows": [
-            [
-              "As",
-              "per American Diabetes Association (ADA)"
-            ],
-            [
-              "Reference Group",
-              "HbA1c in %"
-            ],
-            [
-              "Non diabetic adults >=18 years",
-              "<5.7"
-            ],
-            [
-              "At risk (Prediabetes)",
-              "5.7 6.4"
-            ],
-            [
-              "Diabetes Smart Path",
-              ">= 6.5 ology Laboratory"
-            ],
+            ["As", "per American Diabetes Association (ADA)"],
+            ["Reference Group", "HbA1c in %"],
+            ["Non diabetic adults >=18 years", "<5.7"],
+            ["At risk (Prediabetes)", "5.7 6.4"],
+            ["Diabetes Smart Path", ">= 6.5 ology Laboratory"],
             [
               "Therapeutic goals for glycemic control",
               "Age > 19 years Action suggested: com Goal of therapy: < Age < 19 years Goal of therapy: <7.5"

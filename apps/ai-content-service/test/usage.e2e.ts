@@ -4,8 +4,9 @@
  *
  * What is real here: accounts (auth register + login), the profile (user-provider), two scanned
  * reports declared, uploaded to LocalStack S3 and read by the running service, which writes its
- * own Textract usage rows (OCR is the `fake` provider locally, so the page count is real and the
- * cost is the list price). Every usage figure the internal routes return is cross-checked against
+ * own OCR usage rows. OCR is the `fake` provider locally: those pages are recorded with provider
+ * 'fake' and cost 0, shown as `fakePages`, and never part of a cost total (P-W11-10). Against a real
+ * Textract the same checks expect provider 'textract' and $0.015 a page. Every usage figure the internal routes return is cross-checked against
  * the `ai_usage` rows and the aggregate views.
  *
  * NOT here: model-call rows. Only the Bedrock providers write `kind = 'model'` rows, and a local
@@ -77,6 +78,9 @@ async function internal(path: string, headers?: Record<string, string>) {
   return { status: res.status, body: parsed };
 }
 const near = (a: unknown, b: number) => Math.abs(Number(a) - b) < 1e-9;
+// Set after the first upload: the provider the service really used, read from its own rows.
+let FAKE = false;
+const PRICE = () => (FAKE ? 0 : 0.015);
 
 // ── setup: real accounts and a real profile ─────────────────────────────────────
 
@@ -116,6 +120,14 @@ const usageRows = await waitFor(
   (x) => x.length >= 2,
 );
 check('exactly one metering row per report', usageRows.length === 2, usageRows.length);
+FAKE = usageRows[0]?.provider === 'fake';
+check(
+  'both rows name their provider, and it is the configured OCR (fake locally, textract when real)',
+  usageRows.every((x) => x.provider === usageRows[0]?.provider) &&
+    (process.env.REPORT_OCR_PROVIDER === undefined ||
+      usageRows[0]?.provider === process.env.REPORT_OCR_PROVIDER),
+  { providers: usageRows.map((x) => x.provider), env: process.env.REPORT_OCR_PROVIDER },
+);
 for (const id of [reportA, reportB]) {
   const row = usageRows.find((x) => x.document_id === id);
   check(
@@ -131,8 +143,8 @@ for (const id of [reportA, reportB]) {
     row,
   );
   check(
-    `${id.slice(0, 8)}: cost $0.015 stored, tied to the father’s profile`,
-    near(row?.cost_usd, 0.015) && row?.profile_id === dad,
+    `${id.slice(0, 8)}: cost stored (fake OCR $0, Textract $0.015), tied to the father’s profile`,
+    near(row?.cost_usd, PRICE()) && row?.profile_id === dad,
     row,
   );
   check(
@@ -147,11 +159,17 @@ let u = await internal(`/internal/usage/reports/${reportA}`);
 check('signed call → 200', u.status === 200 && u.body.success === true, u);
 const d = u.body?.data;
 const [viewA] = await ai`SELECT * FROM ai_usage_by_report WHERE document_id = ${reportA}::uuid`;
-check('one Textract page, at $0.015', d?.textractPages === 1 && near(d?.textractCostUsd, 0.015), d);
 check(
-  'no model calls; total equals the OCR cost',
+  'one OCR page: a fake page is fakePages with no cost; a Textract page is textractPages at $0.015',
+  d?.textractPages === (FAKE ? 0 : 1) &&
+    d?.fakePages === (FAKE ? 1 : 0) &&
+    near(d?.textractCostUsd, PRICE()),
+  d,
+);
+check(
+  'no model calls; total equals the paid OCR cost (so a fake page is never in a cost total)',
   d?.modelCalls === 0 &&
-    near(d?.totalCostUsd, 0.015) &&
+    near(d?.totalCostUsd, PRICE()) &&
     d?.failedCalls === 0 &&
     d?.unpricedCalls === 0,
   d,
@@ -162,6 +180,7 @@ check(
     d?.textractPages === Number(viewA?.textract_pages) &&
     near(d?.textractCostUsd, Number(viewA?.textract_cost_usd)) &&
     near(d?.totalCostUsd, Number(viewA?.total_cost_usd)) &&
+    d?.fakePages === Number(viewA?.fake_pages) &&
     d?.modelCalls === Number(viewA?.model_calls) &&
     new Date(d?.firstAt).getTime() === new Date(viewA?.first_at).getTime() &&
     new Date(d?.lastAt).getTime() === new Date(viewA?.last_at).getTime(),
@@ -184,18 +203,24 @@ u = await internal(`/internal/usage/profiles/${dad}?since=${encodeURIComponent(s
 check('profile usage → 200', u.status === 200, u);
 const tot = u.body?.data?.totals;
 check(
-  'profile total = both reports ($0.03, 2 pages, 0 model calls)',
-  near(tot?.totalCostUsd, 0.03) &&
-    tot?.textractPages === 2 &&
+  'profile total = both reports (paid cost 2 x price, 2 pages split into textract / fake, 0 model calls)',
+  near(tot?.totalCostUsd, 2 * PRICE()) &&
+    tot?.textractPages === (FAKE ? 0 : 2) &&
+    tot?.fakePages === (FAKE ? 2 : 0) &&
     tot?.modelCalls === 0 &&
     tot?.failedCalls === 0,
   u.body,
 );
 const [sumDb] =
-  await ai`SELECT sum(cost_usd)::float8 AS c, sum(pages)::int AS p FROM ai_usage WHERE profile_id = ${dad}::uuid`;
+  await ai`SELECT coalesce(sum(cost_usd) FILTER (WHERE provider <> 'fake'), 0)::float8 AS c,
+                   coalesce(sum(pages) FILTER (WHERE provider <> 'fake'), 0)::int AS p,
+                   coalesce(sum(pages) FILTER (WHERE provider = 'fake'), 0)::int AS f
+            FROM ai_usage WHERE profile_id = ${dad}::uuid`;
 check(
-  'and equals the sum of the ai_usage rows',
-  near(tot?.totalCostUsd, sumDb?.c) && tot?.textractPages === sumDb?.p,
+  'and equals the sum of the paid ai_usage rows, with fake pages counted apart',
+  near(tot?.totalCostUsd, sumDb?.c) &&
+    tot?.textractPages === sumDb?.p &&
+    tot?.fakePages === sumDb?.f,
   { tot, sumDb },
 );
 check(
@@ -228,21 +253,51 @@ check(
 u = await internal(`/internal/usage/summary?since=${encodeURIComponent(since)}`);
 check('summary → 200', u.status === 200, u);
 const [kindDb] =
-  await ai`SELECT count(*)::int AS calls, sum(pages)::int AS pages FROM ai_usage WHERE kind = 'textract' AND occurred_at >= ${since}::timestamptz`;
+  await ai`SELECT count(*)::int AS calls, coalesce(sum(pages), 0)::int AS pages FROM ai_usage WHERE kind = 'textract' AND provider <> 'fake' AND occurred_at >= ${since}::timestamptz`;
+const [fakeDb] =
+  await ai`SELECT coalesce(sum(pages), 0)::int AS pages, count(*)::int AS calls FROM ai_usage WHERE provider = 'fake' AND occurred_at >= ${since}::timestamptz`;
+const [paidDb] =
+  await ai`SELECT coalesce(sum(cost_usd), 0)::float8 AS c FROM ai_usage WHERE provider <> 'fake' AND occurred_at >= ${since}::timestamptz`;
 const tx = (u.body?.data?.byKind ?? []).find((k: Json) => k.kind === 'textract');
+if (FAKE) {
+  check(
+    'summary: fake pages are NOT in the textract kind or its cost; they are fakePages / the fake provider',
+    // Other suites may be writing paid rows at the same time, so the paid side is compared with
+    // the database, never with a constant; the fake side must show at least this run's two pages.
+    (tx?.pages ?? 0) === kindDb?.pages &&
+      u.body?.data?.fakePages >= 2 &&
+      u.body.data.fakePages <= fakeDb?.pages + 5 &&
+      u.body.data.fakeCalls >= 2 &&
+      (u.body.data.byProvider ?? []).some(
+        (p: Json) =>
+          p.provider === 'fake' && p.kind === 'textract' && p.pages >= 2 && p.costUsd === 0,
+      ),
+    {
+      tx,
+      kindDb,
+      fake: { pages: u.body?.data?.fakePages, calls: u.body?.data?.fakeCalls },
+      fakeDb,
+    },
+  );
+} else {
+  check(
+    'summary splits cost by kind; textract covers at least these two pages',
+    typeof u.body?.data?.costUsdByKind?.textract === 'number' &&
+      u.body.data.costUsdByKind.textract >= 0.03 - 1e-9 &&
+      tx?.calls >= 2 &&
+      tx?.pages >= 2 &&
+      tx?.calls <= kindDb?.calls + 5 &&
+      tx?.pages <= kindDb?.pages + 5,
+    { tx, kindDb },
+  );
+}
 check(
-  'summary splits cost by kind; textract covers at least these two pages',
-  typeof u.body?.data?.costUsdByKind?.textract === 'number' &&
-    u.body.data.costUsdByKind.textract >= 0.03 - 1e-9,
-  u.body?.data,
-);
-check(
-  'summary textract calls/pages are at least this run’s and not above the database',
-  tx?.calls >= 2 &&
-    tx?.pages >= 2 &&
-    tx?.calls <= kindDb?.calls + 5 &&
-    tx?.pages <= kindDb?.pages + 5,
-  { tx, kindDb },
+  'summary total counts paid rows only: it equals the database sum over provider <> fake (within concurrent writes)',
+  Math.abs(Number(u.body?.data?.totalCostUsd) - paidDb?.c) < 0.05 &&
+    (u.body?.data?.byProvider ?? [])
+      .filter((p: Json) => p.provider === 'fake')
+      .every((p: Json) => p.costUsd === 0),
+  { total: u.body?.data?.totalCostUsd, paidDb },
 );
 check(
   'summary has failures as a list and the total as a number',

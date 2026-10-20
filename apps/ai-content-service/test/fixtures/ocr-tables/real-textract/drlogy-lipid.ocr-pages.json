@@ -10,55 +10,13 @@
       "tables": [
         {
           "rows": [
-            [
-              "Investigation",
-              "Result",
-              "",
-              "Reference Value",
-              "Unit"
-            ],
-            [
-              "Cholesterol Total Spectrophotometry",
-              "250.00",
-              "High",
-              "< < 200.00",
-              "mg/dL"
-            ],
-            [
-              "Triglycerides Spectrophotometry",
-              "100.00",
-              "",
-              "< 150.00",
-              "mg/dL"
-            ],
-            [
-              "HDL Cholesterol Spectrophotometry",
-              "50.00",
-              "",
-              "> 40.00",
-              "mg/dL"
-            ],
-            [
-              "LDL Cholesterol Calculated",
-              "190.00",
-              "High",
-              "< < 100.00",
-              "mg/dL"
-            ],
-            [
-              "VLDL Cholesterol Calculated",
-              "10.00",
-              "",
-              "< 30.00",
-              "mg/dL"
-            ],
-            [
-              "Non-HDL Cholesterol",
-              "100.00",
-              "",
-              "< 130.00",
-              "mg/dL"
-            ]
+            ["Investigation", "Result", "", "Reference Value", "Unit"],
+            ["Cholesterol Total Spectrophotometry", "250.00", "High", "< < 200.00", "mg/dL"],
+            ["Triglycerides Spectrophotometry", "100.00", "", "< 150.00", "mg/dL"],
+            ["HDL Cholesterol Spectrophotometry", "50.00", "", "> 40.00", "mg/dL"],
+            ["LDL Cholesterol Calculated", "190.00", "High", "< < 100.00", "mg/dL"],
+            ["VLDL Cholesterol Calculated", "10.00", "", "< 30.00", "mg/dL"],
+            ["Non-HDL Cholesterol", "100.00", "", "< 130.00", "mg/dL"]
           ]
         },
         {
@@ -70,41 +28,11 @@
               "LDL Cholesterol (mg/dL)",
               "Triglycerides (mg/dL)"
             ],
-            [
-              "Optimal",
-              "",
-              "< 40",
-              "< 100",
-              "< 150"
-            ],
-            [
-              "Above Optimal",
-              "< 200",
-              "",
-              "100 - 129",
-              ""
-            ],
-            [
-              "Borderline High",
-              "200 - 239",
-              "",
-              "130 - 159",
-              "150 - 199"
-            ],
-            [
-              "High",
-              "> 240",
-              "< 60",
-              "160 - 189",
-              "200 - 499"
-            ],
-            [
-              "Very High",
-              "",
-              "",
-              "> 190",
-              "> 500"
-            ]
+            ["Optimal", "", "< 40", "< 100", "< 150"],
+            ["Above Optimal", "< 200", "", "100 - 129", ""],
+            ["Borderline High", "200 - 239", "", "130 - 159", "150 - 199"],
+            ["High", "> 240", "< 60", "160 - 189", "200 - 499"],
+            ["Very High", "", "", "> 190", "> 500"]
           ]
         }
       ],

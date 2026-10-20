@@ -12,7 +12,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
 import { TextractClient } from '@aws-sdk/client-textract';
 import { ServiceUnavailableError } from '@longeny/errors';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../src/db/index.js';
 import { ai_usage } from '../src/db/schema.js';
 import { BedrockExtractionModel } from '../src/services/biomarkers/extraction-model.js';
@@ -26,7 +26,7 @@ import {
   priceFor,
   textractCostUsd,
 } from '../src/services/usage/pricing.js';
-import { reportUsage } from '../src/services/usage/queries.js';
+import { profileUsage, reportUsage, usageSummary } from '../src/services/usage/queries.js';
 import {
   classifyFailure,
   recordModelUsage,
@@ -100,6 +100,105 @@ describe('failure classification', () => {
   });
 });
 
+describe('provider: fake OCR pages are recorded but are never spend', () => {
+  const rowsOf = (documentId: string) =>
+    db.select().from(ai_usage).where(eq(ai_usage.document_id, documentId));
+
+  test('a fake page is written with provider fake and cost 0', async () => {
+    const documentId = newDoc();
+    await recordTextractUsage({
+      provider: 'fake',
+      profileId: PROFILE,
+      documentId,
+      pages: 2,
+      status: 'ok',
+      durationMs: 1,
+    });
+    const [row] = await rowsOf(documentId);
+    expect(row).toMatchObject({ kind: 'textract', provider: 'fake', pages: 2, model_id: null });
+    expect(Number(row?.cost_usd)).toBe(0);
+  });
+
+  test('a textract page is written with provider textract and $0.015', async () => {
+    const documentId = newDoc();
+    await recordTextractUsage({
+      provider: 'textract',
+      profileId: PROFILE,
+      documentId,
+      pages: 1,
+      status: 'ok',
+      durationMs: 2500,
+    });
+    const [row] = await rowsOf(documentId);
+    expect(row).toMatchObject({ kind: 'textract', provider: 'textract', pages: 1 });
+    expect(Number(row?.cost_usd)).toBeCloseTo(0.015, 6);
+  });
+
+  test('a model row is written with provider bedrock', async () => {
+    const documentId = newDoc();
+    await recordModelUsage({
+      purpose: 'report_extraction',
+      modelId: 'global.anthropic.claude-sonnet-4-5-20250929-v1:0',
+      documentId,
+      inputTokens: 10,
+      outputTokens: 10,
+      status: 'ok',
+      durationMs: 5,
+    });
+    expect((await rowsOf(documentId))[0]?.provider).toBe('bedrock');
+  });
+
+  test('the cost views count paid rows only; fake pages are shown apart', async () => {
+    const documentId = newDoc();
+    const base = { profileId: PROFILE, documentId, status: 'ok' as const, durationMs: 1 };
+    await recordTextractUsage({ ...base, provider: 'fake', pages: 4 });
+    await recordTextractUsage({ ...base, provider: 'textract', pages: 2 });
+    const u = await reportUsage(documentId);
+    expect(u.fakePages).toBe(4);
+    expect(u.textractPages).toBe(2);
+    expect(u.textractCostUsd).toBeCloseTo(0.03, 6);
+    expect(u.totalCostUsd).toBeCloseTo(0.03, 6);
+    const p = await profileUsage(PROFILE, null);
+    expect(p.totals.fakePages).toBeGreaterThanOrEqual(4);
+    // The same rule over the summary: the fake provider is listed, but is not in byKind or the total.
+    const sum = await usageSummary(new Date(Date.now() - 60_000));
+    expect(sum.byProvider.some((x) => x.provider === 'fake')).toBe(true);
+    const paid = sum.byProvider.filter((x) => x.provider !== 'fake');
+    expect(sum.totalCostUsd).toBeCloseTo(
+      Number(paid.reduce((a, x) => a + x.costUsd, 0).toFixed(6)),
+      6,
+    );
+    expect(sum.byKind.reduce((a, k) => a + k.pages, 0)).toBe(paid.reduce((a, x) => a + x.pages, 0));
+  });
+
+  test('constraint probe: the database itself refuses a fake row with a cost, or a null cost', async () => {
+    // Bypasses the recorder on purpose: this proves the CHECK, not the code that normally obeys it.
+    const base = {
+      kind: 'textract' as const,
+      provider: 'fake',
+      purpose: 'report_ocr',
+      profile_id: PROFILE,
+      pages: 1,
+      status: 'ok' as const,
+    };
+    // Drizzle's builder is a thenable, not a Promise: wrap it so `rejects` can see the failure.
+    const insert = async (row: typeof ai_usage.$inferInsert) => {
+      await db.insert(ai_usage).values(row);
+    };
+    await expect(insert({ ...base, cost_usd: '0.015000' })).rejects.toThrow();
+    await expect(insert({ ...base, cost_usd: null })).rejects.toThrow();
+    // A model row cannot claim a textract/fake provider, and a textract row cannot claim bedrock.
+    await expect(
+      insert({ ...base, kind: 'model', model_id: 'm', pages: 0, cost_usd: '0' }),
+    ).rejects.toThrow();
+    await expect(insert({ ...base, provider: 'bedrock', cost_usd: '0' })).rejects.toThrow();
+    const left = await db.execute(
+      sql`SELECT count(*)::int AS n FROM ai_usage WHERE profile_id = ${PROFILE}::uuid AND pages = 1 AND provider = 'fake'`,
+    );
+    expect((left as unknown as { n: number }[])[0]?.n).toBe(0);
+  });
+});
+
 describe('metering never fails a request', () => {
   test('a failing write is swallowed', async () => {
     setUsageSink(async () => {
@@ -116,13 +215,13 @@ describe('metering never fails a request', () => {
       }),
     ).resolves.toBeUndefined();
     await expect(
-      recordTextractUsage({ pages: 2, status: 'ok', durationMs: 1 }),
+      recordTextractUsage({ provider: 'textract', pages: 2, status: 'ok', durationMs: 1 }),
     ).resolves.toBeUndefined();
   });
   test('zero pages is not a row', async () => {
     const rows: unknown[] = [];
     setUsageSink(async (r) => rows.push(r));
-    await recordTextractUsage({ pages: 0, status: 'ok', durationMs: 1 });
+    await recordTextractUsage({ provider: 'textract', pages: 0, status: 'ok', durationMs: 1 });
     expect(rows).toHaveLength(0);
   });
   test('a failed call has no cost and carries its error code', async () => {
@@ -226,10 +325,28 @@ describe('Textract hook on a real failure', () => {
     const failed = rows.filter((r) => r.status !== 'ok');
     expect(failed.reduce((n, r) => n + (r.pages ?? 0), 0)).toBe(3);
     for (const r of failed) {
-      expect(r).toMatchObject({ kind: 'textract', profile_id: PROFILE });
+      expect(r).toMatchObject({ kind: 'textract', provider: 'textract', profile_id: PROFILE });
       expect(r.error_code).toBeTruthy();
       expect(Number(r.cost_usd)).toBe(0);
     }
+  });
+
+  test('the reader meters the FAKE OCR as provider fake, cost 0 (the defect: it used to be priced as Textract)', async () => {
+    const documentId = newDoc();
+    const ocr = createOcrProvider('fake');
+    const reader = new ReportReader({} as never, ocr, 1000, 20);
+    const m = (
+      reader as unknown as {
+        meterOcr(r: unknown): { provider: typeof ocr; flush(): Promise<void> };
+      }
+    ).meterOcr({ id: documentId, profile_id: PROFILE });
+    await m.provider.readPage(new Uint8Array(10));
+    await m.provider.readPage(new Uint8Array(10));
+    await m.flush();
+    const rows = await db.select().from(ai_usage).where(eq(ai_usage.document_id, documentId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: 'textract', provider: 'fake', pages: 2, status: 'ok' });
+    expect(Number(rows[0]?.cost_usd)).toBe(0);
   });
 });
 
@@ -262,7 +379,7 @@ describe('the cost views', () => {
       status: 'error',
       errorCode: 'ThrottlingException',
     });
-    await recordTextractUsage({ ...base, pages: 3, status: 'ok' });
+    await recordTextractUsage({ ...base, provider: 'textract', pages: 3, status: 'ok' });
 
     const u = await reportUsage(documentId);
     expect(u.modelCalls).toBe(3);

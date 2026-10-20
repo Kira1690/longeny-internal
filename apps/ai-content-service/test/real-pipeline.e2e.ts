@@ -582,7 +582,7 @@ async function runCost() {
            coalesce(sum(cost_usd), 0)::float AS cost,
            count(*) FILTER (WHERE cost_usd IS NULL AND status = 'ok')::int AS unpriced
     FROM ai_usage
-    WHERE profile_id = ANY(${profileIds}::uuid[]) OR document_id = ANY(${reportIds}::uuid[])
+    WHERE provider <> 'fake' AND (profile_id = ANY(${profileIds}::uuid[]) OR document_id = ANY(${reportIds}::uuid[]))
     GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4`;
   return rows as unknown as {
     kind: string;

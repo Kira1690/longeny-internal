@@ -257,7 +257,12 @@ export class ReportReader {
         }
       },
     };
-    const ctx = { profileId: row.profile_id, documentId: row.id };
+    // 'disabled' returned above, so the name is one of the two that read pages.
+    const ctx = {
+      profileId: row.profile_id,
+      documentId: row.id,
+      provider: ocr.name === 'fake' ? ('fake' as const) : ('textract' as const),
+    };
     return {
       provider,
       flush: async () => {
