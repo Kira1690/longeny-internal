@@ -33,7 +33,12 @@ data, read-only verification and cleanup):
    model rows with tokens and cost), `phi_access_log`, `rro_classifications`, and user-provider
    `rro_state` / `rro_domain_state` / `rro_transition` unchanged (only the suggestion moves; no
    `ai_classifier` transition)
-8. negatives: no token 401, other account 404 on report / readings / benchmarks / classification /
+8. report sections stage (stage 1, below): the lead generates the narrative on the confirmed readings,
+   cross-checked against `report_sections`, the PHI audit, guardrails and (real) the model's metering
+9. care plan draft stage (stage 2): the lead drafts a care plan from the classification and the sections,
+   cross-checked against user-provider (`care_plan_versions`, `care_team_audit`, no tasks, owner blind,
+   approval blocked) and the drafts log; 422 where nothing scored
+10. negatives: no token 401, other account 404 on report / readings / benchmarks / classification /
    extract / confirm, owner cannot confirm, empty file / HTML / executable refused at declaration,
    corrupt PDF accepted for upload and then failed by the reader (no pages, no readings, extract 409)
 
@@ -89,12 +94,30 @@ Prices from `src/services/usage/pricing.ts` (verified in `infrastructure/ops/pri
 Textract AnalyzeDocument TABLES $0.015/page, Sonnet 4.5 global profile $3 in / $15 out per million).
 
 ```
-textract    = 5 scans x $0.015                                   = $0.0750
-assessment  = 8 calls x (3900 in x $3/M + 1500 out x $15/M)      = 8 x $0.0342 = $0.2736
-extraction  = up to 5 scan pages x (4000 in x $3/M + 1200 out x $15/M) = 5 x $0.0300 = $0.1500
-EXPECTED    = $0.4986
-MAXIMUM     = textract + 2 x (10 assessments + 5 extraction pages)  = $1.0590
+textract    = 5 scans (+ private-doc-1 pages) x $0.015              = $0.1050 (with private-doc-1, 7 pages)
+assessment  = 8 (+1) calls x (3900 in x $3/M + 1500 out x $15/M)     = 9 x $0.0342 = $0.3078
+sections    = 12 calls (one per document variant: 2 x 6 docs) x $0.0342  = $0.4104
+care plan   = 10 calls (variants with a scored domain; lipid-normal is 422, no call) x $0.0342 = $0.3420
+extraction  = up to 7 scan pages x (4000 in x $3/M + 1200 out x $15/M) = 7 x $0.0300 = $0.2100
+EXPECTED    = $1.3752
+MAXIMUM     = textract + 2 x (12 assessments + 12 sections + 12 drafts + 7 extraction pages) = $2.9874
 ```
+
+Formula for `scripts/run-e2e.sh` (the dry run prints the suite's own `--estimate`, so the script needs no
+edit; it is listed for anyone re-deriving it):
+
+```
+per_call   = 3900 x $3/M + 1500 x $15/M = $0.0342        (assessment, sections and draft alike)
+sections   = (docs + private) x 2 variants x per_call      (always run once readings are confirmed)
+draft      = (docs + private - 1) x 2 x per_call           (lipid-normal: 422 INSUFFICIENT_DATA, no call)
+draft_max  = (docs + private) x 2 x per_call
+```
+
+The ceiling check (`PIPELINE_COST_CEILING_USD`, default 3.00) sums every `ai_usage` row of the run, with no
+purpose filter, before each paid stage (upload, extraction, readings, domain assessment, report sections,
+care plan draft) and at the end. The suite also proves the two new purposes are inside that sum (per
+purpose: direct SQL total of this run's rows equals the ceiling sum). The 2x maximum sits just under the
+ceiling; if a real run is repeated with the 2x token assumption, raise the ceiling on purpose.
 
 Why 8 assessments, not 10: `drlogy-lipid-normal` has no usable benchmark tier (every value is inside the
 printed range and the sheet rows are `needs_review` / need a sex), so the model provider declines
@@ -182,3 +205,97 @@ Use: copy the five files into `apps/ai-content-service/test/fixtures/ocr-tables/
 that runs `parsePages` on each recorded page against `test/fixtures/gold`. Those, not the
 SYNTHETIC-FROM-REAL-GEOMETRY block lists, are the offline evidence for G19. The files carry the
 fictitious-patient vendor template text only.
+
+## Paid-run-only checks (from the Part D stub sweep, 2026-10-20)
+
+These assertions used to run against a hand-written client object that returned a canned model or
+Textract answer. A canned answer proves nothing about the real service, so the tests were deleted
+(not rewritten). Each can only be verified when a real model or Textract answers, so each belongs in
+`real-pipeline.e2e.ts --real`. "Covered?" says whether a stage already asserts it.
+
+| # | Old test (file) | What it asserted | Real-pipeline stage that must cover it | Covered? |
+|---|---|---|---|---|
+| 1 | `a good reply: assessed, billed, metered...` (domain-assessment.test.ts) | one `rro_domain_assessment` model row: `status ok`, `input_tokens`/`output_tokens` > 0 as reported by the response, `cost_usd` = tokens x price, `prompt_version`, `profile_id`; `tokens` on the result | per-document pipeline, step "metering: exactly one rro_domain_assessment model row" | Yes (real-pipeline.e2e.ts, `usedModel` branch) |
+| 2 | same test | the request actually sent: temperature 0, system prompt, user prompt = evidence prompt | pure now: `buildDomainRequestBody` test in domain-assessment.test.ts | n/a (kept as a pure test) |
+| 3 | `refusal, truncation, empty and garbage replies... (the call was billed)` (domain-assessment.test.ts) | an unusable model reply is still metered as `status ok` with its tokens | any real run where the model answers unusably (rare); the parse branches are pure tests now | Partly: the metering-on-unusable-reply rule has no real-run witness; the code path is the same `meter(tokens)` call as #1 |
+| 4 | `a valid reply is returned and metered under care_plan_draft` (care-plan-draft.test.ts) | model draft returned, one `care_plan_draft` row, `status ok`, `input_tokens` from the response; provenance of a model-written draft (generation `model`, model id, prompt version, tokens on the stored draft) | a care-plan stage after classification: draft with `RRO_AI_PROVIDER=bedrock`, assert the draft row provenance and the usage row | Covered by stage 2 (care plan draft) of real-pipeline.e2e.ts: real mode asserts generation provider bedrock, model id, prompt version, drafts log model_id / prompt_version, no fallback, one `care_plan_draft` usage row (tokens > 0, cost > 0) |
+| 5 | `every call is metered under report_sections with the prompt version` (report-sections.test.ts) | model answer metered under `report_sections` with tokens > 0, `document_id`, `profile_id`, `prompt_version`; the written sections satisfy the contract | a report-sections stage per confirmed document with the model writer | Covered by stage 1 (report sections): real mode asserts the model wrote every row (model id, `sections-<date>` prompt version) and one `report_sections` usage row (tokens > 0, cost > 0 = tokens x price, document and profile linked, prompt version equal), plus the guardrail text rules on every section |
+| 6 | `one row per call with the tokens the response reported` (usage-metering.test.ts, extraction hook) | one `report_extraction` row per model call, tokens and `cost_usd` from the response, `prompt_version` set | extraction fallback stage (documents the parser cannot read) | Covered by stage 3 (extraction metering): real mode asserts, per fallback page count P, ceil(P/4) `report_extraction` rows, status ok, tokens > 0, cost > 0 = tokens x price, model and prompt version, document and profile linked |
+| 7 | `a metering failure does not break the extraction` (usage-metering.test.ts) | with the usage write failing, a real extraction still returns its output and usage | not worth a paid call: the swallow rule is `a failing write is swallowed` (pure recorder test, still in place). Dropped | n/a |
+| 8 | `Textract hook: pages sent are counted by outcome` (usage-metering.test.ts), the ok half | one `textract` row, `status ok`, `pages` = pages Textract read, `cost_usd` = pages x $0.015 | scan variant, step "pagesBilled" in the metering block (lines ~1390-1410) | Yes (scan variant asserts billed pages and cost) |
+| 9 | `a model reading that traces to the page text is stored with model, version and tokens` (biomarker-extraction.test.ts, V-W11-9 part D) | the model ANSWERING for the pages the parser hands over: the stored `model` reading has `model_id`, `prompt_version` (`extract-...`), `extraction_method model`, `status proposed`; one `report_extraction` `ai_usage` row `status ok`, `input_tokens` > 0, `output_tokens` > 0, `cost_usd` > 0, the same `prompt_version`, `document_id`, `profile_id` | extraction fallback stage: a document whose page the parser hands over (the old-order Drlogy pages, or a scan variant): assert the model rows' provenance columns and the usage row | Covered by stage 3 (extraction metering): model readings carry extraction_method model, model_id, prompt_version equal to the usage rows' (only when a real run sends a page to the model; otherwise a counted skip) |
+| 10 | `only the page the parser could not read goes to the model` (biomarker-extraction.test.ts, part D) | with a real model, a mixed report sends only the fallback pages (usage `input_tokens` is for those pages, parser rows keep `extraction_method parser` with null model columns, model rows the model's) | same extraction fallback stage, on a report with both kinds of page | Covered by stage 3 (extraction metering): parser rows carry no model id, the printed `parser N, model M, pagesFallback P` equals the database readings by method, model readings come from at most P distinct pages |
+
+Still unit-tested without any stub: pricing, `classifyFailure` (including the timeout names, which
+replaces the old stubbed `a timeout is recorded as one`), the recorder's swallow rule, the failed-call
+rows (real SDK clients at a dead local port: extraction, report sections, domain assessment, Textract),
+and every parser/validator/reply branch (pure functions over reply text).
+
+Gaps closed (2026-10-20): the care plan draft stage (#4), the report sections stage (#5) and the extraction
+metering tightening (#6, #9, #10) are now in `real-pipeline.e2e.ts`. They run in both modes; every assertion that
+needs a real model is a counted, loud skip in fake mode (`~ SKIPPED (fake mode)` lines, listed again in the
+final "Skipped checks" block). Still unproven until a paid run: #3 (metering of an unusable model reply, no
+witness) and the model's actual wording against the guardrails. Rows #1, #2, #7, #8 are unchanged.
+
+### The three stages
+
+1. **Report sections** (per variant, after the domain classification, as the lead provider; the owner reads
+   it back). Both modes: 401 / 404 refusals store nothing, the owner reads `[]` before generating; stored rows
+   equal the response field by field; `sort_order` 0..n-1; types in `REPORT_SECTION_TYPES` in reading order;
+   one leading `summary`; severities in the allowed set; no section for a marker without a live reading;
+   owner, stranger and no-token reads; PHI audit rows (provider generate 200, owner list 200, stranger 404);
+   `checkText` (no diagnosis, prescribing, stage change) on every title and body. Fake: rules writer
+   (`deterministic`, `sections-rules-*`), no `red_flag`, a marker card per live marker, no `ai_usage` row.
+   Real only: model id and prompt version on every row, exactly one `report_sections` usage row with tokens > 0
+   and cost > 0 linked to the document and profile.
+2. **Care plan draft** (per variant, after sections). Both modes: 401 / owner 403 / stranger refused and
+   storing nothing; 201 and `care_plan_versions` row equal to the response, status draft, items field by field,
+   `generation` jsonb equal, sourceIds = [classification id, ...section ids] and sections only of confirmed or
+   report-wide content; `care_plan_drafts_log` and `care_team_audit` rows; PHI audit; no `care_plan_task` rows;
+   owner sees no draft (list empty, plan 404); lead sees it; one prescription placeholder byte for byte; approval
+   409 `CARE_PLAN_CLINICIAN_ITEMS_PENDING`; validator, medication/dose, claim and guardrail checks on every item,
+   title and summary. Where no domain scored (`drlogy-lipid-normal`) the expected answer is 422
+   `INSUFFICIENT_DATA` with nothing stored or spent. Fake: rules provider, model null, `care-plan-rules-1`, no
+   usage row. Real only: provider bedrock, model id, `care-plan-draft-*` in the response, `generation` and the
+   drafts log; no fallback (a fallback FAILS and names `fallbackReason`); exactly one `care_plan_draft` usage row
+   with tokens > 0 and cost > 0.
+3. **Extraction metering** (per variant, right after extract). Both modes: `pagesFallback` recorded as a count
+   and parsed + fallback = stored pages (never asserted to be 0 on a scan); the printed `parser N, model M` equals
+   the database readings by `extraction_method`; parser readings carry no model id; with no fallback page there
+   is no model reading and no usage row. Real only (when `pagesFallback` P > 0): ceil(P/4) `report_extraction`
+   rows, model rows, status ok, tokens > 0, cost > 0 = tokens x price, expected model, prompt version, linked to
+   document and profile; model readings carry the model id and the same prompt version, from at most P pages.
+
+## private-doc-1 (the owner's own report)
+
+The sixth document of `test/real-pipeline.e2e.ts`. It is a real lab report the owner supplied for testing, in a
+layout that is not the Drlogy template (different PDF producer, method names printed in parentheses after the test
+name, Indian digit grouping in ranges, one-sided ranges, composite names). It exists to exercise the parser and
+mapping weaknesses behind G19 and G32 on a report nobody tuned the code for.
+
+**Privacy rules.** The committed suite contains no name, identifier, value or file name from the report; it calls the
+document `private-doc-1` everywhere (code, comments, logs, test names). Only counts and marker names are printed;
+values appear solely inside an assertion-failure message. No derivative (extracted text, OCR pages, parser output,
+results) is written outside `apps/ai-content-service/test/fixtures/private/`, which is gitignored.
+
+**How it is discovered.** At start-up the suite globs `test/fixtures/private/`: the first `*.pdf` in sorted order is
+private-doc-1; its gold is the sibling `<stem>.gold.md` (readings are parsed from the markdown tables at run time:
+printed name, value, unit, printed range; plus the pinned liver and overall expectations stated there); the page scans
+are `<stem>-N.jpg`. The committed suite holds only the parser for that table format and expectations that are generic.
+
+**What is asserted.** Per reading: value and unit exact with the printed name kept (method text never in the name,
+composite names not split), printed range kept as numeric bounds, mapped to a dictionary marker or unmapped with the
+printed name kept, and no invented reading. Tiers are asserted only where the gold states them. Domains: liver
+pinned score 3 / reverse with a basis citing at least two of ALT, AST, GGT; overall reverse; every other domain
+insufficient_data from this document alone. Red flag / `reviewRequired` is recorded, never failed. These checks fail
+honestly and are counted apart: the run prints an isolated `private-doc-1` block and the line
+`private-doc-1: N/M exact, K mapped`. The totals and the exit status include them. It has its own rows in the
+readings, tiers and domains tables.
+
+**Scan variant.** One upload cannot carry several JPEGs, so the page JPEGs are assembled at test time (pdf-lib) into one
+image-only PDF and uploaded as a normal PDF: each page then goes through the reader's per-page Textract path. In fake
+mode the scan variant is skipped loudly (the fake OCR cannot read a page); in real mode it runs and the cost estimate
+includes the extra pages.
+
+**Skip behaviour.** If the folder, the PDF or its gold is absent (CI, other machines) the document is skipped with a
+counted, loud `private-doc-1 absent`, never a failure. `PIPELINE_ONLY=private-doc-1` runs it alone.

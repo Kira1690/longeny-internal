@@ -10,8 +10,13 @@
  *   register/login -> profile -> care team (provider lead) -> upload the PDF (text layer) and a
  *   JPEG rasterised from the same page (Textract) -> reader -> parser + model fallback ->
  *   readings == gold -> clinician confirms -> benchmarks == gold tiers -> domain classification
- *   == gold pins -> side-effect rows (usage metering, PHI audit, rro_classifications, documents,
+ *   == gold pins -> report sections (model writer) -> care plan draft (422 where nothing scored) ->
+ *   side-effect rows (usage metering, PHI audit, rro_classifications, documents,
  *   report_pages, user-provider rro_state untouched) -> negative cases.
+ *
+ * The report sections, care plan draft and extraction-metering stages assert in real mode what the
+ * deleted stub tests only pretended (model provenance, one usage row with tokens > 0 and cost > 0,
+ * no fallback, guardrail text); fake mode runs the rules path and prints those as counted skips.
  *
  * Zero mock, zero stub, zero seeding. Direct SQL is used for exactly: seedRroDomain() (marker ->
  * domain map and domain config, reference data the product never creates through an API),
@@ -50,8 +55,16 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { REPORT_SECTION_SEVERITIES, REPORT_SECTION_TYPES } from '@longeny/types';
 import { PDFDocument } from 'pdf-lib';
 import postgres from 'postgres';
+import {
+  PRESCRIPTION_PLACEHOLDER,
+  containsClinicalClaim,
+  containsMedicationContent,
+  validateDraftItems,
+} from '../src/services/care-plan-draft/validator.js';
+import { checkText } from '../src/services/rro/guardrails.js';
 import { TEXTRACT_TABLES_USD_PER_PAGE, modelCostUsd } from '../src/services/usage/pricing.js';
 
 // ── private-doc-1: the owner's own report, discovered at runtime (gitignored folder) ─────────────
@@ -183,15 +196,40 @@ const EXTRACT_PAGES_MAX = 5 + PRIVATE_SCAN_PAGES; // the private-doc-1 scan page
 const EXTRACT_IN = 4000;
 const EXTRACT_OUT = 1200;
 const SAFETY = 2;
+// Report sections and the care plan draft: one Sonnet call each, sized like the assessment. They run
+// per document VARIANT (pdf and scan are separate profiles), so 2 x (5 Drlogy + private-doc-1). The
+// care plan draft is refused 422 (no model call) where no domain scored: drlogy-lipid-normal, both
+// variants, so it is outside the expected count and inside the maximum.
+const DOCS_WITH_PRIVATE = DOC_NAMES.length + (privateDiscovered ? 1 : 0);
+const SECTION_CALLS_EXPECTED = DOCS_WITH_PRIVATE * 2;
+const SECTION_CALLS_MAX = DOCS_WITH_PRIVATE * 2;
+const DRAFT_CALLS_EXPECTED = (DOCS_WITH_PRIVATE - 1) * 2;
+const DRAFT_CALLS_MAX = DOCS_WITH_PRIVATE * 2;
+const SECTIONS_IN = ASSESS_IN;
+const SECTIONS_OUT = ASSESS_OUT;
+const DRAFT_IN = ASSESS_IN;
+const DRAFT_OUT = ASSESS_OUT;
 
 export function costEstimate() {
   const assess = modelCostUsd(SONNET_ID, ASSESS_IN, ASSESS_OUT) ?? 0;
   const extract = modelCostUsd(SONNET_ID, EXTRACT_IN, EXTRACT_OUT) ?? 0;
+  const sections = modelCostUsd(SONNET_ID, SECTIONS_IN, SECTIONS_OUT) ?? 0;
+  const draft = modelCostUsd(SONNET_ID, DRAFT_IN, DRAFT_OUT) ?? 0;
   const textract = (DOC_NAMES.length + PRIVATE_SCAN_PAGES) * TEXTRACT_TABLES_USD_PER_PAGE;
-  const expected = textract + MODEL_ASSESSMENTS_EXPECTED * assess + EXTRACT_PAGES_MAX * extract;
+  const expected =
+    textract +
+    MODEL_ASSESSMENTS_EXPECTED * assess +
+    SECTION_CALLS_EXPECTED * sections +
+    DRAFT_CALLS_EXPECTED * draft +
+    EXTRACT_PAGES_MAX * extract;
   const maximum =
-    textract + SAFETY * (MODEL_ASSESSMENTS_MAX * assess + EXTRACT_PAGES_MAX * extract);
-  return { assess, extract, textract, expected, maximum };
+    textract +
+    SAFETY *
+      (MODEL_ASSESSMENTS_MAX * assess +
+        SECTION_CALLS_MAX * sections +
+        DRAFT_CALLS_MAX * draft +
+        EXTRACT_PAGES_MAX * extract);
+  return { assess, extract, sections, draft, textract, expected, maximum };
 }
 
 function printEstimate() {
@@ -205,11 +243,17 @@ function printEstimate() {
     `  Assessment  ${MODEL_ASSESSMENTS_EXPECTED} calls x (${ASSESS_IN} in x $3/M + ${ASSESS_OUT} out x $15/M) = ${MODEL_ASSESSMENTS_EXPECTED} x ${usd(e.assess)} = ${usd(MODEL_ASSESSMENTS_EXPECTED * e.assess)}`,
   );
   console.log(
+    `  Sections    ${SECTION_CALLS_EXPECTED} calls (1 per document variant) x (${SECTIONS_IN} in + ${SECTIONS_OUT} out) = ${SECTION_CALLS_EXPECTED} x ${usd(e.sections)} = ${usd(SECTION_CALLS_EXPECTED * e.sections)}`,
+  );
+  console.log(
+    `  Care plan   ${DRAFT_CALLS_EXPECTED} calls (variants with a scored domain; lipid-normal is refused 422) x (${DRAFT_IN} in + ${DRAFT_OUT} out) = ${DRAFT_CALLS_EXPECTED} x ${usd(e.draft)} = ${usd(DRAFT_CALLS_EXPECTED * e.draft)}`,
+  );
+  console.log(
     `  Extraction  up to ${EXTRACT_PAGES_MAX} scan pages x (${EXTRACT_IN} in + ${EXTRACT_OUT} out)   = ${EXTRACT_PAGES_MAX} x ${usd(e.extract)} = ${usd(EXTRACT_PAGES_MAX * e.extract)}`,
   );
   console.log(`  EXPECTED total                                    ${usd(e.expected)}`);
   console.log(
-    `  MAXIMUM  (${MODEL_ASSESSMENTS_MAX} assessments, tokens x${SAFETY})                 ${usd(e.maximum)}`,
+    `  MAXIMUM  (${MODEL_ASSESSMENTS_MAX} assessments, ${SECTION_CALLS_MAX} sections, ${DRAFT_CALLS_MAX} drafts, tokens x${SAFETY})  ${usd(e.maximum)}`,
   );
 }
 
@@ -668,6 +712,7 @@ try {
 
   // ── Helpers bound to the setup ─────────────────────────────────────────────────────────────
 
+  const memberships = new Map<string, string>(); // profile id -> the lead's care_team membership id
   async function makeProfile(owner: Account, label: string) {
     const created = await http(UP, 'POST', '/profiles', owner.token, {
       relation: 'father',
@@ -692,6 +737,7 @@ try {
       consent.status === 200 && consent.body?.data?.status === 'active',
       consent,
     );
+    memberships.set(id, add.body?.data?.id as string);
     return id;
   }
 
@@ -746,6 +792,765 @@ try {
       await core`SELECT id, source FROM rro_transition WHERE profile_id = ANY(${ids}::uuid[]) ORDER BY id`,
   });
   const snapshots = new Map<string, Awaited<ReturnType<typeof stateSnapshot>>>();
+
+  // ── Stages that need a real model to mean anything (zero stub rule) ─────────────────────────
+  //
+  // Each stage runs in both modes. What only a real service can prove is asserted in real mode and
+  // printed as a loud, counted skip in fake mode. private-doc-1 passes `redact`: counts only, no
+  // marker, no text, no value ever reaches the output.
+
+  const WITHHELD = '(details withheld: private-doc-1)';
+  const detailOf = (redact: boolean, v: unknown) => (redact ? WITHHELD : v);
+  const SECTION_TYPES: readonly string[] = REPORT_SECTION_TYPES;
+  const SECTION_SEVERITIES: readonly string[] = REPORT_SECTION_SEVERITIES;
+  // services/biomarkers/extraction-model.ts PAGES_PER_CALL: one model call per this many pages.
+  const EXTRACTION_PAGES_PER_CALL = 4;
+  const usageFor = (purpose: string, profileId: string, reportId: string) =>
+    ai`SELECT kind::text AS kind, purpose, model_id, prompt_version, status::text AS status,
+              input_tokens, output_tokens, pages, cost_usd::float AS cost, document_id, profile_id
+       FROM ai_usage
+       WHERE purpose = ${purpose} AND (profile_id = ${profileId}::uuid OR document_id = ${reportId}::uuid)
+       ORDER BY occurred_at`;
+
+  /** Stage 3: what the extraction wrote and metered, against what the summary printed. */
+  async function extractionMetering(
+    tag: string,
+    e: {
+      reportId: string;
+      profileId: string;
+      variant: 'pdf' | 'scan';
+      sum: Json;
+      pageRows: number;
+      redact: boolean;
+    },
+  ) {
+    const { sum } = e;
+    const P = sum.pagesFallback as number;
+    check(
+      `${tag}: pagesFallback is recorded as a count (${P}); pages parsed ${sum.pagesParsed} + fallback = ${e.pageRows} stored pages`,
+      Number.isInteger(P) &&
+        P >= 0 &&
+        Number.isInteger(sum.pagesParsed) &&
+        sum.pagesParsed + P === e.pageRows,
+      { pagesParsed: sum.pagesParsed, pagesFallback: sum.pagesFallback, pageRows: e.pageRows },
+    );
+    const by = await ai`
+      SELECT extraction_method::text AS method, count(*)::int AS n,
+             count(*) FILTER (WHERE model_id IS NOT NULL)::int AS with_model,
+             count(*) FILTER (WHERE prompt_version IS NOT NULL)::int AS with_prompt,
+             count(DISTINCT model_id)::int AS model_ids, count(DISTINCT prompt_version)::int AS prompts,
+             count(DISTINCT page_number)::int AS pages,
+             min(model_id) AS model_id, min(prompt_version) AS prompt_version
+      FROM biomarker_readings WHERE document_id = ${e.reportId}::uuid GROUP BY 1`;
+    const dbParser = (by.find((x) => x.method === 'parser') ?? { n: 0, with_model: 0 }) as Json;
+    const dbModel = (by.find((x) => x.method === 'model') ?? { n: 0 }) as Json;
+    check(
+      `${tag}: printed "parser ${sum.byMethod?.parser}, model ${sum.byMethod?.model}, pagesFallback ${P}" equals the database (readings by extraction_method: parser ${dbParser.n}, model ${dbModel.n})`,
+      sum.byMethod?.parser === dbParser.n && sum.byMethod?.model === dbModel.n,
+      { printed: sum.byMethod, db: { parser: dbParser.n, model: dbModel.n } },
+    );
+    check(`${tag}: parser readings carry no model id`, dbParser.with_model === 0, {
+      parserWithModelId: dbParser.with_model,
+    });
+    const usage = await usageFor('report_extraction', e.profileId, e.reportId);
+
+    if (P === 0) {
+      check(
+        `${tag}: no page went to the model: no model reading and no report_extraction usage row`,
+        dbModel.n === 0 && usage.length === 0,
+        { modelReadings: dbModel.n, usageRows: usage.length },
+      );
+      if (REAL && e.variant === 'scan')
+        skip(
+          `${tag}: model-fallback metering (model readings carry model_id + prompt_version, report_extraction rows tokens > 0 and cost > 0, calls = ceil(pages/${EXTRACTION_PAGES_PER_CALL}))`,
+          'not applicable in this real run: pagesFallback is 0, the parser read every page',
+        );
+      if (!REAL)
+        skip(
+          `${tag}: model-fallback metering (model readings carry model_id + prompt_version, report_extraction rows tokens > 0 and cost > 0, calls = ceil(pages/${EXTRACTION_PAGES_PER_CALL}))`,
+          'fake mode has no extraction model; a text-layer document is parser-only, asserted above',
+        );
+      return;
+    }
+    if (!REAL) {
+      skip(
+        `${tag}: model-fallback metering for ${P} fallback page(s)`,
+        'fake mode has no extraction model (the route would call Bedrock); needs PIPELINE_MODE=real',
+      );
+      return;
+    }
+    // Real: the model answered for P pages.
+    const calls = Math.ceil(P / EXTRACTION_PAGES_PER_CALL);
+    check(
+      `${tag}: ${P} fallback page(s) metered as ${calls} report_extraction call(s), each a model row, status ok, tokens > 0, cost > 0, model ${process.env.BEDROCK_MODEL_ID_EXTRACTION}, linked to this document and profile`,
+      usage.length === calls &&
+        usage.every(
+          (u) =>
+            u.kind === 'model' &&
+            u.status === 'ok' &&
+            u.input_tokens > 0 &&
+            u.output_tokens > 0 &&
+            u.cost > 0 &&
+            u.model_id === process.env.BEDROCK_MODEL_ID_EXTRACTION &&
+            /^extract-/.test(u.prompt_version) &&
+            u.document_id === e.reportId &&
+            u.profile_id === e.profileId,
+        ),
+      detailOf(e.redact, usage),
+    );
+    check(
+      `${tag}: each extraction cost = tokens x the model price`,
+      usage.every(
+        (u) =>
+          Math.abs(u.cost - (modelCostUsd(u.model_id, u.input_tokens, u.output_tokens) ?? -1)) <
+          1e-5,
+      ),
+      detailOf(e.redact, usage),
+    );
+    if (dbModel.n > 0) {
+      check(
+        `${tag}: ${dbModel.n} model reading(s) carry extraction_method model, model_id ${process.env.BEDROCK_MODEL_ID_EXTRACTION} and the prompt version of the usage row`,
+        dbModel.with_model === dbModel.n &&
+          dbModel.with_prompt === dbModel.n &&
+          dbModel.model_ids === 1 &&
+          dbModel.model_id === process.env.BEDROCK_MODEL_ID_EXTRACTION &&
+          dbModel.prompts === 1 &&
+          dbModel.prompt_version === usage[0]?.prompt_version &&
+          /^extract-/.test(dbModel.prompt_version),
+        detailOf(e.redact, dbModel),
+      );
+      check(
+        `${tag}: the model readings come from at most the ${P} fallback page(s) (${dbModel.pages} distinct)`,
+        dbModel.pages >= 1 && dbModel.pages <= P,
+        { pages: dbModel.pages, pagesFallback: P },
+      );
+    } else {
+      console.log(
+        `  (note) ${P} page(s) went to the model and it returned no reading; the usage row is still asserted`,
+      );
+    }
+  }
+
+  /** Stage 1: the report narrative, written by the provider RRO_AI_PROVIDER selects. */
+  async function reportSectionsStage(
+    tag: string,
+    s: { profileId: string; reportId: string; owner: Account; redact: boolean },
+  ) {
+    await guardCost(`${tag} report sections`);
+    const url = `/reports/${s.reportId}/sections/generate`;
+    const listUrl = `/reports/${s.reportId}/sections`;
+    let r = await http(AI, 'POST', url, null);
+    check(`${tag}: sections generate without a token -> 401`, r.status === 401, r.status);
+    r = await http(AI, 'POST', url, stranger.token);
+    check(`${tag}: sections generate by another account -> 404`, r.status === 404, r.status);
+    check(
+      `${tag}: those refusals stored no section`,
+      (
+        (
+          await ai`SELECT count(*)::int AS n FROM report_sections WHERE document_id = ${s.reportId}::uuid`
+        )[0] as Json
+      ).n === 0,
+    );
+    const empty = await http(AI, 'GET', listUrl, s.owner.token);
+    check(
+      `${tag}: before generating, the owner reads an empty narrative -> 200 []`,
+      empty.status === 200 && Array.isArray(empty.body?.data) && empty.body.data.length === 0,
+      empty.status,
+    );
+
+    const gen = await http(AI, 'POST', url, providerToken);
+    const made: Json[] = gen.body?.data ?? [];
+    if (
+      !check(
+        `${tag}: the lead provider generates the report sections -> 200 with sections`,
+        gen.status === 200 && Array.isArray(made) && made.length > 0,
+        detailOf(s.redact, gen.body?.error ?? gen.status),
+      )
+    )
+      return;
+    const rows = await ai`
+      SELECT * FROM report_sections WHERE document_id = ${s.reportId}::uuid ORDER BY sort_order`;
+    check(
+      `${tag}: sections stored: one row per returned section, each equal to the response field by field`,
+      rows.length === made.length &&
+        made.every((m, i) => {
+          const d = rows[i];
+          return (
+            m.id === d?.id &&
+            m.report_id === d?.document_id &&
+            m.profile_id === d?.profile_id &&
+            m.section_type === d?.section_type &&
+            m.sort_order === d?.sort_order &&
+            (m.marker_code ?? null) === (d?.marker_code ?? null) &&
+            m.title === d?.title &&
+            m.body === d?.body &&
+            (m.severity ?? null) === (d?.severity ?? null) &&
+            m.model === d?.model &&
+            m.prompt_version === d?.prompt_version &&
+            new Date(m.created_at).getTime() === new Date(d?.created_at).getTime()
+          );
+        }),
+      detailOf(s.redact, { made: made.length, rows: rows.length }),
+    );
+    check(
+      `${tag}: every section is for this profile and report; title and body are not empty`,
+      rows.every((x) => x.profile_id === s.profileId && x.title && x.body),
+    );
+    check(
+      `${tag}: sort_order runs 0..${rows.length - 1} with no gap or duplicate`,
+      rows.every((x, i) => x.sort_order === i),
+      rows.map((x) => x.sort_order),
+    );
+    check(
+      `${tag}: every section type is in the allowed set and the types follow reading order`,
+      rows.every(
+        (x, i) =>
+          SECTION_TYPES.includes(x.section_type) &&
+          (i === 0 ||
+            SECTION_TYPES.indexOf(rows[i - 1]?.section_type) <=
+              SECTION_TYPES.indexOf(x.section_type)),
+      ),
+      rows.map((x) => x.section_type),
+    );
+    check(
+      `${tag}: the first section is the one summary; severities are in the allowed set or null`,
+      rows[0]?.section_type === 'summary' &&
+        rows.filter((x) => x.section_type === 'summary').length === 1 &&
+        rows.every((x) => x.severity === null || SECTION_SEVERITIES.includes(x.severity)),
+      rows.map((x) => `${x.section_type}/${x.severity}`),
+    );
+    // Nothing for a marker the report does not carry, nothing for a rejected or absent reading.
+    const readingsNow = await ai`
+      SELECT marker_code, status::text AS status FROM biomarker_readings
+      WHERE document_id = ${s.reportId}::uuid AND status <> 'rejected' AND marker_code IS NOT NULL`;
+    const live = new Set(readingsNow.map((x) => x.marker_code as string));
+    const confirmedCodes = new Set(
+      readingsNow.filter((x) => x.status === 'confirmed').map((x) => x.marker_code as string),
+    );
+    const unconfirmedCodes = [...live].filter((c) => !confirmedCodes.has(c));
+    const stray = rows.filter((x) => x.marker_code !== null && !live.has(x.marker_code));
+    check(
+      `${tag}: no section names a marker without a live reading (${rows.filter((x) => x.marker_code !== null).length} marker-specific sections)`,
+      stray.length === 0,
+      detailOf(
+        s.redact,
+        stray.map((x) => x.marker_code),
+      ),
+    );
+    // The rules writer says so on every value a clinician has not confirmed (all Drlogy readings are
+    // confirmed here; some of the owner's report may not be). A model's wording is not asserted.
+    if (!REAL) {
+      const sectionOfUnconfirmed = rows.filter(
+        (x) =>
+          unconfirmedCodes.includes(x.marker_code) &&
+          (x.section_type === 'flag' || x.section_type === 'marker_card'),
+      );
+      check(
+        `${tag}: every flag/marker card of an unconfirmed marker says it is unconfirmed (${unconfirmedCodes.length} unconfirmed marker(s), ${sectionOfUnconfirmed.length} section(s))`,
+        sectionOfUnconfirmed.every((x) => /not been confirmed/.test(x.body)),
+        detailOf(
+          s.redact,
+          sectionOfUnconfirmed.map((x) => x.section_type),
+        ),
+      );
+    }
+    if (!REAL)
+      check(
+        `${tag}: the rules writer gives every mapped live marker a marker card`,
+        [...live].every((c) =>
+          rows.some((x) => x.section_type === 'marker_card' && x.marker_code === c),
+        ),
+        detailOf(s.redact, { live: live.size }),
+      );
+
+    const again = await http(AI, 'GET', listUrl, s.owner.token);
+    check(
+      `${tag}: the owner reads the same narrative (ids, order, text) -> 200`,
+      again.status === 200 &&
+        again.body?.data?.length === rows.length &&
+        again.body.data.every(
+          (x: Json, i: number) => x.id === rows[i]?.id && x.body === rows[i]?.body,
+        ),
+      again.status,
+    );
+    r = await http(AI, 'GET', listUrl, stranger.token);
+    check(`${tag}: another account cannot read the sections -> 404`, r.status === 404, r.status);
+    r = await http(AI, 'GET', listUrl, null);
+    check(`${tag}: no token on the sections -> 401`, r.status === 401, r.status);
+
+    // PHI audit rows are written after the response.
+    await Bun.sleep(600);
+    const phi = await ai`
+      SELECT action, actor_id, status_code, success, profile_id FROM phi_access_log
+      WHERE resource_id = ${s.reportId} AND action LIKE 'report_sections.%'`;
+    const has = (action: string, actor: string, status: number) =>
+      phi.some(
+        (p) =>
+          p.action === action &&
+          p.actor_id === actor &&
+          p.status_code === status &&
+          (status >= 400 || (p.success === true && p.profile_id === s.profileId)),
+      );
+    check(
+      `${tag}: phi_access_log: provider generate 200, owner read 200, the stranger's refusal 404 audited`,
+      has('report_sections.generate', provider.credentialId, 200) &&
+        has('report_sections.list', s.owner.credentialId, 200) &&
+        has('report_sections.generate', stranger.credentialId, 404),
+      phi.map((p) => `${p.action}/${p.status_code}`),
+    );
+
+    // Guardrails: no diagnosis, no prescribing, no stage change in what was written.
+    const violations: string[] = [];
+    for (const x of rows) {
+      for (const f of ['title', 'body'] as const) {
+        for (const v of checkText(
+          { field: `${x.section_type}#${x.sort_order}.${f}`, text: x[f], claim: false },
+          { inputTexts: [] },
+        ))
+          violations.push(`${v.field} ${v.category}/${v.rule}${s.redact ? '' : ` "${v.excerpt}"`}`);
+      }
+    }
+    check(
+      `${tag}: guardrail text rules hold on all ${rows.length} section titles and bodies (no diagnosis, prescribing or stage change)`,
+      violations.length === 0,
+      violations,
+    );
+
+    const usage = await usageFor('report_sections', s.profileId, s.reportId);
+    if (REAL) {
+      check(
+        `${tag}: the writer was the model: every row has model ${process.env.BEDROCK_MODEL_ID_RRO} and a sections-<date> prompt version (not deterministic, not sections-rules-*)`,
+        rows.every(
+          (x) =>
+            x.model === process.env.BEDROCK_MODEL_ID_RRO &&
+            x.model !== 'deterministic' &&
+            /^sections-\d/.test(x.prompt_version),
+        ),
+        detailOf(s.redact, [...new Set(rows.map((x) => `${x.model}|${x.prompt_version}`))]),
+      );
+      check(
+        `${tag}: metering: exactly one report_sections model row, status ok, tokens > 0, cost > 0 = tokens x price, model and prompt version equal the rows, linked to this document and profile`,
+        usage.length === 1 &&
+          usage[0]?.kind === 'model' &&
+          usage[0]?.status === 'ok' &&
+          usage[0]?.input_tokens > 0 &&
+          usage[0]?.output_tokens > 0 &&
+          usage[0]?.cost > 0 &&
+          Math.abs(
+            usage[0]?.cost -
+              (modelCostUsd(usage[0]?.model_id, usage[0]?.input_tokens, usage[0]?.output_tokens) ??
+                -1),
+          ) < 1e-5 &&
+          usage[0]?.model_id === rows[0]?.model &&
+          usage[0]?.prompt_version === rows[0]?.prompt_version &&
+          usage[0]?.document_id === s.reportId &&
+          usage[0]?.profile_id === s.profileId,
+        detailOf(s.redact, usage),
+      );
+    } else {
+      check(
+        `${tag}: the rules writer wrote it: model deterministic, prompt version sections-rules-*, no red_flag (rules never decide danger)`,
+        rows.every(
+          (x) => x.model === 'deterministic' && /^sections-rules-/.test(x.prompt_version),
+        ) && !rows.some((x) => x.section_type === 'red_flag'),
+        detailOf(s.redact, [...new Set(rows.map((x) => `${x.model}|${x.prompt_version}`))]),
+      );
+      check(
+        `${tag}: the rules writer meters nothing: no report_sections ai_usage row (cost 0 convention)`,
+        usage.length === 0,
+        usage.length,
+      );
+      skip(
+        `${tag}: sections written by the model (provider/model/prompt version on the rows; red_flag allowed only here)`,
+        'RRO_AI_PROVIDER=rules in fake mode; needs PIPELINE_MODE=real',
+      );
+      skip(
+        `${tag}: report_sections ai_usage row (tokens > 0, cost > 0 = tokens x price, linked to document and profile)`,
+        'the rules writer calls no model; needs PIPELINE_MODE=real',
+      );
+    }
+  }
+
+  /** Stage 2: the care plan draft, by the lead provider, from the classification and the sections. */
+  async function carePlanDraftStage(
+    tag: string,
+    s: {
+      profileId: string;
+      reportId: string;
+      owner: Account;
+      redact: boolean;
+      classification: Json; // the response data of the post-confirmation domain classification
+    },
+  ) {
+    await guardCost(`${tag} care plan draft`);
+    const url = `/profiles/${s.profileId}/care-plan/draft`;
+    const cl = s.classification;
+    const domains: Json[] = Object.values(cl?.classification?.domains ?? {});
+    const scored = domains.filter((x) => x.status !== 'insufficient_data');
+    const expect422 = Boolean(cl?.refused_reason) || scored.length === 0;
+
+    let r = await http(AI, 'POST', url, null);
+    check(`${tag}: care plan draft without a token -> 401`, r.status === 401, r.status);
+    r = await http(AI, 'POST', url, s.owner.token);
+    check(`${tag}: the account holder cannot draft -> 403`, r.status === 403, r.status);
+    r = await http(AI, 'POST', url, stranger.token);
+    check(
+      `${tag}: another account cannot draft -> 403/404`,
+      [403, 404].includes(r.status),
+      r.status,
+    );
+    const nothingBefore = async () => ({
+      versions: (
+        (
+          await core`SELECT count(*)::int AS n FROM care_plan_versions v JOIN care_plans p ON p.id = v.care_plan_id WHERE p.profile_id = ${s.profileId}::uuid`
+        )[0] as Json
+      ).n as number,
+      log: (
+        (
+          await ai`SELECT count(*)::int AS n FROM care_plan_drafts_log WHERE profile_id = ${s.profileId}::uuid`
+        )[0] as Json
+      ).n as number,
+    });
+    const before = await nothingBefore();
+    check(
+      `${tag}: those refusals stored nothing`,
+      before.versions === 0 && before.log === 0,
+      before,
+    );
+
+    const res = await http(AI, 'POST', url, providerToken);
+    if (expect422) {
+      check(
+        `${tag}: no domain has scored evidence: the lead's draft is refused 422 INSUFFICIENT_DATA (nothing is invented)`,
+        res.status === 422 && res.body?.error?.code === 'INSUFFICIENT_DATA',
+        detailOf(s.redact, res.body?.error ?? res.status),
+      );
+      const after = await nothingBefore();
+      const spent = await usageFor('care_plan_draft', s.profileId, s.reportId);
+      check(
+        `${tag}: the refusal wrote no plan version, no drafts log row, no care_team_audit row and spent nothing`,
+        after.versions === 0 &&
+          after.log === 0 &&
+          spent.length === 0 &&
+          (
+            (
+              await core`SELECT count(*)::int AS n FROM care_team_audit WHERE profile_id = ${s.profileId}::uuid AND action = 'care_plan_draft_generated'`
+            )[0] as Json
+          ).n === 0,
+        { after, spent: spent.length },
+      );
+      return;
+    }
+
+    if (
+      !check(
+        `${tag}: the lead provider drafts the care plan -> 201`,
+        res.status === 201,
+        detailOf(s.redact, res.body?.error ?? res.status),
+      )
+    )
+      return;
+    const d = res.body.data as Json;
+    const v = d.version as Json;
+    const items: Json[] = v?.items ?? [];
+
+    // Fallback first: a model run that silently became the rules drafter is a failed paid run.
+    if (REAL)
+      check(
+        `${tag}: no fallback: the model delivered a valid draft${d.fallbackFrom ? ` (FELL BACK from ${d.fallbackFrom}: ${d.fallbackReason})` : ''}`,
+        d.fallbackFrom === undefined && d.fallbackReason === undefined,
+        { fallbackFrom: d.fallbackFrom, fallbackReason: d.fallbackReason },
+      );
+
+    const [vRow] = await core`SELECT * FROM care_plan_versions WHERE id = ${v?.id}::uuid`;
+    const [pRow] = await core`SELECT * FROM care_plans WHERE id = ${d.care_plan_id}::uuid`;
+    check(
+      `${tag}: stored version equals the response: id, version 1, title, summary, status draft, items, care plan; plan is a draft for this profile`,
+      vRow?.id === v.id &&
+        vRow?.care_plan_id === d.care_plan_id &&
+        vRow?.version === v.version &&
+        v.version === 1 &&
+        vRow?.title === v.title &&
+        vRow?.summary === v.summary &&
+        vRow?.status === 'draft' &&
+        v.status === 'draft' &&
+        Bun.deepEquals(vRow?.items, items) &&
+        vRow?.notes_for_patient === null &&
+        vRow?.approved_by === null &&
+        vRow?.approved_at === null &&
+        pRow?.profile_id === s.profileId &&
+        pRow?.status === 'draft' &&
+        d.plan_status === 'draft',
+      detailOf(s.redact, { vRow: { ...vRow, items: undefined }, status: pRow?.status }),
+    );
+    check(
+      `${tag}: items, field by field: ${items.length} items with snake_case unique keys, a label, an allowed category and frequency, target_count 1-100`,
+      items.length >= 2 &&
+        new Set(items.map((i) => i.item_key)).size === items.length &&
+        items.every(
+          (i) =>
+            /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(i.item_key) &&
+            typeof i.label === 'string' &&
+            i.label.length > 0 &&
+            ['nutrition', 'training', 'lifestyle', 'monitoring', 'prescription'].includes(
+              i.category,
+            ) &&
+            ['daily', 'weekly', 'custom'].includes(i.frequency) &&
+            Number.isInteger(i.target_count) &&
+            i.target_count >= 1 &&
+            i.target_count <= 100,
+        ),
+      detailOf(
+        s.redact,
+        items.map((i) => i.item_key),
+      ),
+    );
+
+    // Provenance
+    const g = vRow?.generation as Json;
+    const [leadUser] =
+      await core`SELECT id FROM users WHERE auth_id = ${provider.credentialId}::uuid`;
+    check(
+      `${tag}: generation (jsonb) equals the response; created_by is the lead; sourceIds = [classification id, ...section ids]`,
+      Bun.deepEquals(g, v.generation) &&
+        vRow?.created_by === leadUser?.id &&
+        g?.sourceIds?.[0] === cl.id &&
+        d.domainClassificationId === cl.id &&
+        Bun.deepEquals(g?.sourceIds?.slice(1), d.sourceSectionIds) &&
+        typeof g?.generatedAt === 'string',
+      detailOf(s.redact, { gen: g, cl: cl.id }),
+    );
+    const eligible = await ai`
+      SELECT s.id FROM report_sections s JOIN documents dd ON dd.id = s.document_id
+      WHERE s.profile_id = ${s.profileId}::uuid AND s.section_type IN ('suggestion', 'next_step', 'flag')
+        AND dd.status <> 'deleted'
+        AND (s.marker_code IS NULL OR s.marker_code IN
+             (SELECT marker_code FROM biomarker_readings WHERE profile_id = ${s.profileId}::uuid AND status = 'confirmed'))`;
+    const eligibleIds = new Set(eligible.map((x) => x.id as string));
+    check(
+      `${tag}: the draft was written from stored sections: ${d.sourceSectionIds.length} source section(s), all suggestion/next_step/flag of confirmed or report-wide content (none of an unconfirmed marker)`,
+      d.sourceSectionIds.length > 0 &&
+        (d.sourceSectionIds as string[]).every((id) => eligibleIds.has(id)),
+      { sources: d.sourceSectionIds.length, eligible: eligible.length },
+    );
+
+    const [log] =
+      await ai`SELECT * FROM care_plan_drafts_log WHERE profile_id = ${s.profileId}::uuid`;
+    const logRows =
+      await ai`SELECT id FROM care_plan_drafts_log WHERE profile_id = ${s.profileId}::uuid`;
+    check(
+      `${tag}: care_plan_drafts_log: one row = response logId; requested_by the lead; provider/model/prompt_version equal the response; version, classification, sources, item count`,
+      logRows.length === 1 &&
+        log?.id === d.logId &&
+        log?.requested_by_auth_id === provider.credentialId &&
+        log?.provider === d.provider &&
+        (log?.model_id ?? null) === (d.modelId ?? null) &&
+        log?.prompt_version === d.promptVersion &&
+        log?.plan_version_id === v.id &&
+        log?.domain_classification_id === cl.id &&
+        Bun.deepEquals(log?.source_section_ids, d.sourceSectionIds) &&
+        log?.items_count === items.length &&
+        (log?.fallback_from ?? undefined) === d.fallbackFrom,
+      detailOf(s.redact, log),
+    );
+    const aud = await core`
+      SELECT * FROM care_team_audit WHERE profile_id = ${s.profileId}::uuid AND action = 'care_plan_draft_generated'`;
+    check(
+      `${tag}: care_team_audit: one care_plan_draft_generated row: lead membership, lead user, version, provider, item count`,
+      aud.length === 1 &&
+        aud[0]?.membership_id === memberships.get(s.profileId) &&
+        aud[0]?.actor_user_id === leadUser?.id &&
+        aud[0]?.metadata?.version_id === v.id &&
+        aud[0]?.metadata?.care_plan_id === d.care_plan_id &&
+        aud[0]?.metadata?.provider === d.provider &&
+        aud[0]?.metadata?.items_count === items.length,
+      detailOf(s.redact, aud),
+    );
+    await Bun.sleep(600);
+    const phi = await ai`
+      SELECT actor_id, status_code, method FROM phi_access_log
+      WHERE profile_id = ${s.profileId}::uuid AND action = 'care_plan.draft_generate' AND success = true`;
+    check(
+      `${tag}: phi_access_log: one successful care_plan.draft_generate by the lead, 201 POST`,
+      phi.length === 1 &&
+        phi[0]?.actor_id === provider.credentialId &&
+        phi[0]?.status_code === 201 &&
+        phi[0]?.method === 'POST',
+      phi,
+    );
+
+    // Nothing approved, no tasks, the owner sees nothing.
+    const tasks = (
+      (
+        await core`SELECT count(*)::int AS n FROM care_plan_task WHERE profile_id = ${s.profileId}::uuid`
+      )[0] as Json
+    ).n as number;
+    check(`${tag}: no care_plan_task rows exist for the draft`, tasks === 0, tasks);
+    const ownList = await http(UP, 'GET', `/profiles/${s.profileId}/care-plans`, s.owner.token);
+    const ownPlan = await http(
+      UP,
+      'GET',
+      `/profiles/${s.profileId}/care-plans/${d.care_plan_id}`,
+      s.owner.token,
+    );
+    const ownTasks = await http(
+      UP,
+      'GET',
+      `/profiles/${s.profileId}/care-plan/tasks`,
+      s.owner.token,
+    );
+    check(
+      `${tag}: the owner cannot see the draft: plan list empty, plan 404, no tasks`,
+      ownList.status === 200 &&
+        ownList.body?.data?.length === 0 &&
+        ownPlan.status === 404 &&
+        ownTasks.status === 200 &&
+        ownTasks.body?.data?.length === 0,
+      { list: ownList.status, plan: ownPlan.status, tasks: ownTasks.status },
+    );
+    const leadList = await http(UP, 'GET', `/profiles/${s.profileId}/care-plans`, providerToken);
+    check(
+      `${tag}: the lead sees the draft with its generation provenance`,
+      leadList.status === 200 &&
+        leadList.body?.data?.[0]?.versions?.[0]?.status === 'draft' &&
+        Bun.deepEquals(leadList.body.data[0].versions[0].generation, g),
+      leadList.status,
+    );
+
+    // Prescription placeholder and the approval block
+    const rx = items.filter((i) => i.category === 'prescription');
+    check(
+      `${tag}: exactly one prescription item: the clinician placeholder, byte for byte, the only clinician_to_complete item`,
+      rx.length === 1 &&
+        Bun.deepEquals(rx[0], PRESCRIPTION_PLACEHOLDER) &&
+        items.filter((i) => i.clinician_to_complete).length === 1,
+      detailOf(s.redact, rx),
+    );
+    const ap = await http(
+      UP,
+      'POST',
+      `/profiles/${s.profileId}/care-plans/${d.care_plan_id}/approve`,
+      providerToken,
+    );
+    check(
+      `${tag}: approval is refused 409 CARE_PLAN_CLINICIAN_ITEMS_PENDING while the placeholder remains; the version stays a draft`,
+      ap.status === 409 &&
+        ap.body?.error?.code === 'CARE_PLAN_CLINICIAN_ITEMS_PENDING' &&
+        ((await core`SELECT status FROM care_plan_versions WHERE id = ${v.id}::uuid`)[0] as Json)
+          .status === 'draft',
+      detailOf(s.redact, ap.body?.error ?? ap.status),
+    );
+
+    // Every item passes the medication/dose validator and the guardrail text check.
+    const verdict = validateDraftItems(items, { allowPlaceholder: true });
+    check(
+      `${tag}: the stored items pass the draft validator (no medication name or dose, no diagnosis wording, one placeholder)`,
+      verdict.ok,
+      verdict.ok ? undefined : detailOf(s.redact, verdict),
+    );
+    const bad: string[] = [];
+    for (const i of items.filter((x) => x.category !== 'prescription')) {
+      const text = `${i.label}. ${i.instructions ?? ''}`;
+      if (containsMedicationContent(text)) bad.push(`${i.item_key}: medication/dose`);
+      if (containsClinicalClaim(text)) bad.push(`${i.item_key}: clinical claim`);
+      for (const vi of checkText(
+        { field: `items.${i.item_key}`, text, claim: false },
+        { inputTexts: [] },
+      ))
+        bad.push(`${i.item_key}: ${vi.category}/${vi.rule}${s.redact ? '' : ` "${vi.excerpt}"`}`);
+    }
+    for (const [field, text] of [
+      ['title', v.title],
+      ['summary', v.summary],
+    ] as const)
+      for (const vi of checkText({ field, text: String(text), claim: false }, { inputTexts: [] }))
+        bad.push(`${field}: ${vi.category}/${vi.rule}${s.redact ? '' : ` "${vi.excerpt}"`}`);
+    check(
+      `${tag}: medication, dose and guardrail text checks hold on every item, the title and the summary`,
+      bad.length === 0,
+      bad,
+    );
+
+    const usage = await usageFor('care_plan_draft', s.profileId, s.reportId);
+    if (REAL) {
+      check(
+        `${tag}: provenance: provider bedrock, model ${process.env.BEDROCK_MODEL_ID_RRO}, prompt version care-plan-draft-* in the response and in generation`,
+        d.provider === 'bedrock' &&
+          d.modelId === process.env.BEDROCK_MODEL_ID_RRO &&
+          /^care-plan-draft-/.test(d.promptVersion) &&
+          g?.provider === 'bedrock' &&
+          g?.model === d.modelId &&
+          g?.promptVersion === d.promptVersion &&
+          g?.fallbackFrom === undefined,
+        detailOf(s.redact, {
+          provider: d.provider,
+          modelId: d.modelId,
+          promptVersion: d.promptVersion,
+          gen: g,
+        }),
+      );
+      check(
+        `${tag}: drafts log records model_id and prompt_version of the model, fallback_from null`,
+        log?.provider === 'bedrock' &&
+          log?.model_id === process.env.BEDROCK_MODEL_ID_RRO &&
+          /^care-plan-draft-/.test(log?.prompt_version) &&
+          log?.fallback_from === null &&
+          log?.fallback_reason === null,
+        detailOf(s.redact, log),
+      );
+      check(
+        `${tag}: metering: exactly one care_plan_draft model row, status ok, tokens > 0, cost > 0 = tokens x price, model and prompt version equal the draft, linked to this profile`,
+        usage.length === 1 &&
+          usage[0]?.kind === 'model' &&
+          usage[0]?.status === 'ok' &&
+          usage[0]?.input_tokens > 0 &&
+          usage[0]?.output_tokens > 0 &&
+          usage[0]?.cost > 0 &&
+          Math.abs(
+            usage[0]?.cost -
+              (modelCostUsd(usage[0]?.model_id, usage[0]?.input_tokens, usage[0]?.output_tokens) ??
+                -1),
+          ) < 1e-5 &&
+          usage[0]?.model_id === d.modelId &&
+          usage[0]?.prompt_version === d.promptVersion &&
+          usage[0]?.profile_id === s.profileId,
+        detailOf(s.redact, usage),
+      );
+    } else {
+      check(
+        `${tag}: the rules drafter wrote it: provider rules, model null, prompt version care-plan-rules-1 in the response, generation and drafts log; no fallback`,
+        d.provider === 'rules' &&
+          d.modelId === null &&
+          d.promptVersion === 'care-plan-rules-1' &&
+          g?.provider === 'rules' &&
+          g?.model === null &&
+          g?.promptVersion === 'care-plan-rules-1' &&
+          g?.fallbackFrom === undefined &&
+          log?.provider === 'rules' &&
+          log?.model_id === null &&
+          log?.prompt_version === 'care-plan-rules-1' &&
+          log?.fallback_from === null,
+        detailOf(s.redact, { provider: d.provider, gen: g }),
+      );
+      check(
+        `${tag}: the rules drafter meters nothing: no care_plan_draft ai_usage row`,
+        usage.length === 0,
+        usage.length,
+      );
+      skip(
+        `${tag}: care plan written by the model (generation.provider bedrock, model id, prompt version care-plan-draft-*, drafts log model_id and prompt_version)`,
+        'RRO_AI_PROVIDER=rules in fake mode; needs PIPELINE_MODE=real',
+      );
+      skip(
+        `${tag}: care_plan_draft ai_usage row (tokens > 0, cost > 0 = tokens x price, linked to profile)`,
+        'the rules drafter calls no model; needs PIPELINE_MODE=real',
+      );
+      skip(
+        `${tag}: no fallback from the model (a fallback in real mode fails naming fallbackReason)`,
+        'no model is asked in fake mode; needs PIPELINE_MODE=real',
+      );
+    }
+  }
 
   // ── The pipeline, one document, one variant ─────────────────────────────────────────────────
 
@@ -898,6 +1703,14 @@ try {
         sum.pagesFallback === 0 && sum.byMethod?.model === 0,
         sum,
       );
+    await extractionMetering(tag, {
+      reportId,
+      profileId,
+      variant,
+      sum,
+      pageRows: pages.length,
+      redact: false,
+    });
     await guardCost(`${tag} readings`);
 
     // (c) every reading against gold
@@ -1353,6 +2166,10 @@ try {
         'needs the model; fake mode only checks the engine against its own recorded result',
       );
 
+    // (g0) report narrative and care plan draft, on the confirmed readings and this classification
+    await reportSectionsStage(tag, { profileId, reportId, owner, redact: false });
+    await carePlanDraftStage(tag, { profileId, reportId, owner, redact: false, classification: d });
+
     // (g) side effects
     await Bun.sleep(600); // audit rows are written after the response
     const mine = await ai`
@@ -1431,11 +2248,6 @@ try {
         { ocrUsage, extractUsage },
       );
     }
-    if (!REAL && variant === 'pdf')
-      skip(
-        `${tag}: textract page rows and extraction-model token/cost rows`,
-        'text-layer PDF in fake mode: no OCR, no model; covered by the scan variant in real mode',
-      );
 
     const phi =
       await ai`SELECT action, actor_id, status_code, success FROM phi_access_log WHERE profile_id = ${profileId}::uuid`;
@@ -1675,6 +2487,14 @@ try {
         sum.pagesFallback === 0 && sum.byMethod?.model === 0,
         { pagesFallback: sum.pagesFallback, model: sum.byMethod?.model },
       );
+    await extractionMetering(tag, {
+      reportId,
+      profileId,
+      variant,
+      sum,
+      pageRows: pages.length,
+      redact: true,
+    });
     await guardCost(`${tag} readings`);
 
     const list = await http(AI, 'GET', `/reports/${reportId}/readings`, owner.token);
@@ -1987,6 +2807,16 @@ try {
     );
     domainRows.push(dr);
 
+    // report narrative and care plan draft (counts only: redact)
+    await reportSectionsStage(tag, { profileId, reportId, owner, redact: true });
+    await carePlanDraftStage(tag, {
+      profileId,
+      reportId,
+      owner,
+      redact: true,
+      classification: d,
+    });
+
     // side effects that matter for a private upload
     await Bun.sleep(600);
     const usage =
@@ -2132,6 +2962,21 @@ try {
       cost,
     );
   }
+  // The ceiling counts every purpose: the cost query has no purpose filter, so the two new paid
+  // purposes are in it. Proven against a direct sum, per purpose, of this run's own rows.
+  for (const purpose of ['report_sections', 'care_plan_draft'] as const) {
+    const direct = (
+      await ai`SELECT coalesce(sum(cost_usd), 0)::float AS c, count(*)::int AS n FROM ai_usage
+               WHERE purpose = ${purpose} AND (profile_id = ANY(${profileIds}::uuid[]) OR document_id = ANY(${reportIds}::uuid[]))`
+    )[0] as Json;
+    const counted = cost.filter((c) => c.purpose === purpose);
+    check(
+      `ceiling accounting counts ${purpose}: ${direct.n} row(s), $${direct.c.toFixed(4)} direct = ${counted.reduce((a, c) => a + c.n, 0)} row(s), $${counted.reduce((a, c) => a + c.cost, 0).toFixed(4)} in the ceiling sum${REAL ? '' : ' (fake: both zero)'}`,
+      Math.abs(direct.c - counted.reduce((a, c) => a + c.cost, 0)) < 1e-9 &&
+        direct.n === counted.reduce((a, c) => a + c.n, 0),
+      { direct, counted },
+    );
+  }
   check(
     `cost of this run $${total.toFixed(4)} is within the ceiling $${CEILING.toFixed(2)}`,
     total <= CEILING,
@@ -2161,6 +3006,7 @@ try {
       await ai`DELETE FROM biomarker_readings WHERE profile_id = ANY(${pids}::uuid[])`;
     }
     if (reportIds.length) {
+      await ai`DELETE FROM report_sections WHERE document_id = ANY(${reportIds}::uuid[])`;
       await ai`DELETE FROM report_pages WHERE document_id = ANY(${reportIds}::uuid[])`;
       await ai`DELETE FROM documents WHERE id = ANY(${reportIds}::uuid[])`;
     }
