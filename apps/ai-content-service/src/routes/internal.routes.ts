@@ -4,6 +4,7 @@ import { config } from '../config/index.js';
 import type { InternalController } from '../controllers/internal.controller.js';
 import { usageController } from '../controllers/usage.controller.js';
 import type { ExtractionService } from '../services/biomarkers/extraction.service.js';
+import { latestClassificationDates, readCaseForProvider } from '../services/rro/case-read.js';
 import {
   getClassificationForProfile,
   listDomainClassificationsForReview,
@@ -57,6 +58,32 @@ export function createInternalRoutes(
         {
           params: t.Object({ profileId: t.String({ format: 'uuid' }) }),
           query: t.Object({ limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50 })) }),
+        },
+      )
+      // Read by user-provider for the clinician case detail (V-W12-2): the latest intake and the
+      // latest domain classification in full. The caller has already judged the care team seat.
+      .get(
+        '/profiles/:profileId/case-read',
+        async ({ params }) => ({
+          success: true as const,
+          data: await readCaseForProvider(params.profileId),
+          meta: { timestamp: new Date().toISOString() },
+        }),
+        { params: t.Object({ profileId: t.String({ format: 'uuid' }) }) },
+      )
+      // Read by user-provider for the provider queue (V-W12-1): when each of up to 200 profiles was
+      // last domain-classified, in one call per page.
+      .post(
+        '/classifications/latest-dates',
+        async ({ body }) => ({
+          success: true as const,
+          data: await latestClassificationDates(body.profileIds),
+          meta: { timestamp: new Date().toISOString() },
+        }),
+        {
+          body: t.Object({
+            profileIds: t.Array(t.String({ format: 'uuid' }), { maxItems: 200 }),
+          }),
         },
       )
       .post(
