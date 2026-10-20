@@ -1,0 +1,758 @@
+{
+  "generatedAt": "2026-10-06T19:58:45.007Z",
+  "mode": "force-model",
+  "modelId": "global.anthropic.claude-sonnet-4-5-20250929-v1:0",
+  "promptVersion": "extract-2026-10-07.1",
+  "reports": [
+    {
+      "name": "drlogy-fbs--merged-value-unit",
+      "kind": "slice",
+      "slice": "merged-value-unit",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 4711,
+        "outputTokens": 252,
+        "costUsd": 0.017913
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-fbs--no-range",
+      "kind": "slice",
+      "slice": "no-range",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 4701,
+        "outputTokens": 204,
+        "costUsd": 0.017162999999999998
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-fbs--ocr-noise",
+      "kind": "slice",
+      "slice": "ocr-noise",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 4841,
+        "outputTokens": 258,
+        "costUsd": 0.018393
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-fbs",
+      "kind": "real",
+      "slice": null,
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 4714,
+        "outputTokens": 252,
+        "costUsd": 0.017922
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-fpg-abnormal--merged-value-unit",
+      "kind": "slice",
+      "slice": "merged-value-unit",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 5115,
+        "outputTokens": 245,
+        "costUsd": 0.01902
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-fpg-abnormal--no-range",
+      "kind": "slice",
+      "slice": "no-range",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 5105,
+        "outputTokens": 198,
+        "costUsd": 0.018285
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-fpg-abnormal--ocr-noise",
+      "kind": "slice",
+      "slice": "ocr-noise",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 5395,
+        "outputTokens": 252,
+        "costUsd": 0.019965
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-fpg-abnormal",
+      "kind": "real",
+      "slice": null,
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 5118,
+        "outputTokens": 246,
+        "costUsd": 0.019044
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-hba1c--merged-value-unit",
+      "kind": "slice",
+      "slice": "merged-value-unit",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 4867,
+        "outputTokens": 244,
+        "costUsd": 0.018261
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-hba1c--no-range",
+      "kind": "slice",
+      "slice": "no-range",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 4861,
+        "outputTokens": 208,
+        "costUsd": 0.017703
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-hba1c--ocr-noise",
+      "kind": "slice",
+      "slice": "ocr-noise",
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 5013,
+        "outputTokens": 253,
+        "costUsd": 0.018834
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-hba1c",
+      "kind": "real",
+      "slice": null,
+      "counts": {
+        "expected": 1,
+        "found": 1,
+        "unitCorrect": 1,
+        "tierAgree": 1,
+        "output": 1,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 1
+      },
+      "usage": {
+        "inputTokens": 4870,
+        "outputTokens": 167,
+        "costUsd": 0.017115
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid--merged-value-unit",
+      "kind": "slice",
+      "slice": "merged-value-unit",
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 4922,
+        "outputTokens": 1161,
+        "costUsd": 0.032181
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid--no-range",
+      "kind": "slice",
+      "slice": "no-range",
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 4891,
+        "outputTokens": 944,
+        "costUsd": 0.028833
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid--ocr-noise",
+      "kind": "slice",
+      "slice": "ocr-noise",
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 5091,
+        "outputTokens": 804,
+        "costUsd": 0.027333
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid-normal--merged-value-unit",
+      "kind": "slice",
+      "slice": "merged-value-unit",
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 4995,
+        "outputTokens": 1163,
+        "costUsd": 0.03243
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid-normal--no-range",
+      "kind": "slice",
+      "slice": "no-range",
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 4964,
+        "outputTokens": 947,
+        "costUsd": 0.029097
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid-normal--ocr-noise",
+      "kind": "slice",
+      "slice": "ocr-noise",
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 5193,
+        "outputTokens": 1229,
+        "costUsd": 0.034014
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid-normal",
+      "kind": "real",
+      "slice": null,
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 5003,
+        "outputTokens": 1169,
+        "costUsd": 0.032544
+      },
+      "error": null
+    },
+    {
+      "name": "drlogy-lipid",
+      "kind": "real",
+      "slice": null,
+      "counts": {
+        "expected": 6,
+        "found": 6,
+        "unitCorrect": 6,
+        "tierAgree": 6,
+        "output": 6,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 1,
+        "fallbackPages": 1
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      },
+      "byMethod": {
+        "parser": 0,
+        "model": 6
+      },
+      "usage": {
+        "inputTokens": 4930,
+        "outputTokens": 1166,
+        "costUsd": 0.032279999999999996
+      },
+      "error": null
+    }
+  ],
+  "overall": {
+    "counts": {
+      "expected": 60,
+      "found": 60,
+      "unitCorrect": 60,
+      "tierAgree": 60,
+      "output": 60,
+      "falseValues": 0,
+      "unmapped": 0,
+      "pages": 20,
+      "fallbackPages": 20
+    },
+    "rates": {
+      "valueAccuracy": 1,
+      "unitAccuracy": 1,
+      "tierAgreement": 1,
+      "missRate": 0,
+      "falseValueRate": 0,
+      "fallbackRate": 1
+    }
+  },
+  "groups": {
+    "real": {
+      "counts": {
+        "expected": 15,
+        "found": 15,
+        "unitCorrect": 15,
+        "tierAgree": 15,
+        "output": 15,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 5,
+        "fallbackPages": 5
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      }
+    },
+    "slice": {
+      "counts": {
+        "expected": 45,
+        "found": 45,
+        "unitCorrect": 45,
+        "tierAgree": 45,
+        "output": 45,
+        "falseValues": 0,
+        "unmapped": 0,
+        "pages": 15,
+        "fallbackPages": 15
+      },
+      "rates": {
+        "valueAccuracy": 1,
+        "unitAccuracy": 1,
+        "tierAgreement": 1,
+        "missRate": 0,
+        "falseValueRate": 0,
+        "fallbackRate": 1
+      }
+    }
+  },
+  "usage": {
+    "inputTokens": 99300,
+    "outputTokens": 11362,
+    "costUsd": 0.46832999999999997
+  }
+}

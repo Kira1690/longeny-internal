@@ -1,0 +1,65 @@
+{
+  "name": "drlogy-lipid-normal--no-range",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-lipid-normal--no-range.pages.json"
+  },
+  "derivedFrom": "drlogy-lipid-normal",
+  "slice": "no-range",
+  "values": [
+    {
+      "markerCode": "total_cholesterol",
+      "printedName": "Cholesterol Total",
+      "rawValue": "150.00",
+      "value": 150,
+      "unit": "mg/dL",
+      "labRange": null,
+      "expectedTier": null
+    },
+    {
+      "markerCode": "triglycerides",
+      "printedName": "Triglycerides",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": null,
+      "expectedTier": null
+    },
+    {
+      "markerCode": "hdl_cholesterol_direct",
+      "printedName": "HDL Cholesterol",
+      "rawValue": "50.00",
+      "value": 50,
+      "unit": "mg/dL",
+      "labRange": null,
+      "expectedTier": null
+    },
+    {
+      "markerCode": "ldl_cholesterol_direct",
+      "printedName": "LDL Cholesterol",
+      "rawValue": "80.00",
+      "value": 80,
+      "unit": "mg/dL",
+      "labRange": null,
+      "expectedTier": null
+    },
+    {
+      "markerCode": "vldl_cholesterol",
+      "printedName": "VLDL Cholesterol",
+      "rawValue": "20.00",
+      "value": 20,
+      "unit": "mg/dL",
+      "labRange": null,
+      "expectedTier": null
+    },
+    {
+      "markerCode": "non_hdl_cholesterol",
+      "printedName": "Non-HDL Cholesterol",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": null,
+      "expectedTier": null
+    }
+  ]
+}

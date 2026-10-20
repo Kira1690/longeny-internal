@@ -1,0 +1,24 @@
+{
+  "name": "drlogy-fpg-abnormal--merged-value-unit",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-fpg-abnormal--merged-value-unit.pages.json"
+  },
+  "derivedFrom": "drlogy-fpg-abnormal",
+  "slice": "merged-value-unit",
+  "values": [
+    {
+      "markerCode": "fasting_blood_sugar",
+      "printedName": "GLUCOSE, FASTING",
+      "rawValue": "315.00",
+      "value": 315,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "70.00 - 100.00",
+        "low": 70,
+        "high": 100
+      },
+      "expectedTier": "high"
+    }
+  ]
+}

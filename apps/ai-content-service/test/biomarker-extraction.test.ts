@@ -10,6 +10,7 @@ import { NotFoundError, ServiceUnavailableError } from '@longeny/errors';
 import type { AuditEntry } from '@longeny/middleware';
 import type { ExtractedReading, ReadingExtractionOutput } from '@longeny/validators';
 import { createFakeExtractionModel } from '../src/services/biomarkers/extraction-model.js';
+import { EXTRACTION_PROMPT_VERSION } from '../src/services/biomarkers/extraction-prompt.js';
 import {
   type ExistingReading,
   type ExtractionStore,
@@ -276,7 +277,7 @@ describe('extraction orchestrator', () => {
       marker_code: 'fasting_blood_sugar',
       status: 'proposed',
       model_id: 'fake.extraction-model',
-      prompt_version: 'extract-2026-10-01.1',
+      prompt_version: EXTRACTION_PROMPT_VERSION,
       confidence: '0.700',
       page_number: 2,
     });

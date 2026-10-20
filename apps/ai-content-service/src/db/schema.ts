@@ -3,6 +3,8 @@ import type {
   ReportPageMethod,
   ReportProcessingStatus,
   ReportReadMethod,
+  ReportSectionSeverity,
+  ReportSectionType,
   RroPillar,
   RroState,
 } from '@longeny/types';
@@ -962,3 +964,83 @@ export const ai_usage = pgTable(
 
 export type AiUsageRow = typeof ai_usage.$inferSelect;
 export type NewAiUsageRow = typeof ai_usage.$inferInsert;
+
+// ─────────────────────────────────────────────────────────────
+// Report narrative: one row per section, so layout belongs to the front end
+// ─────────────────────────────────────────────────────────────
+
+export const reportSectionTypeEnum = pgEnum('report_section_type', [
+  'summary',
+  'red_flag',
+  'flag',
+  'marker_card',
+  'suggestion',
+  'next_step',
+]);
+export const reportSectionSeverityEnum = pgEnum('report_section_severity', [
+  'info',
+  'attention',
+  'critical',
+]);
+
+type _DbSectionTypesInTaxonomy = MustExtend<
+  (typeof reportSectionTypeEnum.enumValues)[number],
+  ReportSectionType
+>;
+type _TaxonomySectionTypesInDb = MustExtend<
+  ReportSectionType,
+  (typeof reportSectionTypeEnum.enumValues)[number]
+>;
+type _DbSeveritiesInTaxonomy = MustExtend<
+  (typeof reportSectionSeverityEnum.enumValues)[number],
+  ReportSectionSeverity
+>;
+type _TaxonomySeveritiesInDb = MustExtend<
+  ReportSectionSeverity,
+  (typeof reportSectionSeverityEnum.enumValues)[number]
+>;
+
+/**
+ * What the narrative writer said about a report. Generating again replaces the
+ * report's rows in one transaction. `sort_order` is the position in the report
+ * (0-based, unique per document), so filtering by type keeps the reading order.
+ * No foreign keys, like the rest of this service; `profile_id` is always set so
+ * a row can be traced to whose record it describes.
+ */
+export const report_sections = pgTable(
+  'report_sections',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    document_id: uuid('document_id').notNull(),
+    profile_id: uuid('profile_id').notNull(),
+    section_type: reportSectionTypeEnum('section_type').notNull(),
+    sort_order: integer('sort_order').notNull(),
+    /** Set for a section about one marker; null for report-wide ones. */
+    marker_code: varchar('marker_code', { length: 64 }),
+    title: varchar('title', { length: 160 }).notNull(),
+    body: text('body').notNull(),
+    severity: reportSectionSeverityEnum('severity'),
+    /** Model id, or `deterministic` when the rules writer produced it. */
+    model: varchar('model', { length: 200 }).notNull(),
+    prompt_version: varchar('prompt_version', { length: 60 }).notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    document_type_order_idx: index('report_sections_document_type_order_idx').on(
+      t.document_id,
+      t.section_type,
+      t.sort_order,
+    ),
+    document_order_unique: unique('report_sections_document_order_unique').on(
+      t.document_id,
+      t.sort_order,
+    ),
+    code_format: check(
+      'report_sections_code_format',
+      sql`${t.marker_code} IS NULL OR ${t.marker_code} ~ '^[a-z][a-z0-9_]*$'`,
+    ),
+  }),
+);
+
+export type ReportSectionRow = typeof report_sections.$inferSelect;
+export type NewReportSectionRow = typeof report_sections.$inferInsert;

@@ -1,0 +1,89 @@
+{
+  "name": "drlogy-lipid--ocr-noise",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-lipid--ocr-noise.pages.json"
+  },
+  "derivedFrom": "drlogy-lipid",
+  "slice": "ocr-noise",
+  "values": [
+    {
+      "markerCode": "total_cholesterol",
+      "printedName": "Cho1estero1 Tota1",
+      "rawValue": "250.00",
+      "value": 250,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 200.00",
+        "low": null,
+        "high": 200
+      },
+      "expectedTier": "high"
+    },
+    {
+      "markerCode": "triglycerides",
+      "printedName": "Trig1ycerides",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 150.00",
+        "low": null,
+        "high": 150
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "hdl_cholesterol_direct",
+      "printedName": "HDL Cho1estero1",
+      "rawValue": "50.00",
+      "value": 50,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "> 40.00",
+        "low": 40,
+        "high": null
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "ldl_cholesterol_direct",
+      "printedName": "LDL Cho1estero1",
+      "rawValue": "190.00",
+      "value": 190,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 100.00",
+        "low": null,
+        "high": 100
+      },
+      "expectedTier": "high"
+    },
+    {
+      "markerCode": "vldl_cholesterol",
+      "printedName": "VLDL Cho1estero1",
+      "rawValue": "10.00",
+      "value": 10,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 30.00",
+        "low": null,
+        "high": 30
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "non_hdl_cholesterol",
+      "printedName": "Non-HDL Cho1estero1",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 130.00",
+        "low": null,
+        "high": 130
+      },
+      "expectedTier": "inside"
+    }
+  ]
+}

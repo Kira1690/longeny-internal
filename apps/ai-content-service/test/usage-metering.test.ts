@@ -57,8 +57,16 @@ describe('pricing', () => {
       9,
     );
   });
-  test('Haiku 4.5 is $1 / $5', () => {
-    expect(modelCostUsd('anthropic.claude-haiku-4-5-20251001-v1:0', 1_000_000, 1_000_000)).toBe(6);
+  test('Haiku 4.5 is $1 / $5 through the global profile and $1.10 / $5.50 otherwise (ap-south-1)', () => {
+    expect(
+      modelCostUsd('global.anthropic.claude-haiku-4-5-20251001-v1:0', 1_000_000, 1_000_000),
+    ).toBe(6);
+    expect(
+      modelCostUsd('anthropic.claude-haiku-4-5-20251001-v1:0', 1_000_000, 1_000_000),
+    ).toBeCloseTo(6.6, 6);
+    expect(
+      modelCostUsd('apac.anthropic.claude-haiku-4-5-20251001-v1:0', 1_000_000, 1_000_000),
+    ).toBeCloseTo(6.6, 6);
   });
   test('an unknown model has no cost: null, never a guess', () => {
     expect(modelCostUsd('anthropic.claude-mystery-9', 1000, 1000)).toBeNull();

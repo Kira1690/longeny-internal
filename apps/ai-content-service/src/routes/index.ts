@@ -1,6 +1,7 @@
 import { NotFoundError } from '@longeny/errors';
 import { and, eq, ne } from 'drizzle-orm';
 import { Elysia } from 'elysia';
+import { config } from '../config/index.js';
 import { AdminController } from '../controllers/admin.controller.js';
 import { DocumentGenController } from '../controllers/document-gen.controller.js';
 import { DocumentController } from '../controllers/document.controller.js';
@@ -15,6 +16,7 @@ import { ProviderController } from '../controllers/provider.controller.js';
 import { RagController } from '../controllers/rag.controller.js';
 import { ReadingsController } from '../controllers/readings.controller.js';
 import { RecommendationController } from '../controllers/recommendation.controller.js';
+import { ReportSectionsController } from '../controllers/report-sections.controller.js';
 import { ReportController } from '../controllers/report.controller.js';
 import { RroAiController } from '../controllers/rro-ai.controller.js';
 import { SchedulingController } from '../controllers/scheduling.controller.js';
@@ -41,6 +43,9 @@ import { ProviderProfileService } from '../services/provider-profile.service.js'
 import { ReadingsService } from '../services/readings.service.js';
 import { RecommendationService } from '../services/recommendation.service.js';
 import type { ReportReader } from '../services/report-reader/reader.js';
+import { ReportSectionsService } from '../services/report-sections.service.js';
+import { BedrockSectionsWriter } from '../services/report-sections/bedrock-writer.js';
+import { RulesSectionsWriter } from '../services/report-sections/rules-writer.js';
 import { ReportService } from '../services/report.service.js';
 import { RroAiService } from '../services/rro-ai.service.js';
 import { S3Service } from '../services/s3.service.js';
@@ -61,6 +66,7 @@ import { createProviderRoutes } from './provider.routes.js';
 import { createRagRoutes } from './rag.routes.js';
 import { createReadingsRoutes } from './readings.routes.js';
 import { createRecommendationRoutes } from './recommendation.routes.js';
+import { createReportSectionsRoutes } from './report-sections.routes.js';
 import { createReportRoutes } from './report.routes.js';
 import { createRroAiRoutes } from './rro-ai.routes.js';
 import { createSchedulingRoutes } from './scheduling.routes.js';
@@ -124,6 +130,11 @@ export function createRoutes(reader: ReportReader | null = null) {
   });
   const readingsService = new ReadingsService(profileAccessService, reportService, dictionary);
   const readingsController = new ReadingsController(readingsService, reportService, extraction);
+  const sectionsWriter =
+    config.RRO_AI_PROVIDER === 'bedrock' ? new BedrockSectionsWriter() : new RulesSectionsWriter();
+  const reportSectionsController = new ReportSectionsController(
+    new ReportSectionsService(reportService, readingsService, sectionsWriter),
+  );
   const intakeService = new IntakeService();
   const rroAiService = new RroAiService(intakeService);
 
@@ -161,6 +172,7 @@ export function createRoutes(reader: ReportReader | null = null) {
     .use(createDocumentRoutes(documentController))
     .use(createReportRoutes(reportController))
     .use(createReadingsRoutes(readingsController))
+    .use(createReportSectionsRoutes(reportSectionsController))
     .use(createInternalRoutes(internalController, internalExtraction))
     .use(createMatchingRoutes(matchingController))
     .use(createPostOnboardingRoutes(postOnboardingController))

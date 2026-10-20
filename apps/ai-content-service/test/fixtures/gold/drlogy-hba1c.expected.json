@@ -1,0 +1,22 @@
+{
+  "name": "drlogy-hba1c",
+  "kind": "real",
+  "source": {
+    "pdf": "../real-layouts/drlogy-hba1c.pdf"
+  },
+  "values": [
+    {
+      "markerCode": "hba1c",
+      "printedName": "GLYCOSYLATED HEMOGLOBIN, HbA1c",
+      "rawValue": "8.90",
+      "value": 8.9,
+      "unit": "%",
+      "labRange": {
+        "text": "< 5.70",
+        "low": null,
+        "high": 5.7
+      },
+      "expectedTier": "high"
+    }
+  ]
+}

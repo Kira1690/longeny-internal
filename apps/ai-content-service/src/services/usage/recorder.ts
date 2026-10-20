@@ -5,7 +5,12 @@ import { modelCostUsd, textractCostUsd } from './pricing.js';
 
 const logger = createLogger('usage-metering');
 
-export type UsagePurpose = 'report_extraction' | 'rro_classify' | 'rro_summarise' | 'report_ocr';
+export type UsagePurpose =
+  | 'report_extraction'
+  | 'rro_classify'
+  | 'rro_summarise'
+  | 'report_sections'
+  | 'report_ocr';
 
 export type UsageStatus = 'ok' | 'error' | 'timeout';
 

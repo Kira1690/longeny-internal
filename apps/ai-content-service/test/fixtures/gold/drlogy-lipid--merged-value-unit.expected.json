@@ -1,0 +1,89 @@
+{
+  "name": "drlogy-lipid--merged-value-unit",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-lipid--merged-value-unit.pages.json"
+  },
+  "derivedFrom": "drlogy-lipid",
+  "slice": "merged-value-unit",
+  "values": [
+    {
+      "markerCode": "total_cholesterol",
+      "printedName": "Cholesterol Total",
+      "rawValue": "250.00",
+      "value": 250,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 200.00",
+        "low": null,
+        "high": 200
+      },
+      "expectedTier": "high"
+    },
+    {
+      "markerCode": "triglycerides",
+      "printedName": "Triglycerides",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 150.00",
+        "low": null,
+        "high": 150
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "hdl_cholesterol_direct",
+      "printedName": "HDL Cholesterol",
+      "rawValue": "50.00",
+      "value": 50,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "> 40.00",
+        "low": 40,
+        "high": null
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "ldl_cholesterol_direct",
+      "printedName": "LDL Cholesterol",
+      "rawValue": "190.00",
+      "value": 190,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 100.00",
+        "low": null,
+        "high": 100
+      },
+      "expectedTier": "high"
+    },
+    {
+      "markerCode": "vldl_cholesterol",
+      "printedName": "VLDL Cholesterol",
+      "rawValue": "10.00",
+      "value": 10,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 30.00",
+        "low": null,
+        "high": 30
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "non_hdl_cholesterol",
+      "printedName": "Non-HDL Cholesterol",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 130.00",
+        "low": null,
+        "high": 130
+      },
+      "expectedTier": "inside"
+    }
+  ]
+}

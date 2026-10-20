@@ -1,0 +1,24 @@
+{
+  "name": "drlogy-fbs--ocr-noise",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-fbs--ocr-noise.pages.json"
+  },
+  "derivedFrom": "drlogy-fbs",
+  "slice": "ocr-noise",
+  "values": [
+    {
+      "markerCode": "fasting_blood_sugar",
+      "printedName": "GLUC0SE, FASTING",
+      "rawValue": "245.00",
+      "value": 245,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "70.00 - 100.00",
+        "low": 70,
+        "high": 100
+      },
+      "expectedTier": "high"
+    }
+  ]
+}

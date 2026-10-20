@@ -1,0 +1,22 @@
+{
+  "name": "drlogy-fpg-abnormal",
+  "kind": "real",
+  "source": {
+    "pdf": "../real-layouts/drlogy-fpg-abnormal.pdf"
+  },
+  "values": [
+    {
+      "markerCode": "fasting_blood_sugar",
+      "printedName": "GLUCOSE, FASTING",
+      "rawValue": "315.00",
+      "value": 315,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "70.00 - 100.00",
+        "low": 70,
+        "high": 100
+      },
+      "expectedTier": "high"
+    }
+  ]
+}

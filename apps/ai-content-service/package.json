@@ -14,11 +14,13 @@
     "db:seed": "bun run src/db/seed.ts",
     "db:seed-reference": "bun run src/db/seed-reference.ts",
     "db:studio": "bunx drizzle-kit studio",
-    "usage:report": "bun run src/scripts/usage-report.ts"
+    "usage:report": "bun run src/scripts/usage-report.ts",
+    "gold:eval": "LOG_LEVEL=fatal bun run src/scripts/gold-eval.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.700.0",
     "@aws-sdk/client-s3": "^3.700.0",
+    "@aws-sdk/client-sts": "^3.700.0",
     "@aws-sdk/client-textract": "^3.700.0",
     "@aws-sdk/s3-request-presigner": "^3.700.0",
     "@elysiajs/swagger": "^1.1.0",

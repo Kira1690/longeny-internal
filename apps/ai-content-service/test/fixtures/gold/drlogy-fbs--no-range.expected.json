@@ -1,0 +1,20 @@
+{
+  "name": "drlogy-fbs--no-range",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-fbs--no-range.pages.json"
+  },
+  "derivedFrom": "drlogy-fbs",
+  "slice": "no-range",
+  "values": [
+    {
+      "markerCode": "fasting_blood_sugar",
+      "printedName": "GLUCOSE, FASTING",
+      "rawValue": "245.00",
+      "value": 245,
+      "unit": "mg/dL",
+      "labRange": null,
+      "expectedTier": null
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "drlogy-fbs",
+  "kind": "real",
+  "source": {
+    "pdf": "../real-layouts/drlogy-fbs.pdf"
+  },
+  "values": [
+    {
+      "markerCode": "fasting_blood_sugar",
+      "printedName": "GLUCOSE, FASTING",
+      "rawValue": "245.00",
+      "value": 245,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "70.00 - 100.00",
+        "low": 70,
+        "high": 100
+      },
+      "expectedTier": "high"
+    }
+  ]
+}

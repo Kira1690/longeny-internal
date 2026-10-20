@@ -1,0 +1,24 @@
+{
+  "name": "drlogy-hba1c--ocr-noise",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-hba1c--ocr-noise.pages.json"
+  },
+  "derivedFrom": "drlogy-hba1c",
+  "slice": "ocr-noise",
+  "values": [
+    {
+      "markerCode": "hba1c",
+      "printedName": "GLYC0SYLATED HEM0GL0BIN, HbA1c",
+      "rawValue": "8.90",
+      "value": 8.9,
+      "unit": "%",
+      "labRange": {
+        "text": "< 5.70",
+        "low": null,
+        "high": 5.7
+      },
+      "expectedTier": "high"
+    }
+  ]
+}

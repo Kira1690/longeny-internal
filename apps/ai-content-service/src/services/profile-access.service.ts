@@ -27,7 +27,9 @@ export interface ResolvedProfile {
  *  - *Is this profile mine?* — for a patient acting as one of their own
  *    profiles. A profile owned by another account answers 404, never 403.
  *  - *May this provider see this profile?* — for a clinician. True only through
- *    an active booking; there is no ambient provider access to patient data.
+ *    an active care team membership or an active booking; there is no ambient
+ *    provider access to patient data. user-provider decides, because it owns
+ *    memberships and itself asks booking about the one-off consultation.
  *
  * Nothing is cached. One internal call per request is the cost of not answering
  * "yes" for consent that was revoked thirty seconds ago.
@@ -36,12 +38,6 @@ export class ProfileAccessService {
   private readonly userProvider = createServiceClient(
     'ai-content-service',
     config.USER_PROVIDER_SERVICE_URL,
-    config.HMAC_SECRET,
-  );
-
-  private readonly booking = createServiceClient(
-    'ai-content-service',
-    config.BOOKING_SERVICE_URL,
     config.HMAC_SECRET,
   );
 
@@ -76,19 +72,21 @@ export class ProfileAccessService {
   }
 
   /**
-   * Whether a provider has an active engagement with a profile.
+   * Whether a provider may see a profile's clinical record.
    *
-   * A provider is not the owner of a profile and never resolves it as one. The
-   * only basis for access is a booking that exists and has not been cancelled,
-   * which booking-service decides.
+   * A provider is not the owner of a profile and never resolves it as one. Two
+   * bases grant access, and user-provider decides between them: an active care
+   * team membership (the patient confirmed this clinician), or a booking that
+   * exists and has not been cancelled (the one-off consultation, unchanged).
    *
-   * An unanswerable question is a refusal, not an allowance: if booking cannot
-   * be reached, the provider does not get the document.
+   * An unanswerable question is a refusal, not an allowance: if user-provider
+   * cannot be reached, answers an error, or the profile is deactivated (404),
+   * the provider does not get the document.
    */
   async providerHasAccess(providerId: string, profileId: string): Promise<boolean> {
     try {
-      const response = await this.booking.get<{ data: { hasAccess: boolean } }>(
-        `/internal/bookings/access?providerId=${encodeURIComponent(providerId)}&profileId=${encodeURIComponent(profileId)}`,
+      const response = await this.userProvider.get<{ data: { hasAccess: boolean } }>(
+        `/internal/profiles/${encodeURIComponent(profileId)}/provider-access?providerId=${encodeURIComponent(providerId)}`,
       );
       return response.data.hasAccess === true;
     } catch (error) {
@@ -101,8 +99,9 @@ export class ProfileAccessService {
    * Read access to a profile's clinical record, for either kind of caller.
    *
    * Two ways in, and only two: the account owns the profile, or a provider has
-   * an active booking with it. A provider with no engagement gets the same
-   * answer as a stranger — 404, which does not confirm the profile exists.
+   * an engagement with it (care team membership or active booking). A provider
+   * with neither gets the same answer as a stranger — 404, which does not
+   * confirm the profile exists.
    */
   async assertCanRead(
     caller: { userId: string; userRole?: string; userRoles?: string[] },

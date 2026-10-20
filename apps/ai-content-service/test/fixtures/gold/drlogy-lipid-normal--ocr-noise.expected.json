@@ -1,0 +1,89 @@
+{
+  "name": "drlogy-lipid-normal--ocr-noise",
+  "kind": "slice",
+  "source": {
+    "pagesFile": "slices/drlogy-lipid-normal--ocr-noise.pages.json"
+  },
+  "derivedFrom": "drlogy-lipid-normal",
+  "slice": "ocr-noise",
+  "values": [
+    {
+      "markerCode": "total_cholesterol",
+      "printedName": "Cho1estero1 Tota1",
+      "rawValue": "150.00",
+      "value": 150,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 200.00",
+        "low": null,
+        "high": 200
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "triglycerides",
+      "printedName": "Trig1ycerides",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 150.00",
+        "low": null,
+        "high": 150
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "hdl_cholesterol_direct",
+      "printedName": "HDL Cho1estero1",
+      "rawValue": "50.00",
+      "value": 50,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "> 40.00",
+        "low": 40,
+        "high": null
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "ldl_cholesterol_direct",
+      "printedName": "LDL Cho1estero1",
+      "rawValue": "80.00",
+      "value": 80,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 100.00",
+        "low": null,
+        "high": 100
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "vldl_cholesterol",
+      "printedName": "VLDL Cho1estero1",
+      "rawValue": "20.00",
+      "value": 20,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 30.00",
+        "low": null,
+        "high": 30
+      },
+      "expectedTier": "inside"
+    },
+    {
+      "markerCode": "non_hdl_cholesterol",
+      "printedName": "Non-HDL Cho1estero1",
+      "rawValue": "100.00",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": {
+        "text": "< 130.00",
+        "low": null,
+        "high": 130
+      },
+      "expectedTier": "inside"
+    }
+  ]
+}

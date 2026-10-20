@@ -191,10 +191,25 @@ export class ReadingsService {
 
   async forReport(caller: Caller, reportId: string) {
     await this.reports.forRead(caller, reportId);
+    return this.shapedForReport(reportId);
+  }
+
+  /**
+   * A report's current readings with their benchmarks, no access check: the
+   * caller has already been through `ReportService.forRead`. `excludeRejected`
+   * leaves what a clinician threw out, so only confirmed and proposed remain.
+   */
+  async shapedForReport(reportId: string, opts: { excludeRejected?: boolean } = {}) {
     const rows = await db
       .select()
       .from(biomarker_readings)
-      .where(and(eq(biomarker_readings.document_id, reportId), ReadingsService.current))
+      .where(
+        and(
+          eq(biomarker_readings.document_id, reportId),
+          ReadingsService.current,
+          opts.excludeRejected ? ne(biomarker_readings.status, 'rejected') : undefined,
+        ),
+      )
       .orderBy(asc(biomarker_readings.page_number), asc(biomarker_readings.created_at));
     const refs = await this.referencesFor([
       ...new Set(rows.map((r) => r.marker_code).filter((c): c is string => c !== null)),
