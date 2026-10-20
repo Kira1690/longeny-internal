@@ -33,6 +33,8 @@ The queue is rate limited to 120 requests a minute per account, the case to 60 (
 
 ### `GET /care-team/my-patients`
 
+> **Changed in Week 12 (approved, G79/G80):** the default order is now the queue order (acute flag, review required, oldest activity), the default `limit` is 100 (max 200), and an account holder or an admin without a seat now gets 403 instead of an empty list.
+
 The same path as before, extended **additively**: `data` is still an array of the caller's patients (the original keys are unchanged), each row gained fields, and a `meta` object was added.
 
 Query (all optional, combinable; an unknown parameter is `400`):
