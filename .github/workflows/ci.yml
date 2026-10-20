@@ -29,6 +29,58 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+  # P-W12-1: the FREE AI quality gates. Rules provider, no model, no AWS: the placeholder
+  # env from scripts/ci-env.sh only. No paid script can run here: every paid entry point
+  # (eval --model --spend, eval:domains:model --spend, gold:eval --with-model, the classifier
+  # eval against bedrock, run-e2e.sh --real, PIPELINE_MODE=real) refuses when CI=true unless
+  # ALLOW_PAID_RUN_IN_CI=1, which this workflow never sets.
+  ai-evals:
+    name: AI evals and unit tests (free, no AWS)
+    runs-on: ubuntu-latest
+    needs: lint-and-typecheck
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # A few ai-content unit tests run against a real database (no mocks); one container is enough.
+      - name: Start Postgres
+        run: |
+          docker run -d --name w7pg -p 5434:5432 \
+            -e POSTGRES_USER=longeny -e POSTGRES_PASSWORD=longeny_dev_password -e POSTGRES_DB=longeny_auth \
+            -v "$PWD/infrastructure/docker/init-databases.sql:/docker-entrypoint-initdb.d/01-init.sql" \
+            pgvector/pgvector:pg16
+          for i in $(seq 1 60); do docker exec w7pg pg_isready -U longeny -d longeny_ai_content && break; sleep 2; done
+
+      - name: Write placeholder .env (throwaway secrets, rules provider, fake OCR)
+        run: ./scripts/ci-env.sh
+
+      - name: Migrate ai-content database
+        run: |
+          set -a; source .env; set +a
+          cd apps/ai-content-service && bunx drizzle-kit migrate
+
+      - name: Guardrail and quality evals (bun run eval, 19 checks)
+        run: |
+          set -a; source .env; set +a
+          cd apps/ai-content-service && bun run eval
+
+      - name: Domain fixtures unit test
+        run: |
+          set -a; source .env; set +a
+          cd apps/ai-content-service && bun test test/domain-eval.test.ts
+
+      - name: ai-content unit tests (includes prompt version snapshot and safety patterns)
+        run: |
+          set -a; source .env; set +a
+          cd apps/ai-content-service && bun test test/*.test.ts
+
   e2e:
     name: End-to-end suites (real Postgres, Redis, SMTP, S3)
     runs-on: ubuntu-latest
