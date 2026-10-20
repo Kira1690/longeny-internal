@@ -365,6 +365,7 @@ for suite in \
   "transition review|http://localhost:3002|apps/user-provider-service/test/transition-review.e2e.ts" \
   "change team+outcome review+reassessment|http://localhost:3002|apps/user-provider-service/test/change-team-outcome-review.e2e.ts" \
   "provider queue+case detail|http://localhost:3002|apps/user-provider-service/test/provider-queue-case.e2e.ts" \
+  "family flows|http://localhost:3002|apps/user-provider-service/test/family-flows.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
   "ai guardrails|http://localhost:3004|apps/ai-content-service/test/guardrails.e2e.ts" \

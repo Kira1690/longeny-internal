@@ -526,16 +526,81 @@ check(
     !JSON.stringify(r.body.data).includes('chest tightness'),
 );
 {
+  // G77: the owner sees the COUNT, never the key. Two columns are deliberately generic for the owner
+  // (review_reason, and a flag-driven suggested_rationale); every other column equals the row.
   const s = await stateRow(P);
+  const ownerIgnore = ['history', 'review_reason', 'suggested_rationale'];
   check(
-    'the response row equals rro_state (every column)',
-    rowDiff(r.body.data, s, { ignore: ['history'], allowExtra: ['history', 'open_red_flag_count'] })
+    'the response row equals rro_state (every column but the two generic ones)',
+    rowDiff(r.body.data, s, { ignore: ownerIgnore, allowExtra: ['history', 'open_red_flag_count'] })
       .length === 0,
     rowDiff(r.body.data, s, {
-      ignore: ['history'],
+      ignore: ownerIgnore,
       allowExtra: ['history', 'open_red_flag_count'],
     }),
   );
+  const flagKeys = (
+    await sql`SELECT DISTINCT flag_key FROM profile_red_flags WHERE profile_id = ${P}::uuid AND status = 'open'`
+  ).map((x) => x.flag_key as string);
+  const ownerText = JSON.stringify(r.body.data);
+  check(
+    'G77: the row itself holds the specific reason (it names the keys), so the generic text is applied on the way out',
+    typeof s.review_reason === 'string' &&
+      flagKeys.length >= 1 &&
+      flagKeys.every((k) => s.review_reason.includes(k)),
+    s.review_reason,
+  );
+  check(
+    'G77: owner review_reason is the generic clinical_review (field present, shape unchanged)',
+    'review_reason' in r.body.data && r.body.data.review_reason === 'clinical_review',
+    r.body.data.review_reason,
+  );
+  check(
+    'G77: no open flag key appears anywhere in the owner response',
+    flagKeys.every((k) => !ownerText.includes(k)),
+    { flagKeys, ownerText: ownerText.slice(0, 400) },
+  );
+  check(
+    'G77: the flag-driven suggestion rationale is generic for the owner (the row names the key)',
+    s.suggested_rationale === 'Red flag override (framework section 8): severe_hypertension' ||
+      String(s.suggested_rationale).startsWith('Red flag')
+      ? r.body.data.suggested_rationale === 'Clinical review required'
+      : r.body.data.suggested_rationale === s.suggested_rationale,
+    { api: r.body.data.suggested_rationale, row: s.suggested_rationale },
+  );
+  // The same state is reachable through GET /profiles/:id and POST /profiles/:id/activate.
+  const g = await http('GET', `/profiles/${P}`, ownerA.token);
+  check(
+    'G77: GET /profiles/:id rroState is generic too (no key, reason clinical_review)',
+    g.status === 200 &&
+      g.body.data?.rroState?.review_reason === 'clinical_review' &&
+      flagKeys.every((k) => !JSON.stringify(g.body.data).includes(k)),
+    g.body.data?.rroState,
+  );
+  const ac = await http('POST', `/profiles/${P}/activate`, ownerA.token);
+  check(
+    'G77: POST /profiles/:id/activate rroState is generic too',
+    ac.status === 200 &&
+      ac.body.data?.rroState?.review_reason === 'clinical_review' &&
+      flagKeys.every((k) => !JSON.stringify(ac.body.data).includes(k)),
+    ac.body.data?.rroState,
+  );
+  // The care team still gets the specific reason (same text as the row).
+  const cl = await http('GET', BASE, p1.token);
+  check(
+    'G77: the lead (care team) still gets the specific review_reason, equal to the row',
+    cl.status === 200 &&
+      cl.body.data?.review_reason === s.review_reason &&
+      flagKeys.every((k) => cl.body.data.review_reason.includes(k)),
+    cl.body.data?.review_reason,
+  );
+  const cd = await http('GET', `/profiles/${P}/case`, p1.token);
+  check(
+    'G77: the case detail (care team) still carries the specific reason from the row',
+    cd.status === 200 && cd.body.data?.rro?.review_reason === s.review_reason,
+    cd.body.data?.rro?.review_reason,
+  );
+  // And once nothing is open the owner's field is null (checked in section 6 after the clears).
 }
 
 // ── 5. While review is required ──────────────────────────────────────────────
@@ -868,6 +933,11 @@ for (const f of [f2, f3, f5]) {
     'the account holder sees review_required false, 0 open',
     r.body.data.review_required === false && r.body.data.open_red_flag_count === 0,
     r.body.data,
+  );
+  check(
+    'G77: and the owner review_reason is null (field present) once nothing is open',
+    'review_reason' in r.body.data && r.body.data.review_reason === null,
+    r.body.data.review_reason,
   );
 }
 {

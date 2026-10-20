@@ -43,6 +43,25 @@ const logger = createLogger('profile-service');
 type RroStateValue = RroState;
 type NotifyChannel = 'sms' | 'email' | 'calendar';
 
+/**
+ * G77: what the account holder may read of a profile's RRO state (docs/23: "told only how much,
+ * not what"). The care team gets the specific text from the red-flag list and the case detail.
+ * The shape is unchanged: `review_reason` stays present, generic while a review is open and
+ * null otherwise, and a suggestion driven by a red flag does not name the flag in its rationale.
+ */
+export const OWNER_REVIEW_REASON = 'clinical_review';
+export const OWNER_FLAG_RATIONALE = 'Clinical review required';
+export function ownerRroView<T extends typeof rro_state.$inferSelect>(state: T): T {
+  return {
+    ...state,
+    review_reason: state.review_required ? OWNER_REVIEW_REASON : null,
+    suggested_rationale:
+      state.review_required && state.suggested_rationale?.startsWith('Red flag')
+        ? OWNER_FLAG_RATIONALE
+        : state.suggested_rationale,
+  };
+}
+
 /** A drizzle transaction handle, so one caller can run several writes atomically. */
 export type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -230,7 +249,7 @@ export class ProfileService {
       .from(rro_state)
       .where(eq(rro_state.profile_id, profileId))
       .limit(1);
-    return { ...this.sanitizeProfile(profile), rroState: state ?? null };
+    return { ...this.sanitizeProfile(profile), rroState: state ? ownerRroView(state) : null };
   }
 
   async createProfile(
@@ -394,7 +413,7 @@ export class ProfileService {
       accountUserId: account.id,
       activeProfileId: profile.id,
       profile: this.sanitizeProfile(profile),
-      rroState: state ?? null,
+      rroState: state ? ownerRroView(state) : null,
     };
   }
 
@@ -513,7 +532,7 @@ export class ProfileService {
     // The account holder learns that review is required and how many flags are open, not what
     // the clinicians wrote (the flags themselves are the care team's: GET /profiles/:id/red-flags).
     const open = await openRedFlags(db, profileId);
-    return { ...state, open_red_flag_count: open.length, history };
+    return { ...ownerRroView(state), open_red_flag_count: open.length, history };
   }
 
   /**

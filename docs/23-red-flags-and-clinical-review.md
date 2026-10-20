@@ -158,8 +158,10 @@ Lead only. Body:
 | Field | Meaning |
 |---|---|
 | `review_required` | `true` while any flag is open |
-| `review_reason` | e.g. `Open red flags (2): acute, gi_bleeding`; null when not in review |
+| `review_reason` | For the account holder: `clinical_review` while review is required, `null` otherwise. It never names a flag. The specific text (e.g. `Open red flags (2): acute, gi_bleeding`) is for the care team: `review_reason` on `GET /profiles/{id}/red-flags` and `rro.review_reason` on the case detail (G77) |
 | `open_red_flag_count` | Number of open flags. Only the count: what they say is for the care team |
+
+The same applies to `rroState` on `GET /profiles/{id}` and `POST /profiles/{id}/activate`. While a flag is open, `suggested_rationale` on these account-holder reads is `Clinical review required` instead of the rule text that names the flag.
 
 ## Flags found by a classification
 
