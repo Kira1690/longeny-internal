@@ -108,3 +108,10 @@ export type { DeclareReport, ReportTimelineQuery, UpdateReport } from './reports
 export * from './readings-extraction.js';
 export * from './biomarkers.js';
 export * from './report-sections.js';
+
+// RRO domain configuration (client framework section 5-8)
+export {
+  parseRroDomainConfig,
+  rroConfigStatusSchema,
+  rroDomainConfigSchema,
+} from './rro-domain-config.js';

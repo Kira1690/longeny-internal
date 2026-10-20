@@ -2,11 +2,14 @@ import type {
   CaregiverConsentType,
   NotificationChannel,
   ProfileRelation,
+  RroDomain,
+  RroDomainStatus,
   RroState,
 } from '@longeny/types';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   decimal,
   index,
@@ -15,6 +18,7 @@ import {
   pgEnum,
   pgTable,
   real,
+  smallint,
   text,
   time,
   timestamp,
@@ -905,6 +909,25 @@ export const profileStatusEnum = pgEnum('profile_status', ['active', 'inactive']
 // creates a composite type per table. Values come from the shared taxonomy so a
 // state cannot be added to the model without reaching the database.
 export const rroStateEnum = pgEnum('rro_state_value', ['intake', 'reverse', 'restore', 'optimise']);
+// The eight domains of the domain-level RRO framework and a domain's status.
+// Literals for the same reason as the enums above; see the drift guard below.
+export const rroDomainEnum = pgEnum('rro_domain', [
+  'metabolic',
+  'cardiovascular',
+  'liver',
+  'gut',
+  'muscle_function',
+  'brain_mental',
+  'sleep_recovery',
+  'nutrition_lifestyle',
+]);
+export const rroDomainStatusEnum = pgEnum('rro_domain_status', [
+  'reverse',
+  'restore',
+  'optimise',
+  'acute',
+  'insufficient_data',
+]);
 export const consentStatusEnum = pgEnum('caregiver_consent_status', ['granted', 'revoked']);
 // What a caregiver may do on the profile's behalf. This was varchar(100) with a
 // length-only validator, so any string was stored: 'banana_pudding' returned 201
@@ -958,6 +981,18 @@ type _DbConsentTypesInTaxonomy = MustExtend<
 type _TaxonomyConsentTypesInDb = MustExtend<
   CaregiverConsentType,
   (typeof caregiverConsentTypeEnum.enumValues)[number]
+>;
+
+type _DbDomainsInTaxonomy = MustExtend<(typeof rroDomainEnum.enumValues)[number], RroDomain>;
+type _TaxonomyDomainsInDb = MustExtend<RroDomain, (typeof rroDomainEnum.enumValues)[number]>;
+
+type _DbDomainStatusesInTaxonomy = MustExtend<
+  (typeof rroDomainStatusEnum.enumValues)[number],
+  RroDomainStatus
+>;
+type _TaxonomyDomainStatusesInDb = MustExtend<
+  RroDomainStatus,
+  (typeof rroDomainStatusEnum.enumValues)[number]
 >;
 
 // ─────────────────────────────────────────────────────────────
@@ -1045,6 +1080,12 @@ export const rro_state = pgTable('rro_state', {
   current_state: rroStateEnum('current_state').default('intake').notNull(),
   goal: text('goal'),
   entered_at: timestamp('entered_at', { withTimezone: true }).defaultNow().notNull(),
+  // §8 override: a red flag forces review. §13 gate: the classifier only suggests.
+  review_required: boolean('review_required').default(false).notNull(),
+  review_reason: text('review_reason'),
+  suggested_state: rroStateEnum('suggested_state'),
+  suggested_by: varchar('suggested_by', { length: 50 }),
+  suggested_at: timestamp('suggested_at', { withTimezone: true }),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -1062,6 +1103,59 @@ export const rro_transition = pgTable(
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index('rro_transition_profile_idx').on(table.profile_id, table.created_at)],
+);
+
+// Per-domain status for a profile: one row per profile per domain. A domain with
+// no evidence has no score and status 'insufficient_data'.
+export const rro_domain_state = pgTable(
+  'rro_domain_state',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    domain: rroDomainEnum('domain').notNull(),
+    score: smallint('score'), // 0-4, null until there is evidence
+    status: rroDomainStatusEnum('status').default('insufficient_data').notNull(),
+    baseline_status: rroDomainStatusEnum('baseline_status'),
+    status_90d: rroDomainStatusEnum('status_90d'),
+    goal_status: rroDomainStatusEnum('goal_status'),
+    basis: jsonb('basis'),
+    set_by: varchar('set_by', { length: 50 }).default('system').notNull(), // same vocabulary as rro_transition.source
+    set_at: timestamp('set_at', { withTimezone: true }).defaultNow().notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique('rro_domain_state_profile_domain_unique').on(table.profile_id, table.domain),
+    index('rro_domain_state_profile_idx').on(table.profile_id),
+    check(
+      'rro_domain_state_score_range',
+      sql`${table.score} IS NULL OR ${table.score} BETWEEN 0 AND 4`,
+    ),
+  ],
+);
+
+export const rro_domain_transition = pgTable(
+  'rro_domain_transition',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    domain: rroDomainEnum('domain').notNull(),
+    from_status: rroDomainStatusEnum('from_status'),
+    to_status: rroDomainStatusEnum('to_status').notNull(),
+    from_score: smallint('from_score'),
+    to_score: smallint('to_score'),
+    reason: text('reason'),
+    source: varchar('source', { length: 50 }).default('system').notNull(),
+    metadata: jsonb('metadata'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('rro_domain_transition_profile_domain_idx').on(
+      table.profile_id,
+      table.domain,
+      table.created_at,
+    ),
+  ],
 );
 
 export const notification_targets = pgTable(

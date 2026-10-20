@@ -146,3 +146,8 @@ All open items: [week-10-gaps.md](./week-10-gaps.md), G1–G33.
 Spec §9. In one line: a lead builds a team the owner confirms, the team sees exactly one
 profile, the lead approves a versioned plan the patient can read, and ai-content serves a
 report on membership alone.
+
+## Status — 2026-10-20 (implementing agent)
+
+- Step 0: full `./scripts/run-e2e.sh` green after two test fixes (care-team 4.9 audit race; gateway 5b provider token). Commits fe1b378, 2e97bfa, f9cf0f0, eb74c08. Gateway e2e §5b now run: 50/0. care-plan.e2e 87/0.
+- V-W10-7 / VG-W10-2 / VG-W10-3: built. user-provider migration 0006 (`rro_domain_state`, `rro_domain_transition`, `rro_state` review/suggestion columns), `rro-domain.service.ts`; ai-content migration 0011 (`marker_domain`, `rro_domain_config`), config v1 seed. Suites: rro-domain-schema 25/0, marker-domain 27/0, rro-domain-config 19, ai-content unit 360. Gaps G35–G39.

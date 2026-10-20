@@ -198,6 +198,7 @@ for suite in \
   "care team schema|http://localhost:3002|apps/user-provider-service/test/care-team-schema.e2e.ts" \
   "care team|http://localhost:3002|apps/user-provider-service/test/care-team.e2e.ts" \
   "care plans|http://localhost:3002|apps/user-provider-service/test/care-plan.e2e.ts" \
+  "rro domain schema|http://localhost:3002|apps/user-provider-service/test/rro-domain-schema.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
   "reports timeline|http://localhost:3004|apps/ai-content-service/test/reports-timeline.e2e.ts" \
@@ -205,6 +206,7 @@ for suite in \
   "reports|http://localhost:3004|apps/ai-content-service/test/reports.e2e.ts" \
   "biomarkers|http://localhost:3004|apps/ai-content-service/test/biomarkers.e2e.ts" \
   "report sections|http://localhost:3004|apps/ai-content-service/test/report-sections.e2e.ts" \
+  "marker domain+config|http://localhost:3004|apps/ai-content-service/test/marker-domain.e2e.ts" \
   "usage metering|http://localhost:3004|apps/ai-content-service/test/usage.e2e.ts" \
   "booking profiles+invite|http://localhost:3003|apps/booking-service/test/booking-profile.e2e.ts" \
   "payments rbac|http://localhost:3005|apps/payment-service/test/payments-rbac.e2e.ts" \
@@ -217,6 +219,10 @@ for suite in \
 done
 
 # bun test files (assertion-style, not the plain-script style)
+[[ -f apps/ai-content-service/test/rro-domain-config.test.ts ]] && \
+  run_suite "rro domain config" "http://localhost:3004" \
+    bun test apps/ai-content-service/test/rro-domain-config.test.ts
+
 [[ -f apps/booking-service/test/calendar-oauth-state.test.ts ]] && \
   run_suite "calendar oauth state" "http://localhost:3003" \
     bun test apps/booking-service/test/calendar-oauth-state.test.ts

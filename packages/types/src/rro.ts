@@ -64,3 +64,34 @@ export function nextRroState(current: RroState): RroState | null {
   const index = RRO_STATES.indexOf(current);
   return index >= 0 && index < RRO_STATES.length - 1 ? (RRO_STATES[index + 1] as RroState) : null;
 }
+
+// ── Domain-level RRO (client framework §1, §5, §7) ───────────────────────────
+// Spec: prep/planning/13-rro-domain-level-framework.md. Eight domains, scored 0–4
+// each; the overall state is derived by a gating rule, never by averaging.
+
+/** The eight health domains of framework §5. Medication burden is a layer, not a domain. */
+export const RRO_DOMAINS = [
+  'metabolic',
+  'cardiovascular',
+  'liver',
+  'gut',
+  'muscle_function',
+  'brain_mental',
+  'sleep_recovery',
+  'nutrition_lifestyle',
+] as const;
+export type RroDomain = (typeof RRO_DOMAINS)[number];
+
+/** §7 scores: 0 optimised, 1 mild opportunity, 2 restore-level deficit, 3 reverse-level dysfunction, 4 acute. */
+export const RRO_DOMAIN_SCORES = [0, 1, 2, 3, 4] as const;
+export type RroDomainScore = (typeof RRO_DOMAIN_SCORES)[number];
+
+/** A domain's status. `insufficient_data` means no evidence yet; it is excluded from gating. */
+export const RRO_DOMAIN_STATUSES = [
+  'reverse',
+  'restore',
+  'optimise',
+  'acute',
+  'insufficient_data',
+] as const;
+export type RroDomainStatus = (typeof RRO_DOMAIN_STATUSES)[number];

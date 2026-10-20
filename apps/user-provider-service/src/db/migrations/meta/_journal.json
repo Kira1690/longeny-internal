@@ -43,6 +43,13 @@
       "when": 1791315189053,
       "tag": "0005_care_team_and_care_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792483435195,
+      "tag": "0006_rro_domain_state",
+      "breakpoints": true
     }
   ]
 }

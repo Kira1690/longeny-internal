@@ -151,3 +151,22 @@ transition. Returns `{ profileId, fromState, toState, transitionId }`.
 Body: `{ profileId, channel?, subject?, body, metadata? }`. Fans out to the profile's
 active targets (all channels if `channel` omitted) and records each send in the
 notification log. Returns `{ profileId, delivered, entries }`.
+
+---
+
+## Domain-level RRO: stored model (no endpoints yet)
+
+The database now holds a per-domain status for each profile. **No HTTP endpoints expose
+it yet**; this section describes what is stored so later endpoints have a fixed shape.
+
+- `rro_domain_state`: one row per profile per domain (unique on `profile_id, domain`).
+  `domain` is one of `metabolic, cardiovascular, liver, gut, muscle_function, brain_mental,
+  sleep_recovery, nutrition_lifestyle`. `score` is 0-4 or null (null means no evidence yet);
+  `status` is `reverse|restore|optimise|acute|insufficient_data` (default
+  `insufficient_data`). Also `baseline_status`, `status_90d`, `goal_status` (nullable),
+  `basis` (jsonb), `set_by` (same vocabulary as transition `source`) and `set_at`.
+- `rro_domain_transition`: append-only-by-convention history of status/score changes
+  (`from_status`, `to_status`, `from_score`, `to_score`, `reason`, `source`, `metadata`).
+- `rro_state` gains `review_required` (boolean, default false), `review_reason`, and the
+  classifier suggestion fields `suggested_state`, `suggested_by`, `suggested_at`.
+- A deactivated profile keeps its domain rows readable; writes through the service are refused.
