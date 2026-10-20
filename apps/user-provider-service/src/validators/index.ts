@@ -384,6 +384,12 @@ export const carePlanItemSchema = z.object({
   frequency: z.enum(CARE_PLAN_FREQUENCIES),
   target_count: z.number().int().min(1).max(1000),
   instructions: z.string().max(2000).optional(),
+  /**
+   * Set on a placeholder the AI drafter leaves for the lead clinician to write (the
+   * prescription line). A version holding one cannot be approved until it is completed
+   * or removed; it never becomes a task.
+   */
+  clinician_to_complete: z.boolean().optional(),
 });
 
 /** POST /profiles/:profileId/care-plans and PUT …/care-plans/:planId — the full content of a version. */
@@ -409,6 +415,45 @@ export const carePlanContentSchema = z
   });
 
 export type CarePlanContent = z.infer<typeof carePlanContentSchema>;
+
+/**
+ * POST /internal/profiles/:profileId/care-plan/draft — an AI-drafted version, from ai-content.
+ * `requestedByAuthId` is the JWT `sub` of the clinician who asked for the draft (the caller
+ * holds no users.id); it is resolved to the care team member here and checked against the
+ * membership row. Strict: nothing the caller says about approval or status is accepted.
+ */
+export const carePlanDraftSchema = z
+  .object({
+    title: z.string().min(1).max(200).trim(),
+    summary: z.string().max(5000).optional(),
+    items: z.array(carePlanItemSchema).min(1).max(100),
+    generatedBy: z
+      .object({
+        provider: z.enum(['rules', 'bedrock']),
+        model: z.string().min(1).max(200).nullable(),
+        promptVersion: z.string().min(1).max(60),
+        sourceIds: z.array(z.string().uuid()).max(200),
+        fallbackFrom: z.enum(['bedrock']).optional(),
+        fallbackReason: z.string().max(200).optional(),
+      })
+      .strict(),
+    requestedByAuthId: z.string().uuid(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.items.forEach((item, index) => {
+      if (seen.has(item.item_key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['items', index, 'item_key'],
+          message: `item_key '${item.item_key}' is used more than once in this version`,
+        });
+      }
+      seen.add(item.item_key);
+    });
+  });
+export type CarePlanDraftInput = z.infer<typeof carePlanDraftSchema>;
 export type CarePlanItem = z.infer<typeof carePlanItemSchema>;
 
 // ── Care team ──

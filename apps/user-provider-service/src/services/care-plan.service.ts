@@ -10,7 +10,11 @@ import {
   profiles,
   users,
 } from '../db/schema.js';
-import type { CarePlanContent } from '../validators/index.js';
+import {
+  type CarePlanContent,
+  type CarePlanDraftInput,
+  carePlanItemSchema,
+} from '../validators/index.js';
 import { createTasksForVersion, supersedePlanTasks } from './care-plan-task.service.js';
 import type { ProfileService } from './profile.service.js';
 
@@ -56,6 +60,8 @@ export interface VersionView {
   items: unknown;
   notes_for_patient: string | null;
   created_by?: string;
+  /** Provenance of an AI-drafted version; null for one a clinician wrote. Staff only. */
+  generation?: unknown;
   approved_by: string | null;
   approved_at: Date | null;
   created_at: Date;
@@ -179,7 +185,7 @@ export class CarePlanService {
       summary: row.summary,
       items: row.items,
       notes_for_patient: row.notes_for_patient,
-      ...(staff ? { created_by: row.created_by } : {}),
+      ...(staff ? { created_by: row.created_by, generation: row.generation ?? null } : {}),
       approved_by: row.approved_by,
       approved_at: row.approved_at,
       created_at: row.created_at,
@@ -442,6 +448,15 @@ export class CarePlanService {
         if (latest.status !== 'draft') {
           throw new ConflictError('There is no draft version to approve', 'NO_DRAFT_VERSION');
         }
+        // A placeholder the AI left for the clinician (the prescription line) is not a plan
+        // item: the lead completes it or takes it out, then approves.
+        const pending = carePlanItemSchema.array().safeParse(latest.items);
+        if (pending.success && pending.data.some((item) => item.clinician_to_complete === true)) {
+          throw new ConflictError(
+            'This draft still holds a line the lead clinician must complete or remove before approval',
+            'CARE_PLAN_CLINICIAN_ITEMS_PENDING',
+          );
+        }
 
         await tx
           .update(care_plan_versions)
@@ -542,6 +557,141 @@ export class CarePlanService {
   }
 
   // ── Service callers ──
+
+  /**
+   * Store an AI-drafted version (P-W11-2), asked for by a clinician through ai-content.
+   *
+   * It never approves anything and never touches an approved version: it opens plan +
+   * version 1, or version n+1 on a plan whose latest version is approved, always as a
+   * draft. A plan whose latest version is already a draft answers 409
+   * `CARE_PLAN_DRAFT_EXISTS` (the lead edits that draft; the AI does not overwrite it).
+   *
+   * The clinician is checked against the membership row here, whatever ai-content
+   * checked: an ACTIVE member whose role may draft. A booking-only provider, a removed
+   * or pending member and an unknown account all answer 404, like everywhere else.
+   */
+  async createAiDraft(profileId: string, input: CarePlanDraftInput) {
+    this.assertUuid(profileId, 'profileId');
+    await this.profileService.assertActiveProfileForService(profileId);
+
+    const [account] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.auth_id, input.requestedByAuthId))
+      .limit(1);
+    const member = account ? await this.findActiveMembership(account.id, profileId) : null;
+    if (!account || !member) throw new NotFoundError('Profile');
+    if (!DRAFTING_ROLES.includes(member.role)) {
+      throw new ForbiddenError('Your role on this care team cannot draft care plans');
+    }
+
+    const generation = { ...input.generatedBy, generatedAt: new Date().toISOString() };
+
+    return db.transaction(async (tx) => {
+      // Serialise per profile so two requests cannot both open a draft.
+      await tx.execute(sql`SELECT id FROM profiles WHERE id = ${profileId} FOR UPDATE`);
+      const [open] = await tx
+        .select()
+        .from(care_plans)
+        .where(and(eq(care_plans.profile_id, profileId), sql`${care_plans.status} <> 'archived'`))
+        .limit(1);
+
+      let plan: PlanRow;
+      let versionNumber = 1;
+      if (!open) {
+        [plan] = await tx
+          .insert(care_plans)
+          .values({
+            profile_id: profileId,
+            status: 'draft',
+            current_version: 1,
+            created_by: account.id,
+          })
+          .returning();
+      } else {
+        plan = open;
+        const [latest] = await tx
+          .select()
+          .from(care_plan_versions)
+          .where(eq(care_plan_versions.care_plan_id, plan.id))
+          .orderBy(desc(care_plan_versions.version))
+          .limit(1);
+        if (latest?.status === 'draft') {
+          throw new ConflictError(
+            'This plan already has a draft — the lead edits that draft instead',
+            'CARE_PLAN_DRAFT_EXISTS',
+          );
+        }
+        versionNumber = (latest?.version ?? 0) + 1;
+        await tx
+          .update(care_plans)
+          .set({ updated_at: new Date() })
+          .where(eq(care_plans.id, plan.id));
+      }
+
+      const [row] = await tx
+        .insert(care_plan_versions)
+        .values({
+          care_plan_id: plan.id,
+          version: versionNumber,
+          status: 'draft',
+          title: input.title,
+          summary: input.summary ?? null,
+          items: input.items,
+          notes_for_patient: null,
+          generation,
+          created_by: account.id,
+        })
+        .returning();
+
+      await tx.insert(care_team_audit).values({
+        membership_id: member.id,
+        profile_id: profileId,
+        action: 'care_plan_draft_generated',
+        actor_user_id: account.id,
+        metadata: {
+          care_plan_id: plan.id,
+          version: versionNumber,
+          version_id: row.id,
+          provider: input.generatedBy.provider,
+          model: input.generatedBy.model,
+          prompt_version: input.generatedBy.promptVersion,
+          items_count: input.items.length,
+        },
+      });
+      return {
+        care_plan_id: plan.id,
+        plan_status: plan.status,
+        version: this.toVersionView(row, true),
+      };
+    });
+  }
+
+  /**
+   * Whether the profile's open plan already has a draft, so ai-content can refuse before it
+   * spends a model call. Advisory: `createAiDraft` still decides under a lock.
+   */
+  async getDraftStateForService(profileId: string) {
+    this.assertUuid(profileId, 'profileId');
+    await this.profileService.assertActiveProfileForService(profileId);
+    const [plan] = await db
+      .select()
+      .from(care_plans)
+      .where(and(eq(care_plans.profile_id, profileId), sql`${care_plans.status} <> 'archived'`))
+      .limit(1);
+    if (!plan) return { care_plan_id: null, has_draft: false, latest_version: null };
+    const [latest] = await db
+      .select({ version: care_plan_versions.version, status: care_plan_versions.status })
+      .from(care_plan_versions)
+      .where(eq(care_plan_versions.care_plan_id, plan.id))
+      .orderBy(desc(care_plan_versions.version))
+      .limit(1);
+    return {
+      care_plan_id: plan.id,
+      has_draft: latest?.status === 'draft',
+      latest_version: latest?.version ?? null,
+    };
+  }
 
   /**
    * The approved, in-effect version of the profile's active plan, for another

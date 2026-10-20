@@ -10,7 +10,7 @@ import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { CarePlanController } from '../controllers/care-plan.controller.js';
 import { writePhiAccessLog } from '../services/phi-audit.service.js';
-import { carePlanContentSchema } from '../validators/index.js';
+import { carePlanContentSchema, carePlanDraftSchema } from '../validators/index.js';
 import { type OpenApiFragment, bodyDoc, documented, errorDoc, okDoc } from './swagger-helpers.js';
 
 const bearer = { security: [{ BearerAuth: [] }] };
@@ -28,6 +28,11 @@ const ITEM_SHAPE: OpenApiFragment = {
     frequency: { type: 'string', enum: ['daily', 'weekly', 'custom'] },
     target_count: { type: 'integer', minimum: 1, example: 1 },
     instructions: { type: 'string' },
+    clinician_to_complete: {
+      type: 'boolean',
+      description:
+        'Present and true on a placeholder the AI drafter left for the lead clinician (the prescription line). A version holding one cannot be approved (409 CARE_PLAN_CLINICIAN_ITEMS_PENDING) until it is completed or removed.',
+    },
   },
 };
 
@@ -45,6 +50,13 @@ const VERSION_SHAPE: OpenApiFragment = {
       type: 'string',
       format: 'uuid',
       description: 'Care team members and admins only; omitted for the account holder',
+    },
+    generation: {
+      type: 'object',
+      nullable: true,
+      description:
+        'Care team members and admins only. Provenance of an AI-drafted version (provider, model, promptVersion, sourceIds, generatedAt, fallbackFrom, fallbackReason); null for a version a clinician wrote.',
+      additionalProperties: true,
     },
     approved_by: { type: 'string', format: 'uuid', nullable: true },
     approved_at: { type: 'string', format: 'date-time', nullable: true },
@@ -150,6 +162,36 @@ const commonErrors: OpenApiFragment = {
     'Profile or plan not found, or the caller has no relationship to the profile — deliberately indistinguishable',
     'NOT_FOUND',
   ),
+};
+
+const DRAFT_EXAMPLE = {
+  title: 'Care plan draft',
+  summary: 'Drafted from the confirmed reports and the intake. For the lead clinician to review.',
+  items: [
+    {
+      item_key: 'metabolic_limit_refined_sugar',
+      label: 'Limit refined sugar',
+      category: 'nutrition',
+      frequency: 'daily',
+      target_count: 1,
+      instructions: 'Choose whole foods in place of sweets and sugary drinks.',
+    },
+    {
+      item_key: 'prescription_clinician_placeholder',
+      label: 'Prescription — to be written by the lead clinician',
+      category: 'prescription',
+      frequency: 'custom',
+      target_count: 1,
+      clinician_to_complete: true,
+    },
+  ],
+  generatedBy: {
+    provider: 'rules',
+    model: null,
+    promptVersion: 'care-plan-rules-1',
+    sourceIds: ['3b0f7a52-9d3e-4f0e-9c64-0f4f1d6b9a11'],
+  },
+  requestedByAuthId: '8a3a0d0e-5d2b-4c44-8d7e-0f4a7c4b1d22',
 };
 
 export function createCarePlanRoutes(controller: CarePlanController) {
@@ -373,6 +415,76 @@ export function createCarePlanInternalRoutes(controller: CarePlanController) {
           ),
           401: errorDoc('Missing, expired, or invalid HMAC signature', 'UNAUTHORIZED'),
           404: errorDoc('Profile or active care plan not found', 'NOT_FOUND'),
+        },
+      },
+    })
+    .get('/profiles/:profileId/care-plan/draft-state', controller.getDraftStateForService, {
+      detail: {
+        tags: ['Internal'],
+        summary: 'Does the profile’s open care plan already have a draft?',
+        description:
+          'Service-to-service only — HMAC-signed, never proxied by the gateway. Lets ai-content refuse a second AI draft before it spends a model call. Advisory: `POST /internal/profiles/{profileId}/care-plan/draft` still decides under a lock. **404** when the profile is missing or deactivated.',
+        parameters: [
+          {
+            name: 'X-Service-Name',
+            in: 'header',
+            required: true,
+            schema: { type: 'string', example: 'ai-content-service' },
+          },
+          { name: 'X-Timestamp', in: 'header', required: true, schema: { type: 'string' } },
+          { name: 'X-Signature', in: 'header', required: true, schema: { type: 'string' } },
+          internalProfileParam,
+        ],
+        responses: {
+          200: okDoc('Draft state', {
+            type: 'object',
+            properties: {
+              care_plan_id: { type: 'string', format: 'uuid', nullable: true },
+              has_draft: { type: 'boolean' },
+              latest_version: { type: 'integer', nullable: true },
+            },
+          }),
+          401: errorDoc('Missing, expired, or invalid HMAC signature', 'UNAUTHORIZED'),
+          404: errorDoc('Profile not found or deactivated', 'NOT_FOUND'),
+        },
+      },
+    })
+    .post('/profiles/:profileId/care-plan/draft', controller.createAiDraft, {
+      body: documented(carePlanDraftSchema, DRAFT_EXAMPLE),
+      detail: {
+        tags: ['Internal'],
+        summary: 'Store an AI-drafted care plan version',
+        description:
+          'Service-to-service only — HMAC-signed, never proxied by the gateway. Called by ai-content after it has generated a draft for a clinician. Always creates a **draft**: plan + version 1 when the profile has no open plan, or version n+1 when the plan’s latest version is approved. It never approves, never edits an approved version and generates no tasks. **409 `CARE_PLAN_DRAFT_EXISTS`** when the plan’s latest version is already a draft.\n\n`requestedByAuthId` (the clinician’s JWT `sub`) must belong to an ACTIVE care team member of the profile whose role may draft (lead, doctor, physiotherapist); a booking-only provider, a pending or removed member and an unknown account answer **404**, a non-drafting role **403**. The version is marked AI-drafted in `generation` and an `care_plan_draft_generated` row is written to `care_team_audit`. The profile must be active.',
+        parameters: [
+          {
+            name: 'X-Service-Name',
+            in: 'header',
+            required: true,
+            schema: { type: 'string', example: 'ai-content-service' },
+          },
+          { name: 'X-Timestamp', in: 'header', required: true, schema: { type: 'string' } },
+          { name: 'X-Signature', in: 'header', required: true, schema: { type: 'string' } },
+          internalProfileParam,
+        ],
+        requestBody: bodyDoc(carePlanDraftSchema),
+        responses: {
+          201: okDoc('The draft version', {
+            type: 'object',
+            properties: {
+              care_plan_id: { type: 'string', format: 'uuid' },
+              plan_status: { type: 'string', enum: ['draft', 'active'] },
+              version: VERSION_SHAPE,
+            },
+          }),
+          400: errorDoc('Request body failed validation', 'VALIDATION_ERROR'),
+          401: errorDoc('Missing, expired, or invalid HMAC signature', 'UNAUTHORIZED'),
+          403: errorDoc('The member’s role may not draft', 'FORBIDDEN'),
+          404: errorDoc(
+            'Profile missing or deactivated, or the requester is not an active member',
+            'NOT_FOUND',
+          ),
+          409: errorDoc('The plan already has a draft', 'CARE_PLAN_DRAFT_EXISTS'),
         },
       },
     });

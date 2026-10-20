@@ -1438,6 +1438,12 @@ export const care_plan_versions = pgTable(
      */
     items: jsonb('items').default([]).notNull(),
     notes_for_patient: text('notes_for_patient'),
+    /**
+     * Provenance of an AI-drafted version (P-W11-2): { provider, model, promptVersion,
+     * sourceIds, generatedAt, fallbackFrom?, fallbackReason? }. Null for a version a
+     * clinician wrote. Care team and admins only; the account holder never sees a draft.
+     */
+    generation: jsonb('generation'),
     created_by: uuid('created_by').notNull(),
     approved_by: uuid('approved_by'),
     approved_at: timestamp('approved_at', { withTimezone: true }),

@@ -1,7 +1,7 @@
 import { BadRequestError } from '@longeny/errors';
 import type { RequestContext } from '@longeny/middleware';
 import type { CarePlanService } from '../services/care-plan.service.js';
-import type { CarePlanContent } from '../validators/index.js';
+import type { CarePlanContent, CarePlanDraftInput } from '../validators/index.js';
 
 type Store = Pick<RequestContext, 'userId' | 'userRoles'>;
 interface ProfileParams {
@@ -108,6 +108,25 @@ export class CarePlanController {
 
   getActivePlanForService = async ({ params }: { params: InternalProfileParams }) => {
     const data = await this.carePlanService.getActiveForService(params.profileId);
+    return { success: true, data };
+  };
+
+  getDraftStateForService = async ({ params }: { params: InternalProfileParams }) => {
+    const data = await this.carePlanService.getDraftStateForService(params.profileId);
+    return { success: true, data };
+  };
+
+  createAiDraft = async ({
+    params,
+    body,
+    set,
+  }: {
+    params: InternalProfileParams;
+    body: CarePlanDraftInput;
+    set: { status?: number | string };
+  }) => {
+    const data = await this.carePlanService.createAiDraft(params.profileId, body);
+    set.status = 201;
     return { success: true, data };
   };
 }
