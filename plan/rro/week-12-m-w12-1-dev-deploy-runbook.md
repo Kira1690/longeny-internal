@@ -336,3 +336,39 @@ Record the result as a table in the card (pass/fail per step, with the commit sh
 4. `deploy/README.md` says the hook deploys "the repo"; with the two-repo rule, the pushing repo must be `BraveLabs/`.
 5. `scripts/run-e2e.sh` and `testing/real-api.ts` assume local DB and Redis; there is no supported "run against a remote box" mode.
 6. `TWILIO_*` names exist in booking config but no code uses them (relevant to M-W12-2).
+
+## 11. M-W12-3: daily reassessment scan timer (G73)
+
+Nothing in the repo called `POST /internal/reassessment-scan`, so observation-period reassessments were never queued.
+This installs the caller. Files (all under `infrastructure/ops/`, like the alert check): `reassessment-scan.sh`,
+`longeny-reassessment-scan.service` (oneshot), `longeny-reassessment-scan.timer`. Not deployed by this card; install is Milan's step.
+
+**What it does.** Once a day at 02:00 Asia/Kolkata (`OnCalendar=*-*-* 02:00:00 Asia/Kolkata`, same as 20:30 UTC; checked with
+`systemd-analyze calendar` on systemd 255), `Persistent=true` (a box that was off runs it once on boot), up to 5 min random delay.
+The script signs the request like every internal caller (`X-Service-Name`, `X-Timestamp`, `X-Signature`, HMAC-SHA256 over
+`METHOD\nPATH\nTIMESTAMP_MS\nsha256(body)`), body `{}`, and exits non-zero on any non-2xx or a connection failure, so the
+unit shows as failed in `systemctl --failed`. The route is idempotent per profile and period; a repeat run answers `queued: 0`.
+
+**Install (on the box, as root).**
+1. Create `/etc/longeny-reassessment-scan.env`, mode 600, owner root (the service reads it as root via systemd, before dropping to `ubuntu`).
+   Variable NAMES only, values come from the box `.env`: `HMAC_SECRET` (the same value user-provider and ai-content use) and
+   `USER_PROVIDER_SERVICE_URL` (e.g. `http://127.0.0.1:4003`, the box port). Optional: `SCAN_SERVICE_NAME`, `SCAN_TIMEOUT_SEC`.
+   This file is never committed.
+2. `install -m 644 infrastructure/ops/longeny-reassessment-scan.{service,timer} /etc/systemd/system/`
+   (the unit's `ExecStart` is `/home/ubuntu/longeny/infrastructure/ops/reassessment-scan.sh`; adjust if the checkout path differs, and make sure the script is executable).
+3. `systemctl daemon-reload && systemctl enable --now longeny-reassessment-scan.timer`
+4. `systemctl list-timers longeny-reassessment-scan.timer --no-pager` shows the next 02:00 IST.
+
+**Test it now.** `systemctl start longeny-reassessment-scan.service` (blocks until done), then
+`systemctl status longeny-reassessment-scan.service` (expect `status=0/SUCCESS`).
+Logs: `journalctl -u longeny-reassessment-scan.service -n 20 --no-pager`, or `journalctl -t longeny-reassessment-scan`.
+A good line: `ok http=200 {"success":true,"data":{"as_of":...,"evaluated":N,"due":..,"queued":..,"already_queued":..,"not_due":..,"no_reference":..}}`.
+Failures: `http=401` wrong `HMAC_SECRET` or clock skew over 30 s; `http=502` ai-content unreachable (user-provider cannot read the observation period; start ai-content and rerun);
+`could not reach` wrong URL or user-provider down. A failed day is not lost: rerun by hand, the scan evaluates "now" and is idempotent.
+
+**Warning: never send `asOf`.** The optional body field `asOf` is the test clock and would queue reassessments for a date that is not today.
+The script never sends it. Do not add it to the unit or run a hand `curl` with it on a live box.
+
+**Local proof (2026-10-20).** Against real auth (3191), user-provider (3192) and ai-content (3194) on the dev DB: run 1 and run 2 both 200 with
+`evaluated 173, due 0, queued 0, not_due 171, no_reference 2` (no profile past 90 days today, so nothing to queue; queueing and idempotency
+with real due profiles are driven by `change-team-outcome-review.e2e` using the test clock); wrong secret gives 401 and exit 1; dead URL and missing env give exit 1.

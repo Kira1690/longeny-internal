@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the LONGENY reassessment scan daily at 02:00 IST
+
+[Timer]
+# systemd accepts a timezone suffix on OnCalendar (v235+; Ubuntu 24.04 has 255).
+# Equivalent without the suffix: *-*-* 20:30:00 UTC (the previous UTC day).
+OnCalendar=*-*-* 02:00:00 Asia/Kolkata
+# A box that was off at 02:00 runs the scan once on boot instead of skipping the day.
+Persistent=true
+RandomizedDelaySec=300
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

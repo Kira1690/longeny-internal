@@ -1,0 +1,12 @@
+[Unit]
+Description=LONGENY daily observation-period reassessment scan
+After=network-online.target longeny-user-provider.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+# HMAC_SECRET and USER_PROVIDER_SERVICE_URL live here, on the box only, never in git.
+EnvironmentFile=/etc/longeny-reassessment-scan.env
+ExecStart=/home/ubuntu/longeny/infrastructure/ops/reassessment-scan.sh
+TimeoutStartSec=120
