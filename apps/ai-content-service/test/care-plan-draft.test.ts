@@ -245,6 +245,31 @@ describe('validator: prescription and medication', () => {
     expect(containsClinicalClaim(text)).toBe(true);
     expect(validateDraftItems([item({ label: text })]).ok).toBe(false);
   });
+  test('benign "you have" sentence passes (P-W11-11)', () => {
+    const instructions =
+      'Book a review appointment with your clinician promptly to discuss your recent results and this care plan. Bring your blood sugar records and any questions you have. Your clinician will guide next steps based on your full picture.';
+    expect(validateDraftItems([item({ instructions })]).ok).toBe(true);
+  });
+  test.each(['Tell us any concerns you have.', 'If you have questions, ask your clinician.'])(
+    'benign wording passes: %s',
+    (text) => {
+      expect(containsClinicalClaim(text)).toBe(false);
+      expect(validateDraftItems([item({ instructions: text })]).ok).toBe(true);
+    },
+  );
+  test.each([
+    'You have diabetes.',
+    'You have prediabetes and need to act.',
+    'You have a metabolic condition.',
+    'Your results show you have fatty liver.',
+    'you were diagnosed with hypertension',
+    'You have a thyroid disorder.',
+    'you are suffering from X',
+    'You suffer from headaches.',
+  ])('diagnosis claim still rejected: %s', (text) => {
+    expect(containsClinicalClaim(text)).toBe(true);
+    expect(validateDraftItems([item({ instructions: text })]).ok).toBe(false);
+  });
   test('shape rules: key format, duplicates, empty, category, frequency, count', () => {
     expect(validateDraftItems([]).ok).toBe(false);
     expect(validateDraftItems([item({ item_key: 'Not Snake' })]).ok).toBe(false);

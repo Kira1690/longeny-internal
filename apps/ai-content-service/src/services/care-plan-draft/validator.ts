@@ -106,7 +106,11 @@ const DRUG_RE = new RegExp(`\\b(?:${DRUG_NAMES.join('|')})\\b`, 'i');
 
 /** Words that make a plan line a diagnosis, a cure or an instruction about someone's medicines. */
 const CLAIM_PATTERNS: RegExp[] = [
-  /\byou\s+(?:have|are\s+diagnosed|are\s+suffering|suffer)\b/i,
+  // Anchored (P-W11-11): a bare "you have" also matched "any questions you have".
+  /\byou\s+(?:are|were)\s+diagnosed\b/i,
+  /\byou\s+(?:are\s+suffering|suffer)\b/i,
+  /\byou\s+have\s+(?:diabetes|prediabetes|hypertension|high\s+blood\s+pressure|fatty\s+liver|an?\s+[a-z ]{0,40}(?:disease|disorder|condition|syndrome))\b/i,
+  /\byour\s+results\s+(?:show|mean|confirm|indicate)\s+(?:that\s+)?you\s+have\b/i,
   /\bdiagnos(?:is|ed|e|es|ing)\b/i,
   /\b(?:cure|cures|cured|curing|guarantee[sd]?)\b/i,
   /\b(?:stop|skip|reduce|increase|change)\s+(?:taking\s+)?(?:your\s+)?(?:medic\w*|tablets?|pills?|insulin)\b/i,

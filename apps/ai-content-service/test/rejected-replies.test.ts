@@ -82,7 +82,7 @@ describe('recordRejectedReply', () => {
 describe('interpretDraftReply records rejections only', () => {
   test('a wording rejection is recorded with reason and the full reply', () => {
     process.env[REJECTED_REPLY_ENV] = dir;
-    const text = draftText([item({ instructions: 'Talk to us if you have dizziness.' })]);
+    const text = draftText([item({ instructions: 'You have diabetes and need to act.' })]);
     const r = interpretDraftReply(modelReply(text));
     expect(r).toMatchObject({ refused: true, reason: 'invalid_output' });
     const [row] = lines();
