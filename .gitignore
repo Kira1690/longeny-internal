@@ -14,3 +14,6 @@ infrastructure/terraform/*.tfstate*
 prisma/*.db
 apps/ai-content-service/data/
 apps/ai-content-service/eval/results/
+
+# Real personal reports used for --real acceptance only. Never committed.
+apps/*/test/fixtures/private/
