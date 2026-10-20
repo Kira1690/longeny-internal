@@ -88,6 +88,23 @@ if [[ ! -f .env ]]; then
 fi
 set -a; source .env; set +a
 
+# Foreign services. Bun lets two listeners share a port, and every service here subscribes to the
+# same Redis, so a bun left over from an earlier session (another agent's ports, a --keep run)
+# silently splits traffic, doubles event handling and takes the ports some suites need. Refuse
+# to start while any bun process listens on a runner or default service port; print the pids.
+FOREIGN=$(ss -lntpH 2>/dev/null | awk '{print $4, $NF}' | grep '"bun"' | while read -r addr proc; do
+  port=${addr##*:}
+  if [[ $port -ge 3000 && $port -le 3099 ]] || [[ $port -ge 3190 && $port -le 3199 ]] || [[ $port -ge 3961 && $port -le 3962 ]]; then
+    echo "  :$port $(grep -oE 'pid=[0-9]+' <<< "$proc" | head -1)"
+  fi
+done)
+if [[ -n "$FOREIGN" ]]; then
+  echo "${RED}${BOLD}Refusing to start: bun services are already listening on runner/default ports:${OFF}"
+  echo "$FOREIGN"
+  echo "Stop them (kill <pid>) and run again; a leftover service shares Redis with this run and corrupts it."
+  exit 1
+fi
+
 # w7mail is a real SMTP server. The calendar-invite suite reads the delivered
 # message out of it — a fake transport would let a broken send pass.
 # w8s3 is LocalStack S3 with signature validation ON, so "S3 refused the
