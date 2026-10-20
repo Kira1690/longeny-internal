@@ -4,7 +4,10 @@ import { config } from '../config/index.js';
 import type { InternalController } from '../controllers/internal.controller.js';
 import { usageController } from '../controllers/usage.controller.js';
 import type { ExtractionService } from '../services/biomarkers/extraction.service.js';
-import { getClassificationForProfile } from '../services/rro/classification-read.js';
+import {
+  getClassificationForProfile,
+  listDomainClassificationsForReview,
+} from '../services/rro/classification-read.js';
 
 export function createInternalRoutes(
   controller: InternalController,
@@ -40,6 +43,20 @@ export function createInternalRoutes(
         {
           params: t.Object({ id: t.String({ format: 'uuid' }) }),
           query: t.Object({ profileId: t.String({ format: 'uuid' }) }),
+        },
+      )
+      // Read by user-provider for the transition review (V-W12-6): a profile's recent domain
+      // classifications, newest first, plus the active config's observation period.
+      .get(
+        '/profiles/:profileId/classifications',
+        async ({ params, query }) => ({
+          success: true as const,
+          data: await listDomainClassificationsForReview(params.profileId, query.limit ?? 10),
+          meta: { timestamp: new Date().toISOString() },
+        }),
+        {
+          params: t.Object({ profileId: t.String({ format: 'uuid' }) }),
+          query: t.Object({ limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50 })) }),
         },
       )
       .post(
