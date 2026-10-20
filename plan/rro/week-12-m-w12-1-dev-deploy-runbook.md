@@ -372,3 +372,26 @@ The script never sends it. Do not add it to the unit or run a hand `curl` with i
 **Local proof (2026-10-20).** Against real auth (3191), user-provider (3192) and ai-content (3194) on the dev DB: run 1 and run 2 both 200 with
 `evaluated 173, due 0, queued 0, not_due 171, no_reference 2` (no profile past 90 days today, so nothing to queue; queueing and idempotency
 with real due profiles are driven by `change-team-outcome-review.e2e` using the test clock); wrong secret gives 401 and exit 1; dead URL and missing env give exit 1.
+
+## 12. Pre-migration checks and upgrade notes added in Week 13 (read before running migrations on any deployed database)
+
+1. **Migration 0016 (user-provider) retires duplicate self profiles — check the other services first (G136).**
+   The migration keeps the OLDEST active self profile per account and sets a newer duplicate to `inactive`
+   only when nothing in user-provider references it. It cannot see rows in other databases. Before running it
+   on a deployed database, list the duplicate ids and look for rows that reference them in ai-content
+   (`documents`, `biomarker_readings`, `rro_classifications`, `report_sections`, `care_plan_drafts_log`,
+   `outcome_narratives_log`, `ai_usage`, `phi_access_log` by `profile_id`), booking (`bookings`, reminders)
+   and payment (orders/subscriptions carrying a profile id). Duplicate ids come from:
+   `SELECT account_user_id, array_agg(id ORDER BY created_at, id) FROM profiles WHERE is_self AND status='active' GROUP BY 1 HAVING count(*) > 1;`
+   Any hit means that duplicate holds data in another service: decide with the owner of the data before the
+   migration (the migration skips the unique index and raises a WARNING for accounts it cannot dedupe, but
+   it would still retire dependent-free duplicates that another service does reference).
+   Take a backup of `profiles` first (the local run kept it as `/tmp/profiles_backup_0016.csv` inside the
+   Postgres container).
+2. **New permissions are seeded, not migrated (G139).** After deploying a release that adds permissions
+   (`admin_console:read`, `reports:read`, `admin_reports:read`, `health_map:read|write`, `dashboard:read`,
+   `case:read`, `outcome_review:*`, `reassessment:*`, `red_flag:*`, and later ones), run the auth-service
+   seed on that database: `cd apps/auth-service && bun run db:seed` (idempotent). Without it the new routes
+   answer 403 for every token.
+3. **Timers.** The reassessment scan timer (section 11) and, from Week 13, the outcomes-compute timer
+   and the consent scan are not installed by any deploy; Milan installs them from `infrastructure/ops/`.
