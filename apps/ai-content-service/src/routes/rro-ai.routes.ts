@@ -10,6 +10,7 @@ import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { RroAiController } from '../controllers/rro-ai.controller.js';
 import { writePhiAccessLog } from '../services/phi-audit.service.js';
+import { serviceLimit } from '../services/service-rate-limit.js';
 import { classifyRequestSchema, summaryRequestSchema } from '../validators/index.js';
 import { type OpenApiFragment, bodyDoc, documented, errorDoc, okDoc } from './swagger-helpers.js';
 
@@ -160,9 +161,14 @@ const aiErrors: OpenApiFragment = {
  * through the care pathway. Reading a stored result is account-scoped.
  */
 export function createRroAiRoutes(controller: RroAiController) {
+  // One limiter per route, counted per calling service (G157). Built after verifyHmac's hook is
+  // registered, and used as a route-level guard, so it runs once the signature has been verified.
+  const classifyLimit = rateLimit(serviceLimit('internal-ai.classify'));
+  const summaryLimit = rateLimit(serviceLimit('internal-ai.summary'));
   const internal = new Elysia({ prefix: '/internal/ai' })
     .use(verifyHmac(config.HMAC_SECRET))
     .post('/classify', controller.classify, {
+      beforeHandle: classifyLimit.guard,
       body: documented(classifyRequestSchema),
       detail: {
         tags: TAGS,
@@ -181,11 +187,13 @@ export function createRroAiRoutes(controller: RroAiController) {
           }),
           400: errorDoc('Request body failed validation', 'VALIDATION_ERROR'),
           401: errorDoc('Missing, expired or invalid HMAC signature', 'UNAUTHORIZED'),
+          429: errorDoc('More than 60 calls a minute from this service', 'RATE_LIMITED'),
           ...aiErrors,
         },
       },
     })
     .post('/summary', controller.summarise, {
+      beforeHandle: summaryLimit.guard,
       body: documented(summaryRequestSchema),
       detail: {
         tags: TAGS,
@@ -197,6 +205,7 @@ export function createRroAiRoutes(controller: RroAiController) {
           200: okDoc('Summary stored', SUMMARY_SHAPE),
           400: errorDoc('Request body failed validation', 'VALIDATION_ERROR'),
           401: errorDoc('Missing, expired or invalid HMAC signature', 'UNAUTHORIZED'),
+          429: errorDoc('More than 60 calls a minute from this service', 'RATE_LIMITED'),
           ...aiErrors,
         },
       },
