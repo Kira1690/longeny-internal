@@ -12,7 +12,7 @@ import { z } from 'zod';
 const boolString = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 /** `YYYY-MM-DD` and a real calendar date (2026-02-30 is refused). */
-const isoDate = z
+export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-10-31')
   .refine((v) => {

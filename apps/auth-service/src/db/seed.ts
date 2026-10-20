@@ -338,6 +338,15 @@ const permissionDefs = [
     action: 'read',
     description: 'Read the platform-wide outcome aggregates (admins only, small cells suppressed)',
   },
+  // ── Admin console (Week 13, V-W13-3) ──
+  // The console cards: summary aggregates, provider verification queue, security audit trail.
+  // Admins only (the route also requires the admin or super_admin role).
+  {
+    name: 'admin_console:read',
+    resource: 'admin_console',
+    action: 'read',
+    description: 'Read the admin console cards (summary, provider queue, audit trail)',
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {

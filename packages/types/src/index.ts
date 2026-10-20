@@ -19,3 +19,4 @@ export * from './provider-workspace.js';
 export * from './health-map.js';
 export * from './dashboard.js';
 export * from './outcomes-reporting.js';
+export * from './admin-console.js';

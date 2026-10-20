@@ -14,6 +14,7 @@ import { ProviderService } from './services/provider.service.js';
 // Services
 import { UserService } from './services/user.service.js';
 
+import { AdminConsoleController } from './controllers/admin-console.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { CarePlanController } from './controllers/care-plan.controller.js';
 import { CareReviewController } from './controllers/care-review.controller.js';
@@ -35,6 +36,7 @@ import { TransitionReviewController } from './controllers/transition-review.cont
 // Controllers
 import { UserController } from './controllers/user.controller.js';
 import { AdherenceService } from './services/adherence.service.js';
+import { AdminConsoleService } from './services/admin-console.service.js';
 import { CarePlanTaskService } from './services/care-plan-task.service.js';
 import { CarePlanService } from './services/care-plan.service.js';
 import { CareTeamService } from './services/care-team.service.js';
@@ -97,6 +99,7 @@ export function createApp() {
   const outcomesReportingController = new OutcomesReportingController(
     new OutcomesReportingService(),
   );
+  const adminConsoleController = new AdminConsoleController(new AdminConsoleService());
   const careReviewController = new CareReviewController(
     new OutcomeReviewService(careTeam, transitionReview),
     new ReassessmentService(careTeam, profileService, transitionReview),
@@ -267,6 +270,7 @@ export function createApp() {
         healthMap: healthMapController,
         dashboard: dashboardController,
         outcomesReporting: outcomesReportingController,
+        adminConsole: adminConsoleController,
         profileService,
       }),
     );

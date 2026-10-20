@@ -10,7 +10,7 @@ import {
 } from '@longeny/types';
 import { createLogger, decrypt, encrypt } from '@longeny/utils';
 import { uuidSchema } from '@longeny/validators';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import {
   care_plans,
@@ -188,32 +188,67 @@ export class ProfileService {
     return { ...resolved, rroState: state?.current ?? null };
   }
 
-  /** Ensure the account owner always has a canonical 'self' profile. */
+  /**
+   * Ensure the account owner always has exactly one active 'self' profile (V-W13-9, G114).
+   *
+   * Safe under concurrency, including two user-provider instances consuming the same registration
+   * event: the check-then-insert runs under a per-account transaction advisory lock, and the insert
+   * is `ON CONFLICT DO NOTHING`, so the partial unique index `profiles_one_active_self_idx` (when
+   * present) turns a lost race into a no-op rather than a second profile. No conflict target is
+   * named, so the code still works on a database where the migration left the index out because an
+   * account held duplicate data. The creation rows (rro_state, first transition) are written in the
+   * same transaction, and only by the caller that actually inserted.
+   */
   private async ensureSelfProfile(
     accountUserId: string,
     firstName: string,
     lastName: string | null,
   ) {
-    const [existing] = await db
-      .select()
-      .from(profiles)
-      .where(and(eq(profiles.account_user_id, accountUserId), eq(profiles.is_self, true)))
-      .limit(1);
+    const findActiveSelf = (conn: Pick<typeof db, 'select'>) =>
+      conn
+        .select()
+        .from(profiles)
+        .where(
+          and(
+            eq(profiles.account_user_id, accountUserId),
+            eq(profiles.is_self, true),
+            eq(profiles.status, 'active'),
+          ),
+        )
+        .orderBy(asc(profiles.created_at), asc(profiles.id))
+        .limit(1);
+
+    // Fast path, no transaction: the self profile almost always exists already.
+    const [existing] = await findActiveSelf(db);
     if (existing) return existing;
 
-    const [created] = await db
-      .insert(profiles)
-      .values({
-        account_user_id: accountUserId,
-        relation: 'self',
-        is_self: true,
-        first_name: firstName,
-        last_name: lastName,
-        status: 'active',
-      })
-      .returning();
-    await this.initRroState(created.id, undefined, 'system');
-    return created;
+    return db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`self-profile:${accountUserId}`}, 0))`,
+      );
+      const [raced] = await findActiveSelf(tx);
+      if (raced) return raced;
+
+      const [created] = await tx
+        .insert(profiles)
+        .values({
+          account_user_id: accountUserId,
+          relation: 'self',
+          is_self: true,
+          first_name: firstName,
+          last_name: lastName,
+          status: 'active',
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (!created) {
+        const [winner] = await findActiveSelf(tx);
+        if (winner) return winner;
+        throw new Error('Self profile insert conflicted but no active self profile exists');
+      }
+      await this.initRroState(created.id, undefined, 'system', tx);
+      return created;
+    });
   }
 
   // ── Profiles CRUD ──
@@ -500,13 +535,18 @@ export class ProfileService {
 
   // ── RRO state ──
 
-  private async initRroState(profileId: string, goal: string | undefined, source: string) {
-    await db.insert(rro_state).values({
+  private async initRroState(
+    profileId: string,
+    goal: string | undefined,
+    source: string,
+    conn: Pick<typeof db, 'insert'> = db,
+  ) {
+    await conn.insert(rro_state).values({
       profile_id: profileId,
       current_state: 'intake',
       goal: goal ?? null,
     });
-    await db.insert(rro_transition).values({
+    await conn.insert(rro_transition).values({
       profile_id: profileId,
       from_state: null,
       to_state: 'intake',

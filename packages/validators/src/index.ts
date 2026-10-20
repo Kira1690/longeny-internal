@@ -176,3 +176,15 @@ export type {
   AdminOutcomesQuery,
   TransitionsReportQuery,
 } from './outcomes-reporting.js';
+
+// Admin console (V-W13-3)
+export {
+  consoleAuditQuerySchema,
+  consoleProvidersQuerySchema,
+  consoleSummaryQuerySchema,
+} from './admin-console.js';
+export type {
+  ConsoleAuditQuery,
+  ConsoleProvidersQuery,
+  ConsoleSummaryQuery,
+} from './admin-console.js';

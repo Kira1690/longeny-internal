@@ -1,6 +1,6 @@
 import { BadRequestError, ConflictError, NotFoundError } from '@longeny/errors';
 import { createLogger, createServiceClient, decrypt, encrypt, toCSV } from '@longeny/utils';
-import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { config } from '../config/index.js';
 import { db } from '../db/index.js';
 import {
@@ -374,7 +374,14 @@ export class UserService {
     const [self] = await db
       .select({ id: profiles.id })
       .from(profiles)
-      .where(and(eq(profiles.account_user_id, accountUserId), eq(profiles.is_self, true)))
+      .where(
+        and(
+          eq(profiles.account_user_id, accountUserId),
+          eq(profiles.is_self, true),
+          eq(profiles.status, 'active'),
+        ),
+      )
+      .orderBy(asc(profiles.created_at), asc(profiles.id))
       .limit(1);
     return self?.id ?? null;
   }
@@ -1409,11 +1416,13 @@ export class UserService {
     const [existing] = await db.select().from(users).where(eq(users.auth_id, authId)).limit(1);
 
     if (existing) {
-      logger.warn({ authId }, 'User profile already exists, skipping creation');
+      logger.debug({ authId }, 'User profile already exists, skipping creation');
       return existing;
     }
 
-    const [user] = await db
+    // Idempotent under concurrency (V-W13-9): two instances consuming one registration event both
+    // pass the check above; the loser of the insert gets no row back and reads the winner's.
+    const [inserted] = await db
       .insert(users)
       .values({
         auth_id: authId,
@@ -1421,10 +1430,20 @@ export class UserService {
         first_name: firstName,
         last_name: lastName,
       })
+      .onConflictDoNothing()
       .returning();
+    if (!inserted) {
+      const [winner] = await db.select().from(users).where(eq(users.auth_id, authId)).limit(1);
+      if (winner) {
+        logger.debug({ authId }, 'User row created by a concurrent consumer, skipping');
+        return winner;
+      }
+      throw new Error('User insert conflicted but no row exists for this auth id');
+    }
+    const user = inserted;
 
-    await db.insert(user_profiles).values({ user_id: user.id });
-    await db.insert(user_preferences).values({ user_id: user.id });
+    await db.insert(user_profiles).values({ user_id: user.id }).onConflictDoNothing();
+    await db.insert(user_preferences).values({ user_id: user.id }).onConflictDoNothing();
     // onboarding_state is seeded by the subscriber once the self profile exists
     // — see initOnboardingState.
 

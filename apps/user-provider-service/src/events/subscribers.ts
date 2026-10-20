@@ -59,10 +59,21 @@ export function registerSubscribers(
       const profileId = await profileService.getSelfProfileId(authId);
       await userService.initOnboardingState(authId, profileId);
 
-      await db.insert(processed_events).values({
-        event_id: event.correlationId,
-        event_type: EVENT_NAMES.USER_REGISTERED,
-      });
+      // Idempotent: a second instance that handled the same event finds the row and moves on.
+      const marked = await db
+        .insert(processed_events)
+        .values({
+          event_id: event.correlationId,
+          event_type: EVENT_NAMES.USER_REGISTERED,
+        })
+        .onConflictDoNothing()
+        .returning({ id: processed_events.event_id });
+      if (marked.length === 0) {
+        logger.debug(
+          { authId, correlationId: event.correlationId },
+          'user.registered already recorded by another consumer',
+        );
+      }
 
       logger.info({ authId }, 'User profile defaults created');
     } catch (error) {

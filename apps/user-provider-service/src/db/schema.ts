@@ -1034,6 +1034,12 @@ export const profiles = pgTable(
   (table) => [
     index('profiles_account_idx').on(table.account_user_id),
     index('profiles_account_status_idx').on(table.account_user_id, table.status),
+    // V-W13-9 (G114): an account has at most ONE active self profile. Two user-provider
+    // instances consuming the same registration event used to create one each. Partial, so a
+    // retired (inactive) self profile does not count and a new one may follow it.
+    uniqueIndex('profiles_one_active_self_idx')
+      .on(table.account_user_id)
+      .where(sql`${table.is_self} AND ${table.status} = 'active'`),
   ],
 );
 

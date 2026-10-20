@@ -1,4 +1,5 @@
 import { Elysia } from 'elysia';
+import type { AdminConsoleController } from '../controllers/admin-console.controller.js';
 import type { AdminController } from '../controllers/admin.controller.js';
 import type { CarePlanController } from '../controllers/care-plan.controller.js';
 import type { CareReviewController } from '../controllers/care-review.controller.js';
@@ -19,6 +20,7 @@ import type { RroConfirmController } from '../controllers/rro-confirm.controller
 import type { TransitionReviewController } from '../controllers/transition-review.controller.js';
 import type { UserController } from '../controllers/user.controller.js';
 import type { ProfileService } from '../services/profile.service.js';
+import { createAdminConsoleRoutes } from './admin-console.routes.js';
 import { createAdminRoutes } from './admin.routes.js';
 import { createCarePlanInternalRoutes, createCarePlanRoutes } from './care-plan.routes.js';
 import { createCareReviewInternalRoutes, createCareReviewRoutes } from './care-review.routes.js';
@@ -62,6 +64,7 @@ interface Controllers {
   healthMap: HealthMapController;
   dashboard: DashboardController;
   outcomesReporting: OutcomesReportingController;
+  adminConsole: AdminConsoleController;
   /** The service itself, for middleware that must re-check ownership. */
   profileService: ProfileService;
 }
@@ -83,6 +86,7 @@ export function buildRoutes(controllers: Controllers) {
     .use(createHealthMapRoutes(controllers.healthMap))
     .use(createDashboardRoutes(controllers.dashboard))
     .use(createOutcomesReportingRoutes(controllers.outcomesReporting))
+    .use(createAdminConsoleRoutes(controllers.adminConsole))
     .use(createCareReviewRoutes(controllers.careReview))
     .use(createCareReviewInternalRoutes(controllers.careReview))
     .use(createCareTeamInternalRoutes(controllers.careTeam))
