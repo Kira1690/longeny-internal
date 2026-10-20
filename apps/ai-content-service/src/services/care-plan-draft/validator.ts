@@ -1,3 +1,4 @@
+import { RRO_DOMAINS } from '@longeny/types';
 import { z } from 'zod';
 import { DIAGNOSIS_CLAIM_PATTERNS } from '../diagnosis-claim-patterns.js';
 import { DRAFT_CATEGORIES, DRAFT_FREQUENCIES, type DraftItem } from './types.js';
@@ -126,13 +127,35 @@ export function containsClinicalClaim(text: string): boolean {
   return CLAIM_PATTERNS.some((p) => p.test(text));
 }
 
+/** Prefix for a line that serves none of the eight domains (a safety line). */
+export const GENERAL_KEY_PREFIX = 'general';
+
+const SNAKE_CASE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
+
+/**
+ * The shape an item_key must have: `<domain>_<slug>` for one of the eight domains (the health
+ * map assigns a line to a domain by that prefix), `general_<slug>`, or exactly the reserved
+ * prescription placeholder key. Anything else is refused with the reason, never repaired.
+ */
+export function itemKeyProblem(key: string): string | null {
+  if (!SNAKE_CASE.test(key)) return 'item_key must be lowercase snake_case';
+  if (key === PRESCRIPTION_PLACEHOLDER.item_key) return null;
+  for (const prefix of [...RRO_DOMAINS, GENERAL_KEY_PREFIX]) {
+    if (key.startsWith(`${prefix}_`)) return null;
+  }
+  return `item_key must start with a domain (${RRO_DOMAINS.join(', ')}) or general_ followed by a slug`;
+}
+
 export const draftItemSchema = z
   .object({
     item_key: z
       .string()
       .min(1)
       .max(120)
-      .regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/, 'item_key must be snake_case'),
+      .superRefine((key, ctx) => {
+        const problem = itemKeyProblem(key);
+        if (problem) ctx.addIssue({ code: 'custom', message: problem });
+      }),
     label: z.string().trim().min(1).max(200),
     category: z.enum(DRAFT_CATEGORIES),
     frequency: z.enum(DRAFT_FREQUENCIES),
@@ -194,6 +217,10 @@ export function validateDraftItems(
       }
       placeholders += 1;
       continue;
+    }
+
+    if (item.item_key === PRESCRIPTION_PLACEHOLDER.item_key) {
+      return reject(`item ${index}: the placeholder key is reserved`);
     }
 
     const text = `${item.item_key.replaceAll('_', ' ')} ${item.label} ${item.instructions ?? ''}`;

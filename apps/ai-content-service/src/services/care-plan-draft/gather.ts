@@ -6,6 +6,7 @@ import {
   biomarker_readings,
   documents,
   intake_submissions,
+  marker_domain,
   report_sections,
   rro_classifications,
 } from '../../db/schema.js';
@@ -119,6 +120,18 @@ export async function gatherDraftInput(profileId: string): Promise<GatheredDraft
     if (newest.size >= MAX_SECTIONS) break;
   }
   const sections = [...newest.values()];
+
+  // The primary domain of each marker, so a rules line about flagged tests carries it.
+  const codes = [...new Set(sections.flatMap((s) => (s.markerCode ? [s.markerCode] : [])))];
+  if (codes.length > 0) {
+    const mapped = await db
+      .select({ code: marker_domain.marker_code, domain: marker_domain.domain })
+      .from(marker_domain)
+      .where(and(inArray(marker_domain.marker_code, codes), eq(marker_domain.is_primary, true)));
+    const byCode = new Map(mapped.map((m) => [m.code, m.domain]));
+    for (const s of sections)
+      s.markerDomain = s.markerCode ? (byCode.get(s.markerCode) ?? null) : null;
+  }
 
   return {
     input: {

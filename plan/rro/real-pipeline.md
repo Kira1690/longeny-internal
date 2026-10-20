@@ -430,7 +430,7 @@ cover the decision, the follow-up message and the request body on hand-written r
 
 ## Prompt versions and the free CI evals (P-W12-1, 2026-10-21)
 
-**Registry.** `apps/ai-content-service/src/services/prompt-versions.ts` lists every prompt version in use. Each constant stays next to its prompt text; the registry imports them: `domain-assess-2`, `extract-2026-10-07.1`, `sections-2026-10-07.1`, `care-plan-draft-1`, `rro-2026-08-27.1` (classifier + summary), plus the rules labels `sections-rules-1`, `care-plan-rules-1`, `rules-1` (no prompt, not hashed).
+**Registry.** `apps/ai-content-service/src/services/prompt-versions.ts` lists every prompt version in use. Each constant stays next to its prompt text; the registry imports them: `domain-assess-2`, `extract-2026-10-07.1`, `sections-2026-10-07.1`, `care-plan-draft-2`, `rro-2026-08-27.1` (classifier + summary), plus the rules labels `sections-rules-1`, `care-plan-rules-1`, `rules-1` (no prompt, not hashed).
 
 **Rule: a prompt text never changes without a version bump.** `test/prompt-versions.test.ts` renders each model prompt (system prompts, each user-prompt builder over a fixed input, the domain retry follow-up), hashes it and compares with the committed `test/fixtures/prompt-hashes.json` (version + sha256). It also asserts the providers and writers report exactly the registered versions.
 
@@ -506,3 +506,16 @@ under 1k output tokens; far below the draft) must assert:
 5. **No private text:** the intake text and the clinician's decision notes are not in the narrative (they are never sent).
 6. **Metering of an unusable reply:** a rejected reply is still billed (`status ok`, tokens), exactly like #3 above.
 
+
+## Draft item keys carry the domain prefix (G104 / G112, prompt `care-plan-draft-2`)
+
+The health map assigns a care-plan line to a domain when its `item_key` starts with `<domain>_`. Prompt version
+`care-plan-draft-1` -> `care-plan-draft-2` makes the model write keys that way: `<domain>_<short_slug>`, domain one of
+the eight keys, or `general_<slug>` for a line that serves no domain. The validator (shared by the rules drafter and the
+model) refuses any other key shape with a reason; the hash snapshot was refreshed with `UPDATE_PROMPT_HASHES=1`.
+The wording proposals above (rules 5/6, safety sentence) are still NOT applied; `care-plan-draft-2` only adds the key rule.
+
+**Paid-run-only (add to the paid-run list above):** a model draft with prompt `care-plan-draft-2` produces prefixed keys.
+Measure at the next paid run: the share of model drafts accepted vs rejected for key shape (look for "item_key must
+start with a domain" in `REJECTED_REPLY_DIR`), and that every accepted key's prefix matches the domain the line serves.
+Not provable with the rules providers.

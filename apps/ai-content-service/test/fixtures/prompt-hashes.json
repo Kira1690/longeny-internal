@@ -12,8 +12,8 @@
     "sha256": "3b68bc94fb63204cd6754f6d64a74c5e2de30670429b800d4dde2c331fca83a6"
   },
   "care-plan-draft": {
-    "version": "care-plan-draft-1",
-    "sha256": "a41553898657edb64b11d09b42e80532bca56b4f32949fbc7ea59bf539af2006"
+    "version": "care-plan-draft-2",
+    "sha256": "ef0e794ed9e03c33cef942758248345abf5a884bd3277d7e1bc41cdc68d69f4b"
   },
   "outcome-narrative": {
     "version": "outcome-narrative-1",

@@ -308,10 +308,11 @@ export const DRAFT_TEMPLATES: readonly DraftTemplate[] = [
 ];
 
 /** When no domain needs correcting or rebuilding: keep what is working, review on a schedule. */
-export const MAINTENANCE_TEMPLATES: readonly Omit<DraftTemplate, 'domain' | 'restore'>[] = [
+export const MAINTENANCE_TEMPLATES: readonly Omit<DraftTemplate, 'restore'>[] = [
   {
+    domain: 'muscle_function',
     item: {
-      item_key: 'maintain_strength_session',
+      item_key: 'muscle_function_maintain_strength_session',
       label: 'Strength training session',
       category: 'training',
       frequency: 'weekly',
@@ -320,8 +321,9 @@ export const MAINTENANCE_TEMPLATES: readonly Omit<DraftTemplate, 'domain' | 'res
     },
   },
   {
+    domain: 'cardiovascular',
     item: {
-      item_key: 'maintain_cardio_session',
+      item_key: 'cardiovascular_maintain_cardio_session',
       label: 'Cardio session',
       category: 'training',
       frequency: 'weekly',
@@ -330,8 +332,9 @@ export const MAINTENANCE_TEMPLATES: readonly Omit<DraftTemplate, 'domain' | 'res
     },
   },
   {
+    domain: 'nutrition_lifestyle',
     item: {
-      item_key: 'maintain_balanced_plate',
+      item_key: 'nutrition_lifestyle_maintain_balanced_plate',
       label: 'Balanced plate at main meals',
       category: 'nutrition',
       frequency: 'daily',
@@ -340,8 +343,9 @@ export const MAINTENANCE_TEMPLATES: readonly Omit<DraftTemplate, 'domain' | 'res
     },
   },
   {
+    domain: 'sleep_recovery',
     item: {
-      item_key: 'maintain_regular_bedtime',
+      item_key: 'sleep_recovery_maintain_regular_bedtime',
       label: 'Keep a regular bedtime',
       category: 'lifestyle',
       frequency: 'daily',

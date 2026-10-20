@@ -1,6 +1,7 @@
 import type { RroDomain } from '@longeny/types';
 import { DRAFT_TEMPLATES, MAINTENANCE_TEMPLATES } from './templates.js';
 import type { DraftGenerated, DraftGenerator, DraftInput, DraftItem } from './types.js';
+import { GENERAL_KEY_PREFIX } from './validator.js';
 
 export const RULES_PROMPT_VERSION = 'care-plan-rules-1';
 
@@ -45,6 +46,22 @@ export class RulesDraftGenerator implements DraftGenerator {
   }
 }
 
+/**
+ * The domain the repeat-tests line serves: the primary domain of the flagged markers. When
+ * several domains are flagged, the one ranked highest in the classification wins; with no
+ * mapped marker the line is `general_`.
+ */
+function flaggedDomain(input: DraftInput, ranking: RroDomain[]): RroDomain | 'general' {
+  const flaggedDomains = input.sections
+    .filter(
+      (s) =>
+        s.type === 'flag' && s.markerCode !== null && s.severity !== 'info' && s.severity !== null,
+    )
+    .flatMap((s) => (s.markerDomain ? [s.markerDomain] : []));
+  if (flaggedDomains.length === 0) return GENERAL_KEY_PREFIX;
+  return ranking.find((d) => flaggedDomains.includes(d)) ?? (flaggedDomains[0] as RroDomain);
+}
+
 export function buildRulesDraft(input: DraftInput): DraftGenerated {
   const ranked = [...input.domains].sort(
     (a, b) => (b.score ?? -1) - (a.score ?? -1) || a.domain.localeCompare(b.domain),
@@ -74,7 +91,10 @@ export function buildRulesDraft(input: DraftInput): DraftGenerated {
   );
   if (flagged && items.length < MAX_RULES_ITEMS) {
     add({
-      item_key: 'monitoring_repeat_flagged_tests',
+      item_key: `${flaggedDomain(
+        input,
+        ranked.map((d) => d.domain),
+      )}_repeat_flagged_tests`,
       label: 'Repeat the blood tests your care team flagged',
       category: 'monitoring',
       frequency: 'custom',

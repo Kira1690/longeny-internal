@@ -41,7 +41,7 @@ lead --PUT--> edit draft (generation kept)  --approve--> tasks created (V-W11-1)
 | `RRO_AI_PROVIDER` | Behaviour |
 |---|---|
 | `rules` | `rules-generator.ts` + `templates.ts`: per domain status, highest score first, capped at 14. reverse/acute = all lines of the domain; restore = the rebuilding lines; optimise = none (maintenance set when nothing needs work). A flag section of attention/critical severity adds "repeat the flagged blood tests". Version `care-plan-rules-1`. |
-| `bedrock` | Sonnet (`BEDROCK_MODEL_ID_RRO`), temperature 0, prompt `care-plan-draft-1`, JSON `{title, summary, items}`, parsed and validated; any unusable answer -> rules draft with `fallbackFrom: bedrock` and `fallbackReason` in the response, the version `generation`, and the log. Metered as purpose `care_plan_draft`. NO mock fallback (the legacy BedrockService mock path is not used). The paid path was never run in this build. |
+| `bedrock` | Sonnet (`BEDROCK_MODEL_ID_RRO`), temperature 0, prompt `care-plan-draft-2`, JSON `{title, summary, items}`, parsed and validated; any unusable answer -> rules draft with `fallbackFrom: bedrock` and `fallbackReason` in the response, the version `generation`, and the log. Metered as purpose `care_plan_draft`. NO mock fallback (the legacy BedrockService mock path is not used). The paid path was never run in this build. |
 
 ## Prescription: the AI writes none
 
@@ -102,7 +102,7 @@ resolves it and re-checks the membership and role (defence in depth).
 Not verifiable without a real Sonnet call (to be added to `real-pipeline.e2e.ts` later):
 
 - persistence of model provenance for a model draft: `generation.model`, `care_plan_drafts_log.model_id`
-  and `prompt_version` = `care-plan-draft-1`, provider `bedrock`, and the `ai_usage` row (`ok`,
+  and `prompt_version` = `care-plan-draft-2`, provider `bedrock`, and the `ai_usage` row (`ok`,
   tokens, cost) for purpose `care_plan_draft`;
 - a real Sonnet draft end to end: valid JSON, accepted by the validator without fallback, no
   medication or prescription content, sensible items for the evidence.

@@ -29,6 +29,8 @@ export interface DraftSection {
   id: string;
   type: 'suggestion' | 'next_step' | 'flag';
   markerCode: string | null;
+  /** The marker's primary domain from the marker-domain mapping; null/absent when unmapped. */
+  markerDomain?: RroDomain | null;
   severity: 'info' | 'attention' | 'critical' | null;
   title: string;
   body: string;

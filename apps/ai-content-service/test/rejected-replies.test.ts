@@ -17,7 +17,7 @@ import {
 import { sectionsFromReply } from '../src/services/report-sections/bedrock-writer.js';
 
 const item = (over: Record<string, unknown> = {}) => ({
-  item_key: 'walk_daily',
+  item_key: 'nutrition_lifestyle_walk_daily',
   label: 'Walk after meals',
   category: 'lifestyle',
   frequency: 'daily',

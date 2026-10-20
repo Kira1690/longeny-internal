@@ -37,6 +37,7 @@ import {
   PRESCRIPTION_PLACEHOLDER,
   containsClinicalClaim,
   containsMedicationContent,
+  itemKeyProblem,
   validateDraftItems,
   withPrescriptionPlaceholder,
 } from '../src/services/care-plan-draft/validator.js';
@@ -49,8 +50,10 @@ const input = (over: Partial<DraftInput> = {}): DraftInput => ({
   ...over,
 });
 
+const domainOfKey = (key: string) => RRO_DOMAINS.find((d) => key.startsWith(`${d}_`)) ?? null;
+
 const item = (over: Partial<DraftItem> = {}): DraftItem => ({
-  item_key: 'limit_refined_sugar',
+  item_key: 'metabolic_limit_refined_sugar',
   label: 'Limit refined sugar',
   category: 'nutrition',
   frequency: 'daily',
@@ -132,7 +135,9 @@ describe('rules drafter', () => {
         domains: [{ domain: 'metabolic', status: 'optimise', score: 0 }],
       }),
     );
-    expect(d.items.every((i) => i.item_key.startsWith('maintain_'))).toBe(true);
+    expect(d.items.length).toBeGreaterThan(0);
+    expect(d.items.every((i) => i.item_key.includes('_maintain_'))).toBe(true);
+    expect(d.items.every((i) => domainOfKey(i.item_key) !== null)).toBe(true);
   });
   test('a flagged marker section adds the repeat-tests line; an info one does not', () => {
     const section = (severity: 'info' | 'attention') => ({
@@ -145,11 +150,47 @@ describe('rules drafter', () => {
     });
     expect(
       buildRulesDraft(input({ sections: [section('attention')] })).items.map((i) => i.item_key),
-    ).toContain('monitoring_repeat_flagged_tests');
+    ).toContain('general_repeat_flagged_tests');
     expect(
       buildRulesDraft(input({ sections: [section('info')] })).items.map((i) => i.item_key),
-    ).not.toContain('monitoring_repeat_flagged_tests');
+    ).not.toContain('general_repeat_flagged_tests');
+    const mapped = buildRulesDraft(
+      input({ sections: [{ ...section('attention'), markerDomain: 'metabolic' }] }),
+    );
+    expect(mapped.items.map((i) => i.item_key)).toContain('metabolic_repeat_flagged_tests');
   });
+  test('the flagged-tests line takes the highest-ranked flagged domain', () => {
+    const d = buildRulesDraft(
+      input({
+        domains: [
+          { domain: 'metabolic', status: 'reverse', score: 2 },
+          { domain: 'liver', status: 'reverse', score: 4 },
+        ],
+        sections: ['metabolic', 'liver'].map((markerDomain, n) => ({
+          id: `00000000-0000-4000-8000-00000000001${n}`,
+          type: 'flag' as const,
+          markerCode: `m${n}`,
+          severity: 'attention' as const,
+          title: 't',
+          body: 'b',
+          markerDomain: markerDomain as 'metabolic' | 'liver',
+        })),
+      }),
+    );
+    expect(d.items.map((i) => i.item_key)).toContain('liver_repeat_flagged_tests');
+    expect(d.items.map((i) => i.item_key)).not.toContain('metabolic_repeat_flagged_tests');
+  });
+  test.each(RRO_DOMAINS.map((d) => [d]))(
+    'domain evidence %s: every emitted key is prefixed with that domain',
+    (domain) => {
+      for (const status of ['reverse', 'restore'] as const) {
+        const d = buildRulesDraft(input({ domains: [{ domain, status, score: 3 }] }));
+        expect(d.items.length).toBeGreaterThan(0);
+        expect(d.items.every((i) => i.item_key.startsWith(`${domain}_`))).toBe(true);
+        expect(validateDraftItems(d.items).ok).toBe(true);
+      }
+    },
+  );
   test('deterministic, valid, never a prescription, summary says nothing is approved', async () => {
     const g = new RulesDraftGenerator();
     const a = await g.generate(input());
@@ -270,6 +311,42 @@ describe('validator: prescription and medication', () => {
     expect(containsClinicalClaim(text)).toBe(true);
     expect(validateDraftItems([item({ instructions: text })]).ok).toBe(false);
   });
+  test('item_key shape: domain prefix passes, general_ passes, others refused with a reason', () => {
+    for (const domain of RRO_DOMAINS) {
+      expect(validateDraftItems([item({ item_key: `${domain}_some_habit` })]).ok).toBe(true);
+    }
+    expect(validateDraftItems([item({ item_key: 'general_safety_check_in' })]).ok).toBe(true);
+    for (const bad of [
+      'limit_refined_sugar',
+      'hormones_morning_walk',
+      'metabolic',
+      'general',
+      'metabolic_',
+      'Metabolic_walk',
+      'metabolic_Walk',
+      'metabolic walk',
+      'metabolic__walk',
+      'maintain_strength_session',
+      'prescription_clinician_placeholder_x',
+    ]) {
+      const v = validateDraftItems([item({ item_key: bad })]);
+      expect(v.ok).toBe(false);
+      if (!v.ok) expect(v.detail).toContain('item_key');
+    }
+    // a model may not smuggle in the reserved placeholder key on an ordinary line
+    expect(validateDraftItems([item({ item_key: PRESCRIPTION_PLACEHOLDER.item_key })]).ok).toBe(
+      false,
+    );
+    expect(itemKeyProblem('hormones_walk')).toContain('domain');
+  });
+  test('model reply: prefixed keys pass the parser, an unknown prefix refuses the draft', () => {
+    const reply = (key: string) =>
+      JSON.stringify({ title: 'T', summary: 'S', items: [item({ item_key: key })] });
+    expect(parseDraftReply(reply('sleep_recovery_regular_bedtime')).ok).toBe(true);
+    expect(parseDraftReply(reply('general_safety_check_in')).ok).toBe(true);
+    expect(parseDraftReply(reply('hormones_regular_bedtime')).ok).toBe(false);
+    expect(parseDraftReply(reply('SLEEP_RECOVERY_regular_bedtime')).ok).toBe(false);
+  });
   test('shape rules: key format, duplicates, empty, category, frequency, count', () => {
     expect(validateDraftItems([]).ok).toBe(false);
     expect(validateDraftItems([item({ item_key: 'Not Snake' })]).ok).toBe(false);
@@ -287,7 +364,10 @@ describe('model prompt', () => {
     expect(DRAFT_SYSTEM_PROMPT).toContain('NEVER name a medicine');
     expect(DRAFT_SYSTEM_PROMPT).toContain('NEVER diagnose');
     expect(DRAFT_SYSTEM_PROMPT).toContain('"nutrition" | "training" | "lifestyle" | "monitoring"');
-    expect(DRAFT_PROMPT_VERSION).toBe('care-plan-draft-1');
+    expect(DRAFT_PROMPT_VERSION).toBe('care-plan-draft-2');
+    for (const d of RRO_DOMAINS) expect(DRAFT_SYSTEM_PROMPT).toContain(d);
+    expect(DRAFT_SYSTEM_PROMPT).toContain('"<domain>_<short_slug>"');
+    expect(DRAFT_SYSTEM_PROMPT).toContain('general_');
   });
   test('user prompt carries stage, domains, sections and intake, but only a medication COUNT', () => {
     const p = buildDraftUserPrompt(
@@ -315,7 +395,14 @@ describe('model prompt', () => {
 const goodReply = {
   title: 'Care plan draft — Reverse stage',
   summary: 'A draft for the lead clinician to review.',
-  items: [item(), item({ item_key: 'evening_walk', label: 'Evening walk', category: 'training' })],
+  items: [
+    item(),
+    item({
+      item_key: 'nutrition_lifestyle_evening_walk',
+      label: 'Evening walk',
+      category: 'training',
+    }),
+  ],
 };
 const wrap = (obj: unknown, fence = false) =>
   fence ? `Here you go:\n\`\`\`json\n${JSON.stringify(obj)}\n\`\`\`` : JSON.stringify(obj);
