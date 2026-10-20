@@ -1,0 +1,65 @@
+{
+  "_label": "REAL TEXTRACT OUTPUT (stored report_pages rows) recorded by real-pipeline.e2e.ts. Fictitious-patient vendor template.",
+  "document": "drlogy-fpg-abnormal",
+  "recordedAt": "2026-10-20T11:44:33.933Z",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "method": "ocr",
+      "text": "DRLOGY PATHOLOGY LAB\n0123456789\nI\n0912345678\nAccurate\nCaring\nI\nInstant\ndrlogypathlab@drlogy.com\n105 -108, SMART VISION COMPLEX, HEALTHCARE ROAD, OPPOSITE HEALTHCARE COMPLEX. MUMBAI - 689578\nwww.drlogy.com\nYashvi M. Patel\nSample Collected At:\nAge : 21 Years\n125, Shiv complex, SG Road, Mumbai\n0 35545 62336 78 1\nRegistered on: 02:31 PM 02 Dec, 2X\nSex : Female\nSample Collected By: Mr Suresh\nCollected on: 03:11 PM 02 Dec, 2X\nUHID: 556\nRef. By: Dr. Hiren Shah\nReported on: 04:35 PM 02 Dec, 2X\nFASTING PLASMA GLUCOSE (FPG)\nInvestigation\nResult\nReference Value\nUnit\nSample Type\nPlasma (2 ml)\nTAT: 1 hr (Normal: 1- 4 hrs)\nGLUCOSE, FASTING\n315.00\nDiabetes 70.00 - 100.00\nmg/dL\nHexokinase\nInterpretation\nRESULT (mg/dL)\nREMARK\n70.00- 99.00\nNormal\n100.00 126.00\nPrediabetes/increased risk of diabetes\nOver 126.00\nDiabetes\nUnder 55.00\nHypoglycemia/dangerously low\nSmart Pathologu Laboratoru\nNormal Range: Fasting Plasma Glucose levels are typically measured in milligrams per deciliter (mg/dL). The normal fasting blood glucose\nrange is usually considered to be less than 100 mg/dL.\nImpaired Fasting Glucose (IFG): Fasting Plasma Glucose levels between 100 and 125 mg/dL may be indicative of impaired fasting glucose\n(IFG). IFG is a condition that suggests a higher risk of developing diabetes in the future.\nDiabetes: Fasting Plasma Glucose levels of 126 mg/dL or higher on two separate occasions are consistent with the diagnosis of diabetes.\nDiabetes is a chronic condition characterized by elevated blood glucose levels due to insufficient insulin production or impaired insulin function.\nInterpretation in Context: The interpretation of Fasting Plasma Glucose results should be done by a healthcare professional in the context of the\npatient's overall clinical condition, medical history, and other risk factors for diabetes.\nAdditional tests, such as the oral glucose tolerance test (OGTT) or HbA1c test, may be recommended to further evaluate glucose\nmetabolism and confirm the diagnosis.\nMonitoring and Follow-Up: For individuals diagnosed with diabetes, monitoring Fasting Plasma Glucose levels over time is crucial for managing\nand adjusting treatment plans. Regular follow-up with healthcare providers is essential to ensure proper glycemic control and prevent\ncomplications.\nComments:\nIf your FPG test is borderline or high and indicates diabetes, the test will need to be repeated in the future or additional testing will need to be done,\nsuch as a hemoglobin A1C test, oral glucose test, or palatable plasma. blood sugar test.\nIf blood is taken in the afternoon instead of the morning, the results will be lower. Blood sugar readings can sometimes be inaccurate if there is too\nmuch time between the blood draw and the time the samples are tested by the laboratory. Results may also be affected by past or current medical\nconditions or personal habits such as smoking and exercise.\nThanks for Reference\n****End of Report***\nKatatak\nAnt\nMedical Lab Technician\nDr. Payal Shah\nDr. Vimal Shah\n(DMLT, BMLT)\n(MD, Pathologist)\n(MD, Pathologist)\nTo Check Report Authenticity by Scanning QR Code on Top\nGenerated on: 02 Dec, 202X 05:00 PM\nPage 1 of 1\nwww.drlogy.com\nSample Collection\n0123456789",
+      "tables": [
+        {
+          "rows": [
+            [
+              "Investigation",
+              "Result",
+              "Reference Value",
+              "Unit"
+            ],
+            [
+              "Sample Type",
+              "Plasma (2 ml)",
+              "TAT: 1 hr (Normal: 1- 4 hrs)",
+              ""
+            ],
+            [
+              "GLUCOSE, FASTING Hexokinase",
+              "315.00",
+              "Diabetes 70.00 - 100.00",
+              "mg/dL"
+            ]
+          ]
+        },
+        {
+          "rows": [
+            [
+              "Interpretation",
+              ""
+            ],
+            [
+              "RESULT (mg/dL)",
+              "REMARK"
+            ],
+            [
+              "70.00- 99.00",
+              "Normal"
+            ],
+            [
+              "100.00 126.00",
+              "Prediabetes/increased risk of diabetes"
+            ],
+            [
+              "Over 126.00",
+              "Diabetes"
+            ],
+            [
+              "Under 55.00",
+              "Hypoglycemia/dangerously low"
+            ]
+          ]
+        }
+      ],
+      "confidence": 94.85
+    }
+  ]
+}

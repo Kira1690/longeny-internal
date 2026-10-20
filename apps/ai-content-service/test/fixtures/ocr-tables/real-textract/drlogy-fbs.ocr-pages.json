@@ -1,0 +1,33 @@
+{
+  "_label": "REAL TEXTRACT OUTPUT (stored report_pages rows) recorded by real-pipeline.e2e.ts. Fictitious-patient vendor template.",
+  "document": "drlogy-fbs",
+  "recordedAt": "2026-10-20T11:43:46.794Z",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "method": "ocr",
+      "text": "DRLOGY PATHOLOGY LAB\n0123456789 I 0912345678\nAccurate\nI\nCaring\nI\nInstant\ndrlogypathlab@drlogy.com\n105 -108, SMART VISION COMPLEX, HEALTHCARE ROAD, OPPOSITE HEALTHCARE COMPLEX. MUMBAI - 689578\nwww.drlogy.com\nYash M. Patel\nSample Collected At:\nAge : 21 Years\n125, Shivam Bungalow, SG Road,\n0 35545 62336 78 1\nSex : Male\nMumbai\nRegistered on: 02:31 PM 02 Dec, 2X\nCollected on: 03:11 PM 02 Dec, 2X\nPID : 555\nRef. By: Dr. Hiren Shah\nReported on: 04:35 PM 02 Dec, 2X\nFASTING BLOOD SUGAR (FBS)\nInvestigation\nResult\nReference Value\nUnit\nGLUCOSE, FASTING,\n245.00\nVery High\n70.00- 100.00\nmg/dL\nPLASMA\nHexokinase\nNote :\nAdditional tests available for Diabetic control are Glycated Hemoglobin (HbA1c), Fructosamine & Microalbumin\nurine\nComments\nConditions which can lead to lower postprandial glucose levels as compared to fasting glucose are excessive\ninsulin release, rapid gastric emptying & brisk glucose absorption.\nProbable causes :\nEarly Type II Diabetes / Glucose intolerance.\nology\nLaboratory\nDrugs like Salicylates, Beta blockers, Pentamidine etc.\nAlcohol.\nDietary - Intake of excessive carbohydrates and foods with high glycemic index.\nExercise in between samples\nFamily history of Diabetes\nIdiopathic\nPartial / Total Gastrectomy\nThanks for Reference\n****End of Report*\nK Otatak\n1\nMedical Lab Technician\nDr. Payal Shah\nDr. Vimal Shah\n(DMLT, BMLT)\n(MD, Pathologist)\n(MD, Pathologist)\nGenerated on : 02 Dec, 202X 05:00 PM\nPage 1 of 1\nSample Collection\n0123456789",
+      "tables": [
+        {
+          "rows": [
+            [
+              "Investigation",
+              "Result",
+              "",
+              "Reference Value",
+              "Unit"
+            ],
+            [
+              "GLUCOSE, FASTING, PLASMA Hexokinase",
+              "245.00",
+              "Very High",
+              "70.00- 100.00",
+              "mg/dL"
+            ]
+          ]
+        }
+      ],
+      "confidence": 94.31
+    }
+  ]
+}

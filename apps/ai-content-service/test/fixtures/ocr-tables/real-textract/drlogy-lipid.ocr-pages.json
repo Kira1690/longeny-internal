@@ -1,0 +1,114 @@
+{
+  "_label": "REAL TEXTRACT OUTPUT (stored report_pages rows) recorded by real-pipeline.e2e.ts. Fictitious-patient vendor template.",
+  "document": "drlogy-lipid",
+  "recordedAt": "2026-10-20T11:47:45.758Z",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "method": "ocr",
+      "text": "DRLOGY PATHOLOGY LAB\n0123456789 I 0912345678\nAccurate\nCaring\nI\nInstant\ndrlogypathlab@drlogy.com\n105 -108, SMART VISION COMPLEX, HEALTHCARE ROAD, OPPOSITE HEALTHCARE COMPLEX. MUMBAI 689578\nwww.drlogy.com\nYash M. Patel\nSample Collected At:\nAge : 21 Years\n125, Shivam Bungalow, SG Road,\n0 35545 62336 78 1\nSex: Male\nMumbai\nRegistered on: 02:31 PM 02 Dec, 2X\nCollected on: 03:11 PM 02 Dec, 2X\nPID: 555\nRef. By: Dr. Hiren Shah\nReported on: 04:35 PM 02 Dec, 2X\nLIPID PROFILE\nInvestigation\nResult\nReference Value\nUnit\nCholesterol Total\n250.00\nHigh\n< < 200.00\nmg/dL\nSpectrophotometry\nTriglycerides\n100.00\n< 150.00\nmg/dL\nSpectrophotometry\nHDL Cholesterol\n50.00\n> 40.00\nmg/dL\nSpectrophotometry\nLDL Cholesterol\n190.00\nHigh\n< < 100.00\nmg/dL\nCalculated\nVLDL Cholesterol\n10.00\n< 30.00\nmg/dL\nCalculated\nNon-HDL Cholesterol\n100.00\n< 130.00\nmg/dL\nCalculated\nNLA - 2014\nTotal Cholesterol\nHDL Cholesterol\nLDL Cholesterol\nTriglycerides\nRECOMMENDATIONS\n(mg/dL)\n(mg/dL)\n(mg/dL)\n(mg/dL)\nOptimal\n< 40\n< 100\n< 150\nAbove Optimal\n< 200\n100 - 129\nBorderline High\n200 - 239\n130 - 159\n150 - 199\nHigh\n> 240\n< 60\n160 - 189\n200 - 499\nVery High\n> 190\n> 500\nNote :\n1. Measurements in the same patient can show physiological& analytical variations. Three serial samples 1 week apart are recommended for\nTotal Cholesterol, Triglycerides, HDL& LDL Cholesterol.\n2. As per NLA-2014 guidelines, all adults above the age of 20 years should be screened for lipid status. Selective screening of children above the\nage of 2 years with a family history of premature cardiovascular disease or those with at least one parent with high total cholesterol is\nrecommended.\nThanks for Reference\n****End of Report****\nKatatak\n1\nMedical Lab Technician\nDr. Payal Shah\nDr. Vimal Shah\n(DMLT, BMLT)\n(MD, Pathologist)\n(MD, Pathologist)\nGenerated on: 02 Dec, 202X 05:00 PM\nPage 1 of 1\nSample Collection\n0123456789",
+      "tables": [
+        {
+          "rows": [
+            [
+              "Investigation",
+              "Result",
+              "",
+              "Reference Value",
+              "Unit"
+            ],
+            [
+              "Cholesterol Total Spectrophotometry",
+              "250.00",
+              "High",
+              "< < 200.00",
+              "mg/dL"
+            ],
+            [
+              "Triglycerides Spectrophotometry",
+              "100.00",
+              "",
+              "< 150.00",
+              "mg/dL"
+            ],
+            [
+              "HDL Cholesterol Spectrophotometry",
+              "50.00",
+              "",
+              "> 40.00",
+              "mg/dL"
+            ],
+            [
+              "LDL Cholesterol Calculated",
+              "190.00",
+              "High",
+              "< < 100.00",
+              "mg/dL"
+            ],
+            [
+              "VLDL Cholesterol Calculated",
+              "10.00",
+              "",
+              "< 30.00",
+              "mg/dL"
+            ],
+            [
+              "Non-HDL Cholesterol",
+              "100.00",
+              "",
+              "< 130.00",
+              "mg/dL"
+            ]
+          ]
+        },
+        {
+          "rows": [
+            [
+              "NLA - 2014 RECOMMENDATIONS",
+              "Total Cholesterol (mg/dL)",
+              "HDL Cholesterol (mg/dL)",
+              "LDL Cholesterol (mg/dL)",
+              "Triglycerides (mg/dL)"
+            ],
+            [
+              "Optimal",
+              "",
+              "< 40",
+              "< 100",
+              "< 150"
+            ],
+            [
+              "Above Optimal",
+              "< 200",
+              "",
+              "100 - 129",
+              ""
+            ],
+            [
+              "Borderline High",
+              "200 - 239",
+              "",
+              "130 - 159",
+              "150 - 199"
+            ],
+            [
+              "High",
+              "> 240",
+              "< 60",
+              "160 - 189",
+              "200 - 499"
+            ],
+            [
+              "Very High",
+              "",
+              "",
+              "> 190",
+              "> 500"
+            ]
+          ]
+        }
+      ],
+      "confidence": 94.19
+    }
+  ]
+}

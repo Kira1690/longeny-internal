@@ -196,6 +196,18 @@ function onlyBounds(tokens: string[]): boolean {
   return sawNumber;
 }
 
+/**
+ * An interpretation-grid row: a category label and two or more bare numbers, no unit anywhere and
+ * no marker named ("At risk (Prediabetes)  5.7  6.4", "Above Optimal < 200  100- 129"). A reading
+ * needs a unit (unless its marker is unitless, and then the marker is named), so such a row can
+ * only be a band of a guide: understood, and carrying no result.
+ */
+function isGridRow(tokens: string[], dictionary: MarkerDictionary): boolean {
+  if (tokens.some(isUnit)) return false;
+  const numeric = tokens.filter((t) => parseValueToken(t) !== null || /^\d+(?:\.\d+)?-$/.test(t));
+  return numeric.length >= 2 && !mentionsMarker(tokens, dictionary);
+}
+
 /** A sentence, not a table row: this many words is prose, never `name value unit`. */
 const NARRATIVE_TOKENS = 12;
 
@@ -910,6 +922,39 @@ function provenSnippet(pageText: string, candidates: string[]): string {
   return candidates[0] as string;
 }
 
+/**
+ * The page's own lines around a table row, joined, when the row as the table gives it is not a
+ * run of the page text. Textract prints each cell as a line of its own, and a name that wraps
+ * over two lines ("GLUCOSE, FASTING," ... "PLASMA") has the result, status, range and unit
+ * between its halves, so name + result + unit in table order is not on the page in that order.
+ * The smallest run of consecutive lines around the result's line that holds every word of the
+ * name and the unit is a stretch of the page by construction. Null when no such run exists.
+ */
+function pageLinesAround(
+  pageText: string,
+  valueCell: string,
+  name: string,
+  unit: string,
+): string | null {
+  const lines = pageText.split(/\r?\n/).map(collapse).filter(Boolean);
+  const valueToken = tokensOf(collapse(valueCell)).find((t) => parseValueToken(t) !== null);
+  if (!valueToken) return null;
+  const need = [...tokensOf(name), ...(unit ? [unit] : [])].map((w) => w.toLowerCase());
+  for (let at = 0; at < lines.length; at++) {
+    if (!tokensOf(lines[at] as string).includes(valueToken)) continue;
+    const spans: [number, number][] = [];
+    for (let from = Math.max(0, at - 3); from <= at; from++)
+      for (let to = at; to <= Math.min(lines.length - 1, at + 6); to++) spans.push([from, to]);
+    spans.sort((a, b) => a[1] - a[0] - (b[1] - b[0]));
+    for (const [from, to] of spans) {
+      const run = lines.slice(from, to + 1).join(' ');
+      const have = new Set(tokensOf(run).map((w) => w.toLowerCase()));
+      if (need.every((w) => have.has(w)) && run.length <= 300) return run;
+    }
+  }
+  return null;
+}
+
 interface TableRead {
   readings: ExtractedReading[];
   unassigned: string[];
@@ -963,6 +1008,7 @@ function readTableByPlan(
       [name, collapse(cell(plan.value)), got.unit].filter(Boolean).join(' '),
       [nameCell, collapse(cell(plan.value))].filter(Boolean).join(' '),
       [name, collapse(cell(plan.value))].filter(Boolean).join(' '),
+      pageLinesAround(page.text, cell(plan.value), name, got.unit) ?? '',
     ]);
     out.readings.push(makeReading(row, name, snippet, page, dictionary, isWrapped));
     pendingName = null;
@@ -1091,7 +1137,11 @@ function parsePage(
       if (got && plausibleName(got.name, resolveName(dictionary, got.name) !== null)) {
         readings.push(makeReading(got.row, got.name, text, page, dictionary, false));
         understood++;
-      } else if (!isRangeFragment(tokensOf(text)) && !onlyBounds(tokensOf(text))) {
+      } else if (
+        !isRangeFragment(tokensOf(text)) &&
+        !onlyBounds(tokensOf(text)) &&
+        !isGridRow(tokensOf(text), dictionary)
+      ) {
         unassigned.push(text);
       }
     }
@@ -1196,6 +1246,7 @@ function parsePage(
     if (QUALITATIVE.test(line)) continue; // a qualitative result, not a reading
     if (nameless) continue; // a range fragment ("5.7 - 6.4 % pre-diabetes"), not a named result
     if (onlyBounds(tokens)) continue; // interpretation grid or reference-range prose
+    if (isGridRow(tokens, dictionary)) continue; // a band of a guide: label and bare numbers
     // Prose is not a table row. One that names a marker beside a bare number and a
     // unit is still counted, so a result stated only in a sentence is not lost silently.
     if (tokens.length >= NARRATIVE_TOKENS && !mentionsMarker(tokens, dictionary)) continue;
