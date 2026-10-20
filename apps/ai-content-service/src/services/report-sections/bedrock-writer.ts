@@ -1,9 +1,11 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { AppError, ServiceUnavailableError } from '@longeny/errors';
 import { createLogger } from '@longeny/utils';
+import { reportSectionsOutputSchema } from '@longeny/validators';
 import { explicitAwsCredentials, hasExplicitAwsKeys } from '../../config/aws.js';
 import { config } from '../../config/index.js';
 import { parseJsonObject } from '../biomarkers/extraction-model.js';
+import { recordRejectedReply } from '../rejected-replies.js';
 import { type UsageContext, classifyFailure, recordModelUsage } from '../usage/recorder.js';
 import {
   REPORT_SECTIONS_PROMPT_VERSION,
@@ -28,7 +30,24 @@ export interface SectionsModelReply {
 export function sectionsFromReply(reply: SectionsModelReply): unknown {
   const text = reply.content?.find((part) => part.type === 'text')?.text ?? '';
   if (!text) throw new AppError('Model returned no text', 502, 'AI_INVALID_RESPONSE');
-  return parseJsonObject(text);
+  let object: unknown;
+  try {
+    object = parseJsonObject(text);
+  } catch (error) {
+    recordRejectedReply('report_sections', 'no valid JSON object in the reply', text);
+    throw error;
+  }
+  // Diagnostic only: the service validates again and decides. This just keeps the raw reply
+  // (when REJECTED_REPLY_DIR is set) for a reply the contract will refuse.
+  const check = reportSectionsOutputSchema.safeParse(object);
+  if (!check.success) {
+    const reason = check.error.issues
+      .slice(0, 5)
+      .map((i) => `${i.path.join('.')}: ${i.message}`)
+      .join(' | ');
+    recordRejectedReply('report_sections', `contract: ${reason}`, text);
+  }
+  return object;
 }
 
 /**

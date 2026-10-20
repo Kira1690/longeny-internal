@@ -2,6 +2,7 @@ import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedroc
 import { createLogger } from '@longeny/utils';
 import { explicitAwsCredentials, hasExplicitAwsKeys } from '../../config/aws.js';
 import { config as appConfig } from '../../config/index.js';
+import { recordRejectedReply } from '../rejected-replies.js';
 import { type UsageContext, classifyFailure, recordModelUsage } from '../usage/recorder.js';
 import { parseDraftReply } from './parser.js';
 import { DRAFT_PROMPT_VERSION, DRAFT_SYSTEM_PROMPT, buildDraftUserPrompt } from './prompt.js';
@@ -35,6 +36,11 @@ export function interpretDraftReply(
     return { refused: true, reason: 'model_refused', detail: 'the model declined to answer' };
   }
   if (reply.stop_reason === 'max_tokens') {
+    recordRejectedReply(
+      'care_plan_draft',
+      'max_tokens',
+      reply.content?.find((part) => part.type === 'text')?.text ?? '',
+    );
     return {
       refused: true,
       reason: 'malformed_output',
@@ -46,7 +52,11 @@ export function interpretDraftReply(
     return { refused: true, reason: 'malformed_output', detail: 'the model returned no text' };
 
   const parsed = parseDraftReply(text);
-  if (!parsed.ok) return { refused: true, reason: parsed.reason, detail: parsed.detail };
+  if (!parsed.ok) {
+    // Diagnostic only, and only when REJECTED_REPLY_DIR is set; see rejected-replies.ts.
+    recordRejectedReply('care_plan_draft', `${parsed.reason}: ${parsed.detail}`, text);
+    return { refused: true, reason: parsed.reason, detail: parsed.detail };
+  }
   return { refused: false, title: parsed.title, summary: parsed.summary, items: parsed.items };
 }
 

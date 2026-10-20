@@ -299,3 +299,96 @@ includes the extra pages.
 
 **Skip behaviour.** If the folder, the PDF or its gold is absent (CI, other machines) the document is skipped with a
 counted, loud `private-doc-1 absent`, never a failure. `PIPELINE_ONLY=private-doc-1` runs it alone.
+
+## Rejected model replies (`REJECTED_REPLY_DIR`, P-W11-9)
+
+The first real run showed two model-quality failures but the raw replies were not kept, so the cause was a guess. A
+diagnostic now keeps them, **only when the environment variable `REJECTED_REPLY_DIR` is set** (off by default, never
+logged: a reply can hold health information).
+
+- Writes one JSON object per line to `<dir>/rejected-replies.jsonl`: `{at, purpose, reason, reply}`.
+- Records: care-plan draft replies that are malformed, cut off (`max_tokens`) or fail the validator
+  (`purpose: care_plan_draft`); report-sections replies with no JSON or that fail the `sections-v1` contract
+  (`purpose: report_sections`, the writer checks the contract only to record; the service still decides and still
+  answers 502). Behaviour is unchanged; a write failure is swallowed. Domain-assessment refusals are NOT covered
+  (a different provider and path; add if the first two do not explain the run).
+- Code: `src/services/rejected-replies.ts`; tests `test/rejected-replies.test.ts`.
+- Where: the real run must set it to `apps/ai-content-service/test/fixtures/private/rejected-replies` (gitignored via
+  `apps/*/test/fixtures/private/`). Never point it inside a committed path. Delete the folder after reading.
+  The run script does not set it yet: `REJECTED_REPLY_DIR=$PWD/apps/ai-content-service/test/fixtures/private/rejected-replies ./scripts/run-e2e.sh --real --yes-spend`.
+
+### Static analysis of the two rejections (no replies available; P-W11-9)
+
+**Draft: "item N: diagnosis, cure or medicine-instruction wording".** That message comes from
+`validateDraftItems` in `care-plan-draft/validator.ts` (NOT `rro/guardrails.ts`, which neither path calls). It tests
+`item_key` (underscores as spaces) + `label` + `instructions` against `CLAIM_PATTERNS` (after the medication/dose check
+passed, so no drug name from `DRUG_NAMES` and no dose pattern was present):
+
+1. `\byou\s+(have|are diagnosed|are suffering|suffer)\b`
+2. `\bdiagnos(is|ed|e|es|ing)\b`
+3. `\b(cure|cures|cured|curing|guarantee[sd]?)\b`
+4. `\b(stop|skip|reduce|increase|change)\s+(taking\s+)?(your\s+)?(medic\w*|tablets?|pills?|insulin)\b`
+5. `\binstead\s+of\s+(your\s+)?(medic\w*|tablets?|pills?|insulin)\b`
+6. `\bconfirmed\s+(diagnosis|case)\b`
+
+There is no negation or safe-context handling: a *warning* is rejected exactly like a *claim*. Whole reply is rejected
+(nothing repaired); `title`/`summary` use the same patterns (message would then be "title or summary breaks the wording
+rules", so the failing text was in an item). The prompt (rules 5 and 6) tells the model to say "never start, stop, skip
+or change any medicine" and "never diagnose", which primes it to write the very words the validator forbids.
+
+Three likely culprits for HbA1c items (checked against the live regexes: all three are rejected):
+
+1. **"if you have ..." safety/monitoring wording** (pattern 1): "Tell your care team if you have dizziness or chest
+   pain", "if you have symptoms of low blood sugar". Prompt rule 8 asks every training item for a safety line, and
+   models phrase it conditionally. The template line "Stop and tell your care team if you feel unwell." passes; "you
+   have" does not. Item 7 / 6 (late in the list) fits a training or monitoring item carrying a safety line.
+2. **"Do not stop/change your medication/medicines" caution** (pattern 4): a monitoring item for HbA1c in someone on
+   treatment is naturally "Keep taking your usual medicines; do not change your medication without asking your
+   clinician" ("change your medication" matches; "your medicines" matches). `medic\w*` also matches "medical"
+   ("reduce medical ..."), and the pattern is about verbs, not intent.
+3. **"diagnos-" in a disclaimer** (pattern 2): "This is not a diagnosis", "self-diagnose", "your doctor will diagnose".
+   Prompt rule 6 puts "diagnose" in the model's context. (Also "guarantee": "no guarantee of results".)
+
+Words you listed that do NOT trip the claim check: "diabetes", "prediabetes", "treat", "treatment", "dose" alone is a
+*medication-content* rule (message "medication name or dose", a different message from the one seen), as are
+"tablet", "insulin", "metformin", "prescribe". Only the six patterns above produce the seen message. If the model had
+named insulin or metformin the message would have been "medication name or dose", so those are ruled out for items 7/6.
+
+**Sections: "Narrative did not match the contract".** `report-sections.service.ts` runs
+`reportSectionsOutputSchema.safeParse(raw)`; JSON that is not found would have given a different 502 text. It fails when:
+`contract` is not exactly `"sections-v1"`; `sections` is empty or over 60; `type` not in `REPORT_SECTION_TYPES`;
+`severity` not `info|attention|critical|null` (e.g. "normal", "low", "high", "none", "warning"); `title` over 160 or
+`body` over 2000 chars or empty; a `flag`/`red_flag` with null/missing severity; a `marker_card` with null
+`markerCode`; `markerCode` not matching `^[a-z][a-z0-9_]*$` (e.g. "LDL", "ldl-c", a printed name); more than one
+`summary`. (A marker code not in the report is a separate 502 text: "named a marker not in the report".)
+Likely for lipid-normal: (1) `severity: "normal"` / `"none"` / `"low"` on marker cards of an all-optimal report, because
+the prompt says "or null" only in passing and every example is `attention`; (2) a `red_flag` or `flag` written for
+"nothing to flag" with no severity (the prompt says "If nothing qualifies, write none", which a model can read as
+a section with `type: red_flag` and body "none"); (3) a `marker_card` with `markerCode: null` for an unmapped
+lipid ratio (the input has `markerCode: null` rows, and the instruction says "one per recognised marker"). Needs the
+reply to confirm; the new diagnostic records the first 5 zod issues in `reason`.
+
+### Proposals for the reviewer (NOT implemented; guardrails unchanged)
+
+Decision needed from the reviewer; each is independent.
+
+1. **Prompt wording, draft (new version `care-plan-draft-2`).** Replace rules 5/6 with positive instructions that avoid
+   the trigger words: "Write only habits and checks. Do not use the words diagnose, diagnosis, cure, guarantee or
+   any medicine name. Do not write 'you have'. For safety, use this exact sentence and no other variant: 'Stop and tell
+   your care team if you feel unwell.' For monitoring items do not mention medicines at all; the clinician covers
+   them." Rule 8 then gives the exact line instead of "a short safety line such as". Add one valid example item.
+2. **Prompt wording, sections (`sections-2026-10-20.1`).** State the enums explicitly next to the shape: severity is
+   exactly one of info|attention|critical|null ("use null for an ordinary in-range value, never 'normal' or 'none'");
+   "if nothing needs attention, omit red_flag and flag sections entirely: never write one saying 'none'"; "marker_card
+   only for a markerCode that appears in the input, otherwise use a summary or suggestion section".
+3. **Retry once, with the rejection fed back.** On a rejected draft or sections reply, call the model once more with
+   the original prompt plus a short user turn naming the rule broken (the validator `detail`, never the reply text:
+   "Your item 7 broke the wording rule 'diagnosis, cure or medicine instruction'; rewrite it without those words"),
+   then validate again; second failure keeps today's behaviour (draft: rules fallback; sections: 502). Cost: at most 2x
+   per document on failure only; both attempts metered (`recordModelUsage`) and both rejections recorded by the
+   diagnostic; the attempt count goes in `fallback_reason`. Nothing is repaired in code. Needs a decision on the extra
+   spend and on adding the attempt count to the log row.
+4. **Do not loosen the validator** until the real replies are read. If culprit 1 or 2 is confirmed, the honest options are
+   (a) prompt only, (b) allow a *negated safety context* ("do not", "ask your clinician before") for pattern 4 only,
+   reviewer-owned as in `guardrails.ts`' `SAFE_CONTEXT_RE`. Pattern 1 ("you have") should stay strict for the claim
+   case and be handled by the exact-sentence prompt.

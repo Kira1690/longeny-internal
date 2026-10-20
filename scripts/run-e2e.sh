@@ -279,7 +279,9 @@ if [[ $REAL -eq 1 ]]; then
 
   echo
   echo "${BOLD}Real pipeline — suite (this is the paid part)${OFF}"
-  with_real_aws env PIPELINE_MODE=real \
+  # bun loads the repo .env (LocalStack placeholders) into any variable that is unset, so the
+  # suite gets them back; an explicitly empty value is kept and counts as unset for the SDK.
+  with_real_aws env AWS_ENDPOINT_URL= AWS_ACCESS_KEY_ID= AWS_SECRET_ACCESS_KEY= AWS_SESSION_TOKEN= PIPELINE_MODE=real \
     AUTH_URL=http://localhost:3001 USER_PROVIDER_URL=http://localhost:3002 TEST_BASE_URL=http://localhost:3004 \
     PIPELINE_COST_CEILING_USD="${PIPELINE_COST_CEILING_USD:-3.00}" \
     bun run apps/ai-content-service/test/real-pipeline.e2e.ts
