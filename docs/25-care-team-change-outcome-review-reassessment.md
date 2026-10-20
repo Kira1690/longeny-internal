@@ -198,3 +198,7 @@ The optional body `{ "asOf": "<ISO instant>" }` is the **test clock**: it evalua
 ### Environment
 
 No new variables. user-provider uses `AI_CONTENT_SERVICE_URL`; ai-content uses the existing `USER_PROVIDER_SERVICE_URL` and `HMAC_SECRET`. The new permissions are **seeded** (`bun run db:seed` in auth-service), not migrated.
+
+### Failure visibility of the report trigger
+
+The `new_report` call from the report reader is still best effort with no retry. A failure is no longer silent: ai-content writes one append-only `phi_access_log` row per failed call (`action = reassessment_trigger_failed`, `actor_id = system:report-reader`, the profile id, the document id as `resource_id`, `status_code` = the HTTP status or `0` for a network error or the 5 second timeout, `purpose = reassessment_trigger:<network|timeout|http_NNN>`) and logs a warning with ids only. No reply text or report content is stored. The report completes normally either way. To find triggers that never arrived: `SELECT occurred_at, profile_id, resource_id, purpose FROM phi_access_log WHERE action = 'reassessment_trigger_failed' ORDER BY occurred_at DESC;` in the ai-content database, then re-drive with `POST /internal/profiles/:id/reassessment-trigger`.
