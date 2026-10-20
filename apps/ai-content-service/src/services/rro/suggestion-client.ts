@@ -1,3 +1,4 @@
+import type { ClassifierRedFlagInput, RroDomain } from '@longeny/types';
 import { ServiceCallError, createLogger, createServiceClient } from '@longeny/utils';
 import { config } from '../../config/index.js';
 
@@ -21,6 +22,10 @@ export async function deliverSuggestion(input: {
   suggestedBy: 'ai_classifier' | 'rules';
   classificationId: string;
   rationale: string;
+  /** Section 8 red flags the classification detected (not the ones a clinician raised). */
+  redFlags?: ClassifierRedFlagInput[];
+  /** Domains the classification scored 4 (acute, section 7). */
+  acuteDomains?: RroDomain[];
 }): Promise<SuggestionOutcome> {
   try {
     const res = await client().post<{ data: { recorded: boolean; reason?: string } }>(

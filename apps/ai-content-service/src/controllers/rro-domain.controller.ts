@@ -1,4 +1,5 @@
 import type { RequestContext } from '@longeny/middleware';
+import { RRO_DOMAINS } from '@longeny/types';
 import type { ProfileAccessService } from '../services/profile-access.service.js';
 import { classifyAndRecord } from '../services/rro/domain-engine/classify.js';
 import { deliverSuggestion } from '../services/rro/suggestion-client.js';
@@ -37,6 +38,14 @@ export class RroDomainController {
         suggestedBy: stored.provider === 'bedrock' ? 'ai_classifier' : 'rules',
         classificationId: stored.id,
         rationale: stored.classification.overall.reasons.join('\n'),
+        // Section 8 / section 7: what makes the profile "clinical review required". Clinician-raised
+        // flags are user-provider's own records, so only the detected ones are handed over.
+        redFlags: stored.classification.redFlags
+          .filter((f) => f.source === 'detected')
+          .map((f) => ({ code: f.code, matched: f.matched })),
+        acuteDomains: RRO_DOMAINS.filter(
+          (d) => stored.classification.domains[d].status === 'acute',
+        ),
       });
       suggestionDelivered = outcome.delivered;
     }

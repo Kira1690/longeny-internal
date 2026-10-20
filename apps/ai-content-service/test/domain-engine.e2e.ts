@@ -282,8 +282,10 @@ try {
   const stateSnapshot = async () => ({
     // The route now hands the suggestion to the lead (V-W11-7): suggested_* and updated_at move
     // by design, the stage and everything else must not. Suggestions are asserted in rro-confirm.e2e.
+    // Since V-W12-5 a detected red flag also puts the profile in review (review_required / review_reason,
+    // owned by user-provider's red-flag gate); that is asserted below and in red-flags.e2e.ts.
     rro_state:
-      await core`SELECT id, profile_id, current_state, goal, entered_at, review_required, review_reason, created_at FROM rro_state WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY profile_id`,
+      await core`SELECT id, profile_id, current_state, goal, entered_at, created_at FROM rro_state WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY profile_id`,
     rro_domain_state:
       await core`SELECT * FROM rro_domain_state WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY profile_id, domain`,
     transitions:
@@ -630,6 +632,21 @@ try {
       d.classification.redFlags[0].source === 'detected',
     d.classification.redFlags,
   );
+  {
+    const flags =
+      await core`SELECT flag_key, source, classification_id, status FROM profile_red_flags WHERE profile_id = ${dadId}::uuid AND status = 'open'`;
+    const [st] =
+      await core`SELECT review_required FROM rro_state WHERE profile_id = ${dadId}::uuid`;
+    check(
+      'the detected flag reached user-provider as an open classifier flag tied to this classification, and the profile is in review',
+      flags.length === 1 &&
+        flags[0]?.flag_key === 'gi_bleeding' &&
+        flags[0]?.source === 'classifier' &&
+        flags[0]?.classification_id === d.id &&
+        st?.review_required === true,
+      { flags, st },
+    );
+  }
   check(
     'reviewRequired with a reason naming the flag; overall reverse',
     d.classification.reviewRequired &&
