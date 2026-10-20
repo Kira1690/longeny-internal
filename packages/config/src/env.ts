@@ -217,19 +217,18 @@ export const aiContentConfigSchema = requireDeployedSecrets(
      */
     RRO_AI_PROVIDER: z.enum(['bedrock', 'rules']).default('rules'),
     /**
-     * Note the `apac.` prefix. In ap-south-1 this model is only reachable through
-     * a regional inference profile — the bare model id raises
-     * `ValidationException: Invocation of model ID ... with on-demand throughput
-     * isn't supported`, which is what the previous default did on every call.
+     * RRO classifier, summaries and domain assessment. Sonnet 4.5 through the
+     * `global.` inference profile, the same as the deployed server and as
+     * BEDROCK_MODEL_ID_EXTRACTION (docs/12-model-access-and-residency.md). The old
+     * default was the `apac.` Claude 3.5 profile, which cannot complete its
+     * marketplace subscription on this account (INVALID_PAYMENT_INSTRUMENT), so a
+     * local run silently used a model nothing else uses.
      *
-     * `apac.` rather than `global.`: an inference profile decides where the
-     * request is actually served, and this payload is patient health data under
-     * India's DPDP Act. The APAC profile keeps it in the region; the global one
-     * does not promise that. Newer models exist on this account's list but are
-     * `global.`-only and not yet access-enabled, so moving to one is both an
-     * access request and a data-residency decision, not a config change.
+     * Residency is still open (gap G8): a `global.` profile may serve the request
+     * outside India, and this payload is patient health data under DPDP. Moving
+     * back to `apac.` needs the client's billing fixed first.
      */
-    BEDROCK_MODEL_ID_RRO: z.string().default('apac.anthropic.claude-3-5-sonnet-20241022-v2:0'),
+    BEDROCK_MODEL_ID_RRO: z.string().default('global.anthropic.claude-sonnet-4-5-20250929-v1:0'),
     /** Model for reading values out of lab reports when the parser cannot. `global.` profile: works on this account via the instance role. */
     BEDROCK_MODEL_ID_EXTRACTION: z
       .string()
