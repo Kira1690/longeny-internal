@@ -326,7 +326,7 @@ const USER_EXAMPLE = {
   auth_id: '22222222-2222-2222-2222-222222222222',
   email: 'vishal@example.com',
   first_name: 'Vishal',
-  last_name: 'Dafada',
+  last_name: 'Iyer',
   avatar_url: null,
   status: 'active',
   timezone: 'America/New_York',
@@ -520,7 +520,7 @@ const CONTENT_FLAG_EXAMPLE = {
 /** The list route additionally joins in who reported it. */
 const CONTENT_FLAG_ROW_EXAMPLE = {
   ...CONTENT_FLAG_EXAMPLE,
-  reporter: { first_name: 'Vishal', last_name: 'Dafada', email: 'vishal@example.com' },
+  reporter: { first_name: 'Arjun', last_name: 'Iyer', email: 'vishal@example.com' },
 };
 
 const ADMIN_ACTION_SHAPE: OpenApiFragment = {
@@ -834,7 +834,7 @@ export function createAdminRoutes(controller: AdminController) {
               auth_id: '22222222-2222-2222-2222-222222222222',
               email: 'vishal@example.com',
               first_name: 'Vishal',
-              last_name: 'Dafada',
+              last_name: 'Iyer',
               has_phone: true,
               has_date_of_birth: false,
               avatar_url: null,
@@ -1220,7 +1220,7 @@ export function createAdminRoutes(controller: AdminController) {
                     id: '4d5e6f70-8192-4a3b-9c4d-5e6f70819243',
                     email: 'vishal@example.com',
                     first_name: 'Vishal',
-                    last_name: 'Dafada',
+                    last_name: 'Iyer',
                     status: 'active',
                     created_at: '2026-07-14T08:31:00.000Z',
                   },

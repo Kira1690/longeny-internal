@@ -61,7 +61,7 @@ Response `200`:
       "role": "lead",
       "is_lead": true,
       "added_at": "2026-10-07T09:00:00.000Z",
-      "profile": { "id": "66de…", "first_name": "Ramesh", "last_name": "Dafada", "relation": "father", "is_self": false, "gender": "male" },
+      "profile": { "id": "66de…", "first_name": "Ramesh", "last_name": "Iyer", "relation": "father", "is_self": false, "gender": "male" },
       "rro_state": { "current_state": "reverse", "goal": "Reverse type-2 diabetes", "entered_at": "2026-10-01T08:00:00.000Z" },
 
       "stage": "reverse",
@@ -110,7 +110,7 @@ Every section is read **on its own**. One that cannot be read is `null` and `una
 {
   "success": true,
   "data": {
-    "profile": { "id": "…", "first_name": "Ramesh", "last_name": "Dafada", "relation": "father", "is_self": false, "gender": "male", "age_years": 46, "status": "active", "created_at": "…" },
+    "profile": { "id": "…", "first_name": "Ramesh", "last_name": "Iyer", "relation": "father", "is_self": false, "gender": "male", "age_years": 46, "status": "active", "created_at": "…" },
     "caller": { "membership_id": "…", "role": "lead", "is_lead": true },
     "consent": { "verified": false, "care_team_consent": { "consent_type": "care_coordination", "status": "granted", "granted_at": "…", "revoked_at": null }, "consents": [ … ] },
     "rro": { "current_state": "reverse", "goal": null, "entered_at": "…", "review_required": true, "review_reason": "Open red flag (1): …", "suggested_state": "reverse", "suggested_by": "rules", "suggested_at": "…", "suggested_rationale": "…", "history": [ { "id", "from_state", "to_state", "reason", "source", "override_of_review", "created_at" } ] },

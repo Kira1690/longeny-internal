@@ -67,7 +67,7 @@ PGPASSWORD=longeny_dev_password psql -h localhost -p 5434 -U longeny -d longeny_
 INSERT INTO users (id, auth_id, email, first_name, last_name)
 VALUES ('11111111-1111-1111-1111-111111111111',
         '22222222-2222-2222-2222-222222222222',
-        'vishal.test@longeny.com', 'Vishal', 'Dafada')
+        'vishal.test@longeny.com', 'Arjun', 'Iyer')
 ON CONFLICT (id) DO NOTHING;
 SQL
 ```
@@ -179,7 +179,7 @@ First call returns exactly one profile, the account's `self`:
 ```bash
 curl -s -X POST $BASE/profiles -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{
-    "relation":"father","firstName":"Ramesh","lastName":"Dafada",
+    "relation":"father","firstName":"Ramesh","lastName":"Iyer",
     "email":"ramesh@example.com","phone":"+919876543210",
     "dateOfBirth":"1958-04-12","gender":"male","goal":"Reverse type-2 diabetes"
   }' | jq
@@ -189,7 +189,7 @@ A fresh `rroState` in `intake` is returned:
 ```json
 { "success": true, "data": {
   "id": "66de1c77-…", "relation": "father", "is_self": false,
-  "first_name": "Ramesh", "last_name": "Dafada", "email": "ramesh@example.com",
+  "first_name": "Ramesh", "last_name": "Iyer", "email": "ramesh@example.com",
   "gender": "male", "status": "active",
   "has_phone": true, "has_date_of_birth": true,
   "rroState": { "current_state": "intake", "goal": "Reverse type-2 diabetes" } } }

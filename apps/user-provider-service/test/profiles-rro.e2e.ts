@@ -130,7 +130,7 @@ function RUN8() {
 r = await http('POST', '/profiles', owner.token, {
   relation: 'father',
   firstName: 'Ramesh',
-  lastName: 'Dafada',
+  lastName: 'Iyer',
   email: 'ramesh@example.com',
   phone: PHONE,
   dateOfBirth: '1958-04-12',
@@ -156,7 +156,7 @@ check(
   'every response field equals the profiles row',
   profileMatchesRow(r.body.data, created) &&
     created?.first_name === 'Ramesh' &&
-    created?.last_name === 'Dafada' &&
+    created?.last_name === 'Iyer' &&
     created?.gender === 'male' &&
     created?.is_self === false &&
     created?.account_user_id === ownerRow,

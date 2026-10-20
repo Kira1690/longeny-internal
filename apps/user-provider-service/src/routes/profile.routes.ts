@@ -139,7 +139,7 @@ const PROFILE_EXAMPLE = {
   relation: 'father',
   is_self: false,
   first_name: 'Ramesh',
-  last_name: 'Dafada',
+  last_name: 'Iyer',
   email: 'ramesh@example.com',
   gender: 'male',
   status: 'active',
