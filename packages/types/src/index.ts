@@ -18,3 +18,4 @@ export * from './care-review.js';
 export * from './provider-workspace.js';
 export * from './health-map.js';
 export * from './dashboard.js';
+export * from './outcomes-reporting.js';

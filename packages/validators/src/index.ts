@@ -164,3 +164,15 @@ export type { CaseDetailQuery, ProviderQueueQuery } from './provider-workspace.j
 // RRO Health Map (V-W13-5)
 export { healthMapDomainSchema, healthMapGoalSchema } from './health-map.js';
 export type { HealthMapGoalInput } from './health-map.js';
+
+// Outcomes and reporting (V-W13-2)
+export {
+  adherenceReportQuerySchema,
+  adminOutcomesQuerySchema,
+  transitionsReportQuerySchema,
+} from './outcomes-reporting.js';
+export type {
+  AdherenceReportQuery,
+  AdminOutcomesQuery,
+  TransitionsReportQuery,
+} from './outcomes-reporting.js';

@@ -1111,6 +1111,8 @@ export const rro_transition = pgTable(
   },
   (table) => [
     index('rro_transition_profile_idx').on(table.profile_id, table.created_at),
+    // V-W13-2: the admin report reads moves by date across every profile.
+    index('rro_transition_created_idx').on(table.created_at),
     // An override is judged against a review, so the review it was judged against must be kept.
     check(
       'rro_transition_override_has_snapshot',
@@ -1651,6 +1653,8 @@ export const profile_outcome = pgTable(
       table.period_end,
     ),
     index('profile_outcome_profile_idx').on(table.profile_id, table.period_end),
+    // V-W13-2: the admin report reads the outcome rows whose period ended in a range.
+    index('profile_outcome_period_end_idx').on(table.period_end),
   ],
 );
 
@@ -1757,6 +1761,8 @@ export const care_outcome_review = pgTable(
   },
   (table) => [
     index('care_outcome_review_profile_idx').on(table.profile_id, table.created_at),
+    // V-W13-2: the admin report counts decisions by date across every profile.
+    index('care_outcome_review_created_idx').on(table.created_at),
     check(
       'care_outcome_review_decision_check',
       sql`${table.decision} IN ('continue','adjust_plan','step_back_review','discharge_to_optimise_monitoring')`,

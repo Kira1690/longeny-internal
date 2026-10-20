@@ -322,6 +322,22 @@ const permissionDefs = [
     action: 'read',
     description: "Read the account holder's dashboard (own profiles only)",
   },
+  // ── Outcomes and reporting (Week 13, V-W13-2) ──
+  // Coarse gates; the service decides. `reports:read` is a provider's own transitions and adherence
+  // reports (an admin holds it too and is refused 403 by the service: no seats, no caseload).
+  // `admin_reports:read` is the platform-wide aggregates, admins only.
+  {
+    name: 'reports:read',
+    resource: 'reports',
+    action: 'read',
+    description: "Read a provider's own transitions and adherence reports (providers only)",
+  },
+  {
+    name: 'admin_reports:read',
+    resource: 'admin_reports',
+    action: 'read',
+    description: 'Read the platform-wide outcome aggregates (admins only, small cells suppressed)',
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -411,6 +427,8 @@ const rolePermissionMap: Record<string, string[]> = {
     // Narrowed in the service: reading needs an active seat, setting a goal the lead's.
     'health_map:read',
     'health_map:write',
+    // A provider's own caseload reports; narrowed in the service to the caller's active seats.
+    'reports:read',
   ],
   admin: permissionDefs.map((p) => p.name),
   super_admin: permissionDefs.map((p) => p.name),

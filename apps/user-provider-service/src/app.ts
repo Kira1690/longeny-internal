@@ -25,6 +25,7 @@ import { HealthMapController } from './controllers/health-map.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
 import { MarketplaceController } from './controllers/marketplace.controller.js';
 import { OnboardingController } from './controllers/onboarding.controller.js';
+import { OutcomesReportingController } from './controllers/outcomes-reporting.controller.js';
 import { ProfileController } from './controllers/profile.controller.js';
 import { ProgressController } from './controllers/progress.controller.js';
 import { ProviderController } from './controllers/provider.controller.js';
@@ -44,6 +45,7 @@ import { ClinicianNoteService } from './services/clinician-note.service.js';
 import { DashboardService } from './services/dashboard.service.js';
 import { HealthMapService } from './services/health-map.service.js';
 import { OutcomeReviewService } from './services/outcome-review.service.js';
+import { OutcomesReportingService } from './services/outcomes-reporting.service.js';
 import { ProviderQueueService } from './services/provider-queue.service.js';
 import { ReassessmentService } from './services/reassessment.service.js';
 import { RedFlagService } from './services/red-flag.service.js';
@@ -92,6 +94,9 @@ export function createApp() {
   const healthMapService = new HealthMapService(careTeam, transitionReview);
   const healthMapController = new HealthMapController(healthMapService);
   const dashboardController = new DashboardController(new DashboardService(healthMapService));
+  const outcomesReportingController = new OutcomesReportingController(
+    new OutcomesReportingService(),
+  );
   const careReviewController = new CareReviewController(
     new OutcomeReviewService(careTeam, transitionReview),
     new ReassessmentService(careTeam, profileService, transitionReview),
@@ -171,6 +176,11 @@ export function createApp() {
               name: 'Dashboard',
               description:
                 "The account holder's home screen: one call per profile, and a list of the account's profiles for the profile switcher",
+            },
+            {
+              name: 'Reports',
+              description:
+                "Outcomes and reporting: a provider's transitions and adherence across their patients, and the admin aggregates with small-cell suppression",
             },
             {
               name: 'Care Plans',
@@ -256,6 +266,7 @@ export function createApp() {
         caseDetail: caseDetailController,
         healthMap: healthMapController,
         dashboard: dashboardController,
+        outcomesReporting: outcomesReportingController,
         profileService,
       }),
     );
