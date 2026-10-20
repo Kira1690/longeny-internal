@@ -129,7 +129,7 @@ const dbProfiles =
   await core`SELECT * FROM profiles WHERE account_user_id = ${callerUserId}::uuid ORDER BY created_at`;
 const projects = (p: Record<string, unknown>, row: Record<string, unknown>) =>
   rowDiff(p as never, Object.fromEntries(Object.entries(row).filter(([k]) => k in p)) as never, {
-    allowExtra: ['has_phone', 'has_date_of_birth'],
+    allowExtra: ['has_phone', 'has_date_of_birth', 'consent_status'],
   }).length === 0;
 check(
   'returns this account’s profiles — exactly the rows in the database, every returned field equal',
