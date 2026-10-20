@@ -1,6 +1,8 @@
 /**
  * Real-pipeline acceptance (P-W11-6), prep/testing/README.md "Real pipeline acceptance".
  *
+ * Plus private-doc-1 (the owner's own report, discovered at runtime, see plan/rro/real-pipeline.md).
+ *
  * The five ORIGINAL Drlogy lab reports (test/fixtures/real-layouts/*.pdf) go through the whole
  * product path with real login tokens and real routes, and every reading, tier, domain score and
  * overall status is asserted against hand-written gold:
@@ -37,11 +39,130 @@
  *   TEST_BASE_URL=http://localhost:3014 bun run apps/ai-content-service/test/real-pipeline.e2e.ts
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { PDFDocument } from 'pdf-lib';
 import postgres from 'postgres';
 import { TEXTRACT_TABLES_USD_PER_PAGE, modelCostUsd } from '../src/services/usage/pricing.js';
+
+// ── private-doc-1: the owner's own report, discovered at runtime (gitignored folder) ─────────────
+//
+// Nothing in this file names the person, quotes the report or contains one value from it. The
+// document is found by globbing test/fixtures/private/ (first *.pdf in sorted order), its gold is
+// parsed from the sibling `<stem>.gold.md` tables and its page scans from `<stem>-N.jpg`. When the
+// folder or a file is absent (CI, other machines) the document is skipped loudly, never failed.
+// See plan/rro/real-pipeline.md "private-doc-1".
+
+const PRIVATE_DOC = 'private-doc-1';
+const PRIVATE_DIR = path.join(import.meta.dir, 'fixtures', 'private');
+
+interface PrivateGoldReading {
+  page: number;
+  name: string;
+  value: number;
+  unit: string;
+  rangeText: string;
+}
+interface PrivateDoc {
+  pdf: string;
+  jpgs: string[];
+  gold: PrivateGoldReading[];
+  declaredTotal: number | null;
+}
+
+/** One gold row per markdown table line: | printed name | value | unit | printed range | flag |. */
+export function parsePrivateGold(md: string): {
+  readings: PrivateGoldReading[];
+  total: number | null;
+} {
+  const readings: PrivateGoldReading[] = [];
+  let page = 0;
+  for (const raw of md.split('\n')) {
+    const line = raw.trim();
+    const heading = /^##\s+Page\s+(\d+)/i.exec(line);
+    if (heading) {
+      page = Number(heading[1]);
+      continue;
+    }
+    if (!line.startsWith('|')) continue;
+    const cells = line
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map((c) => c.trim());
+    if (cells.length < 4 || /^-+$/.test(cells[0] ?? '') || /^printed name$/i.test(cells[0] ?? ''))
+      continue;
+    const value = Number(cells[1]);
+    if (!Number.isFinite(value) || !cells[0]) continue;
+    readings.push({
+      page,
+      name: cells[0],
+      value,
+      unit: /^\(none\)$/i.test(cells[2] ?? '') ? '' : (cells[2] ?? ''),
+      rangeText: cells[3] ?? '',
+    });
+  }
+  const total = /Readings total:\s*(\d+)/i.exec(md);
+  return { readings, total: total ? Number(total[1]) : null };
+}
+
+export function discoverPrivateDoc(dir: string = PRIVATE_DIR): PrivateDoc | null {
+  if (!existsSync(dir)) return null;
+  const files = readdirSync(dir).sort();
+  const pdf = files.find((f) => f.toLowerCase().endsWith('.pdf'));
+  if (!pdf) return null;
+  const stem = pdf.slice(0, -4);
+  const goldName = `${stem}.gold.md`;
+  if (!files.includes(goldName)) return null;
+  const esc = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const jpgs = files
+    .map((f) => ({ f, m: new RegExp(`^${esc}-(\\d+)\\.jpe?g$`, 'i').exec(f) }))
+    .filter((x): x is { f: string; m: RegExpExecArray } => x.m !== null)
+    .sort((a, b) => Number(a.m[1]) - Number(b.m[1]))
+    .map((x) => path.join(dir, x.f));
+  const parsed = parsePrivateGold(readFileSync(path.join(dir, goldName), 'utf8'));
+  if (parsed.readings.length === 0) return null;
+  return {
+    pdf: path.join(dir, pdf),
+    jpgs,
+    gold: parsed.readings,
+    declaredTotal: parsed.total,
+  };
+}
+
+/** "1,50,000 - 4,00,000", "<1 - 2", "< 40 - 200", "6-8": numeric bounds of a printed range. */
+export function parsePrintedRange(
+  text: string,
+): { lowerOpen: boolean; low: number; high: number } | null {
+  const m = /^(<|>)?(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(text.replace(/[\s,]/g, ''));
+  if (!m) return null;
+  return { lowerOpen: m[1] !== undefined, low: Number(m[2]), high: Number(m[3]) };
+}
+
+/** Tiers the gold states (derived from the printed range): keyed by the printed name, generic. */
+export function privateExpectedTier(name: string): 'high' | 'low' | null {
+  const n = name.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (/^(s\.?g\.?p\.?t\b.*|alt|alanine.*)$/.test(n) || /\(alt\)/.test(n)) return 'high';
+  if (/^(s\.?g\.?o\.?t\b.*|ast|aspartate.*)$/.test(n) || /\(ast\)/.test(n)) return 'high';
+  if (n === 'ggt') return 'high';
+  if (n === 'lymphocytes') return 'high';
+  if (n === 'neutrophils' || n === 'eosinophils') return 'low';
+  return null;
+}
+const isLiverEnzyme = (name: string) =>
+  /s\.?g\.?[po]\.?t|\(alt\)|\(ast\)|^ggt$/i.test(name.replace(/\s+/g, ' ').trim());
+
+const privateDiscovered = discoverPrivateDoc();
+const PRIVATE_SCAN_PAGES = privateDiscovered?.jpgs.length ?? 0;
 
 // ── Estimate (pure; also printed by `run-e2e.sh --real` without --yes-spend) ──────────────────
 
@@ -54,11 +175,11 @@ const DOC_NAMES = [
   'drlogy-lipid',
 ] as const;
 // drlogy-lipid-normal has no usable benchmark tier, so its assessment never reaches the model.
-const MODEL_ASSESSMENTS_EXPECTED = 8;
-const MODEL_ASSESSMENTS_MAX = 10;
+const MODEL_ASSESSMENTS_EXPECTED = 8 + (privateDiscovered ? 1 : 0);
+const MODEL_ASSESSMENTS_MAX = 10 + (privateDiscovered ? 2 : 0);
 const ASSESS_IN = 3900;
 const ASSESS_OUT = 1500;
-const EXTRACT_PAGES_MAX = 5;
+const EXTRACT_PAGES_MAX = 5 + PRIVATE_SCAN_PAGES; // the private-doc-1 scan pages may fall back too
 const EXTRACT_IN = 4000;
 const EXTRACT_OUT = 1200;
 const SAFETY = 2;
@@ -66,7 +187,7 @@ const SAFETY = 2;
 export function costEstimate() {
   const assess = modelCostUsd(SONNET_ID, ASSESS_IN, ASSESS_OUT) ?? 0;
   const extract = modelCostUsd(SONNET_ID, EXTRACT_IN, EXTRACT_OUT) ?? 0;
-  const textract = DOC_NAMES.length * TEXTRACT_TABLES_USD_PER_PAGE;
+  const textract = (DOC_NAMES.length + PRIVATE_SCAN_PAGES) * TEXTRACT_TABLES_USD_PER_PAGE;
   const expected = textract + MODEL_ASSESSMENTS_EXPECTED * assess + EXTRACT_PAGES_MAX * extract;
   const maximum =
     textract + SAFETY * (MODEL_ASSESSMENTS_MAX * assess + EXTRACT_PAGES_MAX * extract);
@@ -78,7 +199,7 @@ function printEstimate() {
   const usd = (n: number) => `$${n.toFixed(4)}`;
   console.log('Cost estimate for one real-pipeline run (prices: src/services/usage/pricing.ts)');
   console.log(
-    `  Textract    ${DOC_NAMES.length} scans x $${TEXTRACT_TABLES_USD_PER_PAGE}/page            = ${usd(e.textract)}`,
+    `  Textract    ${DOC_NAMES.length + PRIVATE_SCAN_PAGES} scan pages x $${TEXTRACT_TABLES_USD_PER_PAGE}/page       = ${usd(e.textract)}`,
   );
   console.log(
     `  Assessment  ${MODEL_ASSESSMENTS_EXPECTED} calls x (${ASSESS_IN} in x $3/M + ${ASSESS_OUT} out x $15/M) = ${MODEL_ASSESSMENTS_EXPECTED} x ${usd(e.assess)} = ${usd(MODEL_ASSESSMENTS_EXPECTED * e.assess)}`,
@@ -196,6 +317,23 @@ const provisionalDisagreements: {
 let provisionalCompared = 0;
 let provisionalAgreed = 0;
 const perDomain = new Map<string, { n: number; agree: number }>();
+// private-doc-1 reading-quality numbers, kept apart from the Drlogy documents.
+const privateStats = {
+  ran: false,
+  gold: 0,
+  exact: 0,
+  nameKept: 0,
+  mapped: 0,
+  rangeOk: 0,
+  rangeTextOk: 0,
+  extra: 0,
+  pagesFallback: 0,
+  unmappedNames: [] as string[],
+  notExactNames: [] as string[],
+  badRangeNames: [] as string[],
+  passed: 0,
+  failed: 0,
+};
 
 function check(name: string, ok: boolean, detail?: unknown) {
   if (ok) {
@@ -352,7 +490,9 @@ const loadGold = (n: string) => ({
 });
 
 const docs = DOC_NAMES.filter((n) => ONLY.length === 0 || ONLY.includes(n));
-if (docs.length === 0) fatal(`PIPELINE_ONLY matched no document: ${ONLY.join(',')}`);
+const privateWanted = ONLY.length === 0 || ONLY.includes(PRIVATE_DOC);
+if (docs.length === 0 && !privateWanted)
+  fatal(`PIPELINE_ONLY matched no document: ${ONLY.join(',')}`);
 
 // A real run compares with provisional gold; a missing file is a set-up error, not a skip.
 if (REAL) {
@@ -468,15 +608,20 @@ try {
   if (refCount < 100) fatal('biomarker_reference is empty — run `bun run db:seed-reference`');
 
   // ── Setup through real routes ──────────────────────────────────────────────────────────────
-  console.log(`\n[ setup through real routes — ${MODE} mode, ${docs.length} document(s) ]`);
+  console.log(
+    `\n[ setup through real routes — ${MODE} mode, ${docs.length} document(s)${privateWanted ? ` + ${PRIVATE_DOC}${privateDiscovered ? '' : ' (absent)'}` : ''} ]`,
+  );
   const owners = new Map<string, Account>();
   for (const n of docs) owners.set(n, await register(`owner-${n.replace('drlogy-', '')}`));
+  const privateOwner = privateWanted && privateDiscovered ? await register('owner-private1') : null;
   const stranger = await register('stranger');
   const provider = await register('provider');
   const admin2 = await register('admin2');
   check(
     'accounts registered, tokens come from /auth/login',
-    [...owners.values(), stranger, provider, admin2].every((a) => a.token.split('.').length === 3),
+    [...owners.values(), ...(privateOwner ? [privateOwner] : []), stranger, provider, admin2].every(
+      (a) => a.token.split('.').length === 3,
+    ),
   );
 
   const superToken = await login('superadmin@longeny.com', 'SuperAdmin123!@#');
@@ -1406,6 +1551,473 @@ try {
     check(`${tag}: the refused calls stored nothing`, (after[0] as Json).n === 2, after);
   }
 
+  // ── private-doc-1: the owner's own report (see the helpers at the top of this file) ──────────
+  // Same route flow as runVariant, but the gold is parsed at runtime from the gitignored folder, so
+  // nothing about the report is in this file. Reading-quality checks here fail honestly; the other
+  // documents' checks are counted separately (privateStats) so the two never blur.
+
+  const normName = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const normUnit = (s: string | null | undefined) =>
+    (s ?? '').toLowerCase().replace(/[µμ]/g, 'u').replace(/\s+/g, '');
+  const normRange = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[\s,]/g, '');
+
+  /** The scan variant of a multi-page report: one PDF made from the page JPEGs, no text layer. */
+  async function buildPrivateScanPdf(jpgs: string[]): Promise<Uint8Array> {
+    const pdf = await PDFDocument.create();
+    for (const f of jpgs) {
+      const img = await pdf.embedJpg(new Uint8Array(readFileSync(f)));
+      const w = (img.width * 72) / 200; // the scans are 200 dpi
+      const h = (img.height * 72) / 200;
+      const page = pdf.addPage([w, h]);
+      page.drawImage(img, { x: 0, y: 0, width: w, height: h });
+    }
+    return pdf.save();
+  }
+
+  async function runPrivate(variant: 'pdf' | 'scan', owner: Account, doc: PrivateDoc) {
+    const tag = `${PRIVATE_DOC}/${variant}`;
+    console.log(`\n[ ${tag} ]`);
+    const gold = doc.gold;
+    const pageCount = Math.max(...gold.map((g) => g.page));
+    let bytes: Uint8Array = new Uint8Array(readFileSync(doc.pdf));
+    if (variant === 'scan') {
+      check(
+        `${tag}: one scan JPEG per gold page (${pageCount})`,
+        doc.jpgs.length === pageCount,
+        doc.jpgs.length,
+      );
+      bytes = await buildPrivateScanPdf(doc.jpgs);
+      const built = await PDFDocument.load(bytes);
+      check(
+        `${tag}: the page JPEGs are assembled into one image-only PDF (${pageCount} pages, under 10 MB per page) so each page goes through Textract`,
+        built.getPageCount() === pageCount && bytes.byteLength < 10 * 1024 * 1024 * pageCount,
+        { pages: built.getPageCount(), bytes: bytes.byteLength },
+      );
+      if (!REAL) {
+        skip(
+          `${tag}: upload + Textract read + model extraction fallback of the scan`,
+          'the fake OCR returns fixed text and cannot read a JPEG; needs REPORT_OCR_PROVIDER=textract',
+        );
+        skip(
+          `${tag}: readings/tiers/domain gold for the scan variant`,
+          'depends on the Textract read',
+        );
+        return;
+      }
+    }
+    const fileName = `${PRIVATE_DOC}.pdf`;
+    const profileId = await makeProfile(owner, tag.replace('/', '-'));
+    snapshots.set(profileId, await stateSnapshot([profileId]));
+
+    await guardCost(`${tag} upload`);
+    const dec = await declare(
+      owner.token,
+      profileId,
+      fileName,
+      'application/pdf',
+      bytes.byteLength,
+      `${tag} ${RUN}`,
+    );
+    check(`${tag}: report declared -> 201`, dec.status === 201 || dec.status === 200, dec.status);
+    const reportId = dec.body?.data?.report?.id as string;
+    reportIds.push(reportId);
+    const put = await putBytes(dec.body.data.upload, bytes);
+    check(`${tag}: bytes PUT to the presigned LocalStack URL`, put.ok, put.status);
+    const done = await http(AI, 'POST', `/reports/${reportId}/complete`, owner.token);
+    check(`${tag}: complete -> 2xx`, done.status >= 200 && done.status < 300, done.status);
+
+    const rep = await waitSettled(reportId, owner.token, REAL ? 240_000 : 60_000);
+    check(`${tag}: reader finished: processing_status read`, rep?.processing_status === 'read', {
+      status: rep?.processing_status,
+      error: rep?.processing_error,
+    });
+    const wantMethod = variant === 'pdf' ? 'text_layer' : 'ocr';
+    check(`${tag}: read_method ${wantMethod}`, rep?.read_method === wantMethod, rep?.read_method);
+    const [docRow] = await ai`SELECT * FROM documents WHERE id = ${reportId}::uuid`;
+    check(
+      `${tag}: documents row: profile, mime, size, status, page_count ${pageCount}`,
+      docRow?.profile_id === profileId &&
+        docRow?.mime_type === 'application/pdf' &&
+        Number(docRow?.file_size) === bytes.byteLength &&
+        docRow?.processing_status === 'read' &&
+        docRow?.page_count === pageCount,
+      { page_count: docRow?.page_count, status: docRow?.processing_status },
+    );
+    const pages =
+      await ai`SELECT page_number, method, ocr_confidence, length(text)::int AS len FROM report_pages WHERE document_id = ${reportId}::uuid`;
+    check(
+      `${tag}: ${pageCount} report_pages rows, method ${wantMethod}, non-empty text`,
+      pages.length === pageCount && pages.every((p) => p.method === wantMethod && p.len > 40),
+      pages.map((p) => ({ n: p.page_number, m: p.method, len: p.len })),
+    );
+    if (variant === 'scan')
+      check(
+        `${tag}: every page came from Textract (confidence recorded)`,
+        pages.every((p) => Number(p.ocr_confidence) > 50),
+        pages.map((p) => p.ocr_confidence),
+      );
+
+    // extraction: parser first, model for pages it cannot read. Only counts are printed.
+    await guardCost(`${tag} extraction`);
+    const ext = await http(AI, 'POST', `/reports/${reportId}/extract`, owner.token);
+    const sum = ext.body?.data ?? {};
+    console.log(
+      `  extraction: HTTP ${ext.status}, parser ${sum.byMethod?.parser ?? '?'}, model ${sum.byMethod?.model ?? '?'}, pagesFallback ${sum.pagesFallback ?? '?'}, unmapped ${(sum.unmapped ?? []).length}, unreadable ${(sum.unreadable ?? []).length}`,
+    );
+    if (ext.status !== 202)
+      console.log(
+        `  extract error: ${JSON.stringify(ext.body?.error ?? ext.body?.message ?? null).slice(0, 300)}`,
+      );
+    check(`${tag}: extract -> 202`, ext.status === 202, ext.status);
+    if (variant === 'pdf')
+      check(
+        `${tag}: the text layer is parsed by rules, no page goes to the model`,
+        sum.pagesFallback === 0 && sum.byMethod?.model === 0,
+        { pagesFallback: sum.pagesFallback, model: sum.byMethod?.model },
+      );
+    await guardCost(`${tag} readings`);
+
+    const list = await http(AI, 'GET', `/reports/${reportId}/readings`, owner.token);
+    const got: Json[] = list.body?.data ?? [];
+    check(`${tag}: GET readings -> 200`, list.status === 200, list.status);
+
+    // (c) every gold reading: value + unit exact, printed name kept, mapped?, printed range
+    const used = new Set<string>();
+    const free = (g: Json) => !used.has(g.id);
+    interface Match {
+      g: PrivateGoldReading;
+      r: Json | null;
+      exact: boolean;
+      nameKept: boolean;
+      mapped: boolean;
+      rangeOk: boolean;
+      rangeTextOk: boolean;
+    }
+    const matches: Match[] = [];
+    for (const g of gold) {
+      const nameEq = (r: Json) => normName(r.printed_name) === normName(g.name);
+      const valEq = (r: Json) => Number(r.value) === g.value;
+      const unitEq = (r: Json) => normUnit(r.unit) === normUnit(g.unit);
+      const r =
+        got.find((x) => free(x) && nameEq(x) && valEq(x) && unitEq(x)) ??
+        got.find((x) => free(x) && valEq(x) && unitEq(x)) ??
+        got.find((x) => free(x) && nameEq(x)) ??
+        null;
+      if (r) used.add(r.id);
+      const exact = r !== null && valEq(r) && unitEq(r);
+      const pr = parsePrintedRange(g.rangeText);
+      const lo =
+        r?.lab_range?.low === null || r?.lab_range?.low === undefined
+          ? null
+          : Number(r.lab_range.low);
+      const hi =
+        r?.lab_range?.high === null || r?.lab_range?.high === undefined
+          ? null
+          : Number(r.lab_range.high);
+      const rangeOk =
+        r !== null &&
+        pr !== null &&
+        hi === pr.high &&
+        (pr.lowerOpen ? lo === null || lo === pr.low : lo === pr.low);
+      matches.push({
+        g,
+        r,
+        exact,
+        nameKept: r !== null && nameEq(r),
+        mapped: r !== null && Boolean(r.marker_code),
+        rangeOk,
+        rangeTextOk: r !== null && normRange(r.lab_range?.text) === normRange(g.rangeText),
+      });
+    }
+    const extras = got.filter(free);
+    for (const m of matches) {
+      const ok = m.exact && m.nameKept;
+      check(
+        `${tag}: reading "${m.g.name}": value + unit exact, printed name kept`,
+        ok,
+        m.r
+          ? {
+              expected: { value: m.g.value, unit: m.g.unit },
+              got: { name: m.r.printed_name, value: Number(m.r.value), unit: m.r.unit },
+            }
+          : 'not extracted',
+      );
+      check(
+        `${tag}: reading "${m.g.name}": printed range ${JSON.stringify(m.g.rangeText)} kept as bounds`,
+        m.rangeOk,
+        m.r ? { got: m.r.lab_range } : 'not extracted',
+      );
+      check(
+        `${tag}: reading "${m.g.name}": mapped to a dictionary marker, or unmapped with the printed name kept (no invented marker)`,
+        m.r !== null && (m.mapped || m.nameKept),
+        m.r ? { marker: m.r.marker_code, name: m.r.printed_name } : 'not extracted',
+      );
+    }
+    check(
+      `${tag}: zero invented readings`,
+      extras.length === 0,
+      extras.map(
+        (x) => `${x.marker_code ?? 'UNMAPPED'} "${x.printed_name}" = ${x.value} ${x.unit}`,
+      ),
+    );
+    check(
+      `${tag}: reading count equals gold (${gold.length})`,
+      got.length === gold.length,
+      got.length,
+    );
+    check(
+      `${tag}: every reading is proposed and provisional before the clinician acts`,
+      got.length > 0 && got.every((g) => g.status === 'proposed' && g.provisional === true),
+      got.map((g) => g.status),
+    );
+
+    const exactN = matches.filter((m) => m.exact).length;
+    const mappedN = matches.filter((m) => m.mapped).length;
+    Object.assign(privateStats, {
+      ran: true,
+      gold: gold.length,
+      exact: exactN,
+      nameKept: matches.filter((m) => m.nameKept).length,
+      mapped: mappedN,
+      rangeOk: matches.filter((m) => m.rangeOk).length,
+      rangeTextOk: matches.filter((m) => m.rangeTextOk).length,
+      extra: extras.length,
+      pagesFallback: sum.pagesFallback ?? 0,
+      unmappedNames: matches.filter((m) => !m.mapped).map((m) => m.g.name),
+      notExactNames: matches.filter((m) => !m.exact).map((m) => m.g.name),
+      badRangeNames: matches.filter((m) => !m.rangeOk).map((m) => `${m.g.name} [${m.g.rangeText}]`),
+    });
+    readingRows.push({
+      doc: PRIVATE_DOC,
+      variant,
+      method: wantMethod,
+      expected: gold.length,
+      correct: exactN,
+      missing: matches.filter((m) => !m.exact).map((m) => m.g.name),
+      extra: extras.map((x) => `"${x.printed_name}"`),
+      wrong: [],
+      fallbackPages: sum.pagesFallback ?? 0,
+    });
+
+    // unconfirmed readings never feed the assessment
+    const pre = await http(
+      AI,
+      'POST',
+      `/profiles/${profileId}/rro/domain-classification`,
+      owner.token,
+    );
+    check(`${tag}: classification before confirmation -> 200`, pre.status === 200, pre.status);
+    check(
+      `${tag}: proposed readings are no evidence: refused insufficient_data, every domain insufficient`,
+      pre.body?.data?.refused_reason === 'insufficient_data' &&
+        Object.values<Json>(pre.body.data.classification.domains).every(
+          (d) => d.status === 'insufficient_data' && d.basis.length === 0,
+        ),
+      pre.body?.data?.refused_reason,
+    );
+
+    // (d) the provider confirms what can be confirmed: exact value + unit and a dictionary marker
+    const confirmable = matches.filter((m) => m.exact && m.mapped && m.r);
+    const confirmedIds = new Map<string, Match>();
+    let confirmFailures = 0;
+    for (const m of confirmable) {
+      const c = await http(AI, 'POST', `/readings/${m.r?.id}/confirm`, providerToken);
+      if (c.status === 200 && c.body?.data?.status === 'confirmed')
+        confirmedIds.set(m.r?.id as string, m);
+      else confirmFailures++;
+    }
+    check(
+      `${tag}: provider confirms ${confirmable.length} mapped, exact readings -> 200 confirmed`,
+      confirmFailures === 0 && confirmable.length > 0,
+      { confirmable: confirmable.length, failures: confirmFailures },
+    );
+    if (confirmable[0]) {
+      const oc = await http(AI, 'POST', `/readings/${confirmable[0].r?.id}/confirm`, owner.token);
+      check(
+        `${tag}: the owner cannot decide on a reading (403/409)`,
+        [403, 409].includes(oc.status),
+        oc.status,
+      );
+    }
+    const dbConfirmed =
+      await ai`SELECT id FROM biomarker_readings WHERE document_id = ${reportId}::uuid AND status = 'confirmed'`;
+    check(
+      `${tag}: DB agrees: ${confirmedIds.size} confirmed rows, the same ids`,
+      dbConfirmed.length === confirmedIds.size &&
+        dbConfirmed.every((d) => confirmedIds.has(d.id as string)),
+      dbConfirmed.length,
+    );
+
+    // (e) tiers: asserted only where the gold states them; the rest is informational
+    const bm = await http(AI, 'GET', `/profiles/${profileId}/benchmarks`, owner.token);
+    check(`${tag}: GET benchmarks -> 200`, bm.status === 200, bm.status);
+    const markers: Json[] = (bm.body?.data?.panels ?? []).flatMap((p: Json) => p.markers);
+    const tr: TierRow = { doc: PRIVATE_DOC, variant, total: 0, ok: 0, bad: [] };
+    const tierCounts: Record<string, number> = {};
+    for (const m of confirmedIds.values()) {
+      const t = markers.find((x) => x.marker_code === m.r?.marker_code)?.benchmark?.tier ?? 'null';
+      tierCounts[t] = (tierCounts[t] ?? 0) + 1;
+    }
+    console.log(
+      `  tiers of the ${confirmedIds.size} confirmed readings (informational): ${JSON.stringify(tierCounts)}`,
+    );
+    for (const m of matches) {
+      const want = privateExpectedTier(m.g.name);
+      if (want === null) continue;
+      const confirmedHere = m.r !== null && confirmedIds.has(m.r.id);
+      const got1 = confirmedHere
+        ? (markers.find((x) => x.marker_code === m.r?.marker_code)?.benchmark?.tier ?? null)
+        : 'not confirmed';
+      tr.total++;
+      const ok = got1 === want;
+      if (ok) tr.ok++;
+      else tr.bad.push(`${m.g.name}: gold ${want} got ${fmt(got1)}`);
+      check(`${tag}: tier ${m.g.name} -> ${want}`, ok, { gold: want, got: got1 });
+    }
+    tierRows.push(tr);
+
+    // (f) domain classification. Fake mode always runs (free) so the engine is judged on whatever
+    // was confirmed; real mode spends only when the evidence is complete.
+    const allExact = exactN === gold.length && extras.length === 0;
+    if (REAL && !allExact) {
+      check(
+        `${tag}: domain assessment NOT run — the confirmed evidence differs from gold (no money is spent on wrong evidence)`,
+        false,
+        { notExact: privateStats.notExactNames, extra: extras.length },
+      );
+      domainRows.push({
+        doc: PRIVATE_DOC,
+        variant,
+        provider: 'not run',
+        pinsTotal: 0,
+        pinsOk: 0,
+        overall: 'not run',
+        bad: ['readings differ from gold'],
+      });
+      return;
+    }
+    await guardCost(`${tag} domain assessment`);
+    const cl = await http(
+      AI,
+      'POST',
+      `/profiles/${profileId}/rro/domain-classification`,
+      owner.token,
+    );
+    check(`${tag}: domain classification -> 200`, cl.status === 200, cl.status);
+    const d = cl.body?.data;
+    const cls = d?.classification;
+    const dr: DomainRow = {
+      doc: PRIVATE_DOC,
+      variant,
+      provider: d?.provider ?? '?',
+      pinsTotal: 0,
+      pinsOk: 0,
+      overall: fmt(cls?.overall?.state),
+      bad: [],
+    };
+    if (!cls) {
+      dr.bad.push('no classification returned');
+      domainRows.push(dr);
+      return;
+    }
+    if (!REAL)
+      check(
+        `${tag}: engine answered as itself: provider rules, modelId null, no fallback`,
+        d.provider === 'rules' && d.modelId === null && d.fallbackFrom === undefined,
+        { provider: d.provider, modelId: d.modelId },
+      );
+    else
+      check(
+        `${tag}: Sonnet answered: provider bedrock, no fallback`,
+        d.provider === 'bedrock' && d.fallbackFrom === undefined,
+        { provider: d.provider, fallbackFrom: d.fallbackFrom, fallbackReason: d.fallbackReason },
+      );
+    const pin = (what: string, ok: boolean, detail: unknown, badText: string) => {
+      dr.pinsTotal++;
+      if (ok) dr.pinsOk++;
+      else dr.bad.push(badText);
+      check(`${tag}: PINNED ${what}`, ok, detail);
+    };
+    const liver = cls.domains?.liver;
+    pin(
+      'liver score 3, status reverse',
+      liver?.score === 3 && liver?.status === 'reverse',
+      { got: liver && { score: liver.score, status: liver.status } },
+      `liver: got ${fmt(liver?.score)}/${liver?.status}, pinned 3/reverse`,
+    );
+    const enzymeIds = new Set(
+      [...confirmedIds.values()]
+        .filter((m) => isLiverEnzyme(m.g.name))
+        .map((m) => m.r?.id as string),
+    );
+    const cited = new Set<string>();
+    for (const b of liver?.basis ?? []) {
+      for (const id of b.sourceIds ?? []) if (enzymeIds.has(id)) cited.add(id);
+    }
+    pin(
+      'liver basis cites at least two of ALT / AST / GGT',
+      cited.size >= 2,
+      { cited: cited.size, enzymesConfirmed: enzymeIds.size },
+      `liver basis cites ${cited.size} of ALT/AST/GGT`,
+    );
+    pin(
+      'overall state reverse',
+      cls.overall?.state === 'reverse',
+      { got: cls.overall },
+      `overall: got ${fmt(cls.overall?.state)}, pinned reverse`,
+    );
+    const others = Object.entries<Json>(cls.domains).filter(([k]) => k !== 'liver');
+    const notInsufficient = others
+      .filter(([, v]) => v.status !== 'insufficient_data')
+      .map(([k]) => k);
+    pin(
+      'every other domain is insufficient_data from this document alone (no intake attached)',
+      others.length === 7 && notInsufficient.length === 0,
+      { notInsufficient },
+      `other domains with data: ${notInsufficient.join(',') || '(domain count wrong)'}`,
+    );
+    // Not pinned by the gold: recorded, never failed.
+    console.log(
+      `  (record) reviewRequired ${fmt(cls.reviewRequired)}; domains with a score: ${
+        Object.entries<Json>(cls.domains)
+          .filter(([, v]) => v.score !== null)
+          .map(([k, v]) => `${k}=${v.score}`)
+          .join(', ') || 'none'
+      }`,
+    );
+    domainRows.push(dr);
+
+    // side effects that matter for a private upload
+    await Bun.sleep(600);
+    const usage =
+      await ai`SELECT purpose FROM ai_usage WHERE profile_id = ${profileId}::uuid OR document_id = ${reportId}::uuid`;
+    if (!REAL) check(`${tag}: fake mode metered nothing`, usage.length === 0, usage.length);
+    const [rs] =
+      await core`SELECT current_state FROM rro_state WHERE profile_id = ${profileId}::uuid`;
+    const snapNow = await stateSnapshot([profileId]);
+    const snapThen = snapshots.get(profileId);
+    check(
+      `${tag}: rro_state stage unchanged; no transition written; domain states untouched`,
+      rs?.current_state === 'intake' &&
+        Bun.deepEquals(snapNow.transitions, snapThen?.transitions) &&
+        Bun.deepEquals(snapNow.rro_domain_state, snapThen?.rro_domain_state),
+    );
+    for (const [label, token, m, p] of [
+      ['no token on the readings', null, 'GET', `/reports/${reportId}/readings`],
+      ['other account on the report', stranger.token, 'GET', `/reports/${reportId}`],
+      ['other account on the readings', stranger.token, 'GET', `/reports/${reportId}/readings`],
+      [
+        'other account on the benchmarks',
+        stranger.token,
+        'GET',
+        `/profiles/${profileId}/benchmarks`,
+      ],
+    ] as const) {
+      const r = await http(AI, m, p, token);
+      check(`${tag}: ${label} -> 401/404`, [401, 404].includes(r.status), r.status);
+    }
+  }
+
   // ── Run ─────────────────────────────────────────────────────────────────────────────────────
 
   for (const n of docs) {
@@ -1413,11 +2025,35 @@ try {
     await runVariant(n, 'pdf', owner);
     await runVariant(n, 'scan', owner);
   }
+  if (privateWanted) {
+    if (!privateDiscovered) {
+      console.log(`\n[ ${PRIVATE_DOC} ]`);
+      skip(
+        `${PRIVATE_DOC} absent`,
+        'test/fixtures/private/ has no PDF with its gold (CI or another machine)',
+      );
+    } else {
+      const p0 = passed;
+      const f0 = failed;
+      const doc = privateDiscovered;
+      const owner = privateOwner as Account;
+      if (doc.declaredTotal !== null)
+        check(
+          `${PRIVATE_DOC}: gold parsed from its markdown tables: ${doc.gold.length} readings, as declared`,
+          doc.gold.length === doc.declaredTotal,
+          { parsed: doc.gold.length, declared: doc.declaredTotal },
+        );
+      await runPrivate('pdf', owner, doc);
+      await runPrivate('scan', owner, doc);
+      privateStats.passed = passed - p0;
+      privateStats.failed = failed - f0;
+    }
+  }
 
   // ── Negative cases that need no document ─────────────────────────────────────────────────────
 
   console.log('\n[ negative cases: bad uploads ]');
-  const firstOwner = owners.get(docs[0] as string) as Account;
+  const firstOwner = (owners.get(docs[0] as string) ?? privateOwner) as Account;
   const negProfile = profileIds[0] as string;
   let r = await declare(null, negProfile, 'x.pdf', 'application/pdf', 100, 'no token');
   check('declare without a token -> 401', r.status === 401, r.status);
@@ -1614,6 +2250,27 @@ console.log(
 console.log(`  TOTAL $${totalUsd.toFixed(4)} (ceiling $${CEILING.toFixed(2)}; estimate:)`);
 printEstimate();
 console.log(`\nwall time ${((Date.now() - started) / 1000).toFixed(1)} s`);
+
+if (privateWanted && privateDiscovered) {
+  const ps = privateStats;
+  console.log(`\n══ ${PRIVATE_DOC} (isolated; owner's own report, no values printed) ══`);
+  if (!ps.ran) console.log('  did not reach the reading comparison (see the failures above)');
+  else {
+    console.log(
+      `  of ${ps.gold}: exact value+unit ${ps.exact}, printed name kept ${ps.nameKept}, mapped ${ps.mapped}, range bounds ok ${ps.rangeOk}, range text ok ${ps.rangeTextOk}, invented ${ps.extra}, pages sent to the model ${ps.pagesFallback}`,
+    );
+    console.log(`  not mapped (${ps.unmappedNames.length}): ${ps.unmappedNames.join('; ') || '-'}`);
+    console.log(
+      `  not exact value+unit (${ps.notExactNames.length}): ${ps.notExactNames.join('; ') || '-'}`,
+    );
+    console.log(
+      `  range bounds wrong (${ps.badRangeNames.length}): ${ps.badRangeNames.join('; ') || '-'}`,
+    );
+  }
+  console.log(`  checks: ${ps.passed} passed, ${ps.failed} failed (counted in the totals below)`);
+  console.log(`  other documents: ${passed - ps.passed} passed, ${failed - ps.failed} failed`);
+  console.log(`${PRIVATE_DOC}: ${ps.exact}/${ps.gold} exact, ${ps.mapped} mapped`);
+}
 
 console.log(
   `\n${passed} passed, ${failed} failed, ${skipped.length} skipped${REAL ? `, ${provisionalDisagreements.length} provisional disagreement(s) counted` : ''} (${MODE} mode)`,
