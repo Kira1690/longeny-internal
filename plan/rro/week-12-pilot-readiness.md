@@ -1,5 +1,7 @@
 # Week 12 — Pilot Readiness + Handover
 
+> **Superseded 2026-10-20** by week-14-pilot-readiness.md (readiness) and week-12-review-and-transitions.md (the Week 12 slot). Client RRO framework adopted; see `prep/planning/13-rro-domain-level-framework.md`.
+
 Dates: **Mon 2026-10-12 → Sat 2026-10-17**.
 
 Week 12 exists because Weeks 8 to 11 carry 163h of backend work against 140h of capacity.

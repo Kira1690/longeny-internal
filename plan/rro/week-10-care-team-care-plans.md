@@ -64,6 +64,22 @@ same column. No bespoke consent on the team table (D-4 kept).
 - Swagger via `documented()`; `docs/22-care-team-and-care-plans.md` for the front end.
 - Test: 4.2, 4.3, 4.5, 4.6, 4.9.
 
+## 10.7 Domain model + scoring configuration — added 2026-10-20 — V-W10-7 (6h), VG-W10-2, VG-W10-3
+Backend for this week was already 35h and is built; 10.7 is the only backend work left in
+Week 10, so the week lands at 41h on paper and 6h in practice.
+Client's RRO Classification Framework (`prep/client-documents/rro-framework/`) is the plan of
+record from this date; spec `prep/planning/13-rro-domain-level-framework.md`.
+- `rro_domain` enum (8 domains), `rro_domain_state` (score 0–4, status, baseline, goal),
+  `rro_domain_transition`; `rro_state` gains `review_required` and `suggested_state`.
+- `marker_domain` map over the 158-marker dictionary.
+- VG-W10-3: medication-burden / comorbidity rule and the critical-domain list (default: every
+  domain with a clinical Reverse indicator in §5) before the engine starts.
+- Status enum includes `insufficient_data`.
+- Scoring configuration written straight from the document (§5 indicators, §6 inputs, §7
+  scores and gating rule, §8 red flags) as versioned jsonb; Vijay reviews, no threshold
+  request to the client.
+- Test: week-11-rro-domain-tests §1.
+
 ## AI track — Pushparaj ~30h
 - P-W10-1 `report_sections` + `GET /reports/:id/sections` — 6h (1h with Vishal).
 - P-W10-2 gold set + harness — 10h (carried from W9).
@@ -84,6 +100,47 @@ same column. No bespoke consent on the team table (D-4 kept).
 User dashboard API (12h), outcomes + reporting (22h + 6h AI), admin console (6h): Week 13+.
 Verified consent (27h): Week 13+. Week 11 = tasks, notes, check-ins, adherence, outcomes
 table, rate limits. Week 12 = provider queue, case detail.
+
+## Status — 2026-10-07, end of day (resume here)
+
+> 2026-10-20: §10.7 added; not built. Build order unchanged: e2e → commit → then 10.7.
+
+**Built in the working tree, NOT committed.** `git status` shows ~58 changed/new files.
+Nothing migrated to BraveLabs, nothing deployed; that is deliberate for this week.
+
+| Card | State | Evidence (each run by its builder on fresh ports, real Postgres) |
+|---|---|---|
+| V-W10-1 schema/migration/permissions/deactivation | built | migration 0005 applied; `care-team-schema.e2e` 18/18; 17 permission rows seeded |
+| V-W10-2/3/4 team CRUD, resolver, ai-content switch, negative suite | built | `care-team.e2e` 102/102; 3.5 cross-service verified; `verify-permissions.ts` OK |
+| V-W10-5/6 care plans | built | `care-plan.e2e` 87/87 |
+| P-W10-1/4 report_sections + narrative | built | migration 0010; `report-sections.test` 25, `report-sections.e2e` 48; all ai-content e2e re-run green |
+| P-W10-2/3 gold set + prompt tuning | built | 341 unit; parser-only floors asserted; model run 100% on 20 reports ($0.47) |
+| M-W10-1 gateway gate `/care-team/my-patients` | built | gateway e2e §5b written, **not run** |
+| M-W10-4 Textract real scans | done | `infrastructure/ops/textract-real-scan-check.md`, gap G19 |
+| M-W10-5 pricing | done | `infrastructure/ops/pricing-verification.md`, version 2026-10-07 |
+| AWS account guard (unplanned) | built | ai-content refuses boot on wrong account; CARRY-FORWARD D15 |
+| M-W10-2 deploy, M-W10-3 SNS subscriber, VG-W10-1 | not applicable / waiting | G11, G2, G4 |
+
+Repo gates at end of day: `bun run typecheck` 15/15 clean; `bun run lint` 0 errors, 594
+warnings; ai-content `bun test test/*.test.ts` 341 pass.
+
+**Not yet done (tomorrow, in this order):**
+1. Full `./scripts/run-e2e.sh` on fresh services (the runner now includes the W9/W10
+   suites). It was started and stopped at the user's request; the old :3002–:3004
+   services were killed, so the runner will boot fresh code. Needs w7pg, w7redis,
+   w7mail, w8s3 running (all were).
+2. Fix whatever that run shows; then commit in longeny-internal, by role:
+   Kira for user-provider/gateway-config/aws guard, Pushparaj for ai-content sections,
+   gold set, prompt; Milan for gateway, pricing, ops notes. Plain messages, no trailer.
+3. Seams: G22 is closed by the resolver switch (sections reads use `assertCanRead` →
+   `providerHasAccess` → user-provider resolver); G31 (care-plan membership shim) is open.
+4. Update `prep/planning/12-...md` §6 decisions with what was actually built (G25, G27).
+
+5. **2026-10-20 — client RRO framework document** makes domain-level RRO mandatory; see G33.
+   Week 10 gains V-W10-7 (domain model + marker→domain mapping), VG-W10-2 (scoring
+   configuration from the document) and VG-W10-3 (medication layer, critical domains). The W10–W14 plan of record is the sheet named in G33.
+
+All open items: [week-10-gaps.md](./week-10-gaps.md), G1–G33.
 
 ## Week 10 exit criteria
 Spec §9. In one line: a lead builds a team the owner confirms, the team sees exactly one

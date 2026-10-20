@@ -1,0 +1,34 @@
+# Week 11 — Domain-level RRO engine, physician gate, tasks and check-ins
+
+Proposed 27–31 Oct 2026. Spec `prep/planning/13-rro-domain-level-framework.md`; tests
+`prep/testing/week-11-rro-domain-tests.md`. Replaces [week-11-integration-qa.md](./week-11-integration-qa.md)
+(integration + eval content moves to Weeks 12 and 14).
+
+## Backend — Vishal 35h
+- **V-W11-6 Deterministic domain scoring engine — 10h.** Inputs A–D (incl. functional inputs
+  and the medication layer) → score 0–4 per domain → overall by gating rule (§7); a red
+  flag → overall Reverse + `review_required`. Config version on every classification. Tests §2.
+- **V-W11-8 Functional assessment inputs — 4h.** Grip, mobility, balance, walking, VO2, daily
+  living as intake fields; wearables import endpoint only if the client confirms (F4).
+- **V-W11-7 Physician-confirm gate — 6h.** Classifier writes `suggested_state` only;
+  `POST /profiles/:id/rro-state/confirm` lead-only; `source: ai_classifier` never written
+  again (§13). Tests §4.
+- **V-W11-1 Care plan tasks + clinician notes — 6h.** `item_key` join from Week 10.
+- **V-W11-2 Check-ins API + missed check-in reminder — 6h.**
+- **V-W11-3 Adherence + outcomes table — 4h.**
+- V-W11-5 cross-tenant suite — 1h/week ongoing, covers every profile-scoped route through Week 13.
+  (Rate limits moved to Week 13 as V-W13-7.)
+
+## AI — Pushparaj 26h
+- **P-W11-3 AI domain assessment — 10h.** Same output shape as the engine; §2–§4 wording
+  in the prompt; compared against the engine on the fixture set. Tests §7.
+- **P-W11-4 Per-domain eval fixtures — 6h.** The document's worked examples (§1, §9, §11); regression fails the build.
+- **P-W11-5 OCR table-parsing fix (G19) — 4h.** Values from OCR table rows, not line text.
+- P-W11-1 eval harness + guardrails — 4h. P-W11-2 plan draft generation — 2h start.
+
+## DevOps — Milan 6h: M-W11-1 CI for the new suites, staging refresh, deploy Week 11 cards.
+## Vijay 4h: VG-W11-1 plan item categories + adherence definition.
+
+## Exit
+Eight domain statuses on every classified profile; overall by gating; no AI-sourced
+transition rows after the gate date; a week of check-ins yields an adherence number.

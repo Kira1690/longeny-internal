@@ -174,10 +174,14 @@ health data. Every isolation test passed against it, because they ran serially.
 | 8 | [week-08-reports-benchmarks-scoring.md](./week-08-reports-benchmarks-scoring.md) | biomarker readings, reference ranges, trends, pillar scoring |
 | — | [week-08-workspace.md](./week-08-workspace.md) | clinician queue + patient workspace — **deferred, no slot yet** |
 | 9 | [week-09-care-plans-checkins.md](./week-09-care-plans-checkins.md) | document/care-plan builder, check-ins, adherence |
-| 10 | [week-10-care-team-care-plans.md](./week-10-care-team-care-plans.md) | care team model, access resolver, care plans with versioning — planned 2026-10-07 |
+| 10 | [week-10-care-team-care-plans.md](./week-10-care-team-care-plans.md) | care team model, access resolver, care plans with versioning — planned 2026-10-07; §10.7 domain model + scoring config added 2026-10-20 |
 | — | [week-10-dashboards-reporting.md](./week-10-dashboards-reporting.md) | user dashboard, outcomes, reporting — **moved to Week 13+** |
-| 11 | [week-11-integration-qa.md](./week-11-integration-qa.md) | E2E family flows, AI eval, hardening |
-| 12 | [week-12-pilot-readiness.md](./week-12-pilot-readiness.md) | backend tail, security pass, production deploy, handover |
+| 11 | [week-11-domain-rro.md](./week-11-domain-rro.md) | domain scoring engine, AI domain assessment, physician-confirm gate, tasks, check-ins, adherence |
+| 12 | [week-12-review-and-transitions.md](./week-12-review-and-transitions.md) | red-flag override + acute, transition exit criteria, provider queue, case detail |
+| 13 | [week-13-health-map-dashboard.md](./week-13-health-map-dashboard.md) | RRO health map, functional + wearable inputs, dashboard, outcomes, admin, consent part 1 |
+| 14 | [week-14-pilot-readiness.md](./week-14-pilot-readiness.md) | scoring review, consent part 2, security pass, load, production, handover |
+
+**Plan of record for RRO classification from 2026-10-20:** the client's framework document, `prep/client-documents/rro-framework/`, specified in `prep/planning/13-rro-domain-level-framework.md`. Old week-11/12 files are marked superseded.
 
 Open design awaiting a scope decision:
 **Week 8 is reports, benchmarks and scoring**, not the clinician workspace — reassigned

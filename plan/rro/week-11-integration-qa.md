@@ -1,5 +1,7 @@
 # Week 11 — Integration, AI Eval, Hardening
 
+> **Superseded 2026-10-20** by week-11-domain-rro.md. Client RRO framework adopted; see `prep/planning/13-rro-domain-level-framework.md`.
+
 Plan rows 20–22.
 
 ## 11.1 End-to-end family flows — 10h BE + 4h AI — Vishal/Pushparaj

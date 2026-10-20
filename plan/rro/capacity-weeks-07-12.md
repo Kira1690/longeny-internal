@@ -1,5 +1,7 @@
 # Capacity — Weeks 7 onward
 
+> **2026-10-20:** week contents for 10–14 are now in the week files and the shared task sheet (client RRO framework adopted). The arithmetic below still holds: finish Week 14.
+
 > **Superseded in part, 2026-09-14.** The per-week tables below still describe the work
 > correctly, but the **finish date and the Week 8 contents are out of date**. Two things
 > changed after they were written:

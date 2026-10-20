@@ -131,6 +131,18 @@ rebuild here.**
    doesn't exist on our account, and bucket names are global) in `us-east-1` with the
    placeholder key `test`. ai-content now refuses to boot in production on the LocalStack
    bucket name, and uses the instance role instead of the placeholder key.
+15. **With placeholder keys the SDK's default chain reaches `~/.aws`, and on a developer
+   machine that is a different account** (730732747913, not ours). A local run with
+   `RRO_AI_PROVIDER=bedrock` or `REPORT_OCR_PROVIDER=textract` and no project
+   credentials would have billed that account and sent report text to it. Since
+   2026-10-07 ai-content calls STS at boot whenever a paid provider is on and refuses to
+   start unless the caller account equals `AWS_ACCOUNT_ID` (default 836533914754).
+   Two more things keep local tests safe by accident, and should not be relied on: the
+   `.env` exports `AWS_ACCESS_KEY_ID=test`, which shadows `~/.aws` and fails signing; and
+   `AWS_ENDPOINT_URL=http://localhost:4566` sends every AWS call to LocalStack. The
+   defaults `RRO_AI_PROVIDER=rules` and `REPORT_OCR_PROVIDER=fake` mean the suites never
+   sign anything. Real AWS from a laptop: `source internal-notes/aws/env.sh` and unset
+   `AWS_ENDPOINT_URL`.
 14. **S3 enforces upload size and type only if both are signed headers.** The SDK signs
    `content-length` by default but not `content-type`. Both are now signed; LocalStack
    with `S3_SKIP_SIGNATURE_VALIDATION=0` proves S3 refuses a mismatch (its default skips
@@ -216,6 +228,22 @@ Spec `prep/planning/12-week10-care-team-and-care-plans.md`; plan
 **consent bridge**: a member lands `pending_consent` and the account holder confirms through
 the existing self-attested `consent:grant` path; `consent_id` re-points to verified consent
 when that ships (D-4 kept, no bespoke consent). The XLS has not been edited to match.
+
+### 2026-10-20 — client RRO Classification Framework adopted as plan of record
+
+`prep/client-documents/rro-framework/LONGENY_RRO_Classification_Framework.docx`; spec
+`prep/planning/13-rro-domain-level-framework.md`; register row G33. Domain-level RRO (8
+domains, 0–4 scores, gating rule, acute, red-flag override, exit criteria, health map,
+physician-confirm) is in scope Weeks 10–14; parameters and scoring come **from the document
+itself**, no threshold request. Week files 11–14 rewritten. Shared task sheet:
+`~/Downloads/Meet-Recordings/longeny-tasks-weeks-5-14.xlsx`.
+
+**D17 — repo sync, checked 2026-10-20.** Source under `apps/` and `packages/` is identical between the client repo and this repo's HEAD (0 differing files; this repo additionally holds booking-service, payment-service, tests, eval, scripts, and the uncommitted Week 10 work). The client repo held 12 frontend docs, `infrastructure/terraform/` and `tests/` that never existed here; mirrored into `docs/delivered/`, `infrastructure/terraform/`, `tests/` (uncommitted). Internal `docs/` remains the newer set.
+
+**D16 — the classifier moves the stage itself.** `rro-ai.service.ts` records a transition with
+`source: ai_classifier` whenever confidence ≥ 0.70 (both repos). Framework §13 forbids it.
+Until V-W11-7 ships, never tell the client "AI never moves a stage"; say "only above a 0.70
+floor, audited, gate planned".
 
 ---
 

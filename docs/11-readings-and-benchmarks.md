@@ -60,6 +60,8 @@ Not yours = **404**, never 403.
 | `PATCH /readings/{readingId}` | booked provider | Correct value, unit or marker (writes a new reading) |
 | `POST /readings/{readingId}/confirm` | booked provider | Confirm |
 | `POST /readings/{readingId}/reject` | booked provider | Reject |
+| `POST /reports/{reportId}/sections/generate` | owner, booked provider | Write the report narrative (see *Report narrative*). 200. |
+| `GET /reports/{reportId}/sections?type=` | owner, booked provider | The narrative, one row per section |
 | `GET /biomarkers/panels` | any signed-in | Panels in the client's sheet |
 | `GET /biomarkers/reference?panel=` | any signed-in | The client's tiers |
 
@@ -125,6 +127,61 @@ hold them, so a sex- or age-specific range is only applied when you pass them.
   kept; a new one replaces it, already `confirmed`.
 - `confirm` only from `proposed`, and only if the marker is recognised.
 - Errors: `409 READING_STATE` (already decided), `409 UNMAPPED_MARKER`, `409 UNKNOWN_MARKER`.
+
+### Report narrative (sections)
+
+The written part of a report — summary, flags, marker cards, suggestions, next steps — is
+stored as one row per section, so you lay it out in any order. Two endpoints, both on a
+report:
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/reports/{id}/sections/generate` | Writes the narrative; replaces any earlier one. `200`. At most 10 per minute per account. |
+| `GET` | `/reports/{id}/sections?type=` | Stored sections, ordered by `sort_order`. `type` is optional. |
+
+**Auth.** Bearer token with `documents:read` (`403` without it). Allowed for the account that
+owns the profile, or a provider with an active booking for it. Anyone else gets `404`, the same
+answer as for a report that does not exist. Both calls are written to the access log.
+
+**Generate** needs the report to be `read` and to have at least one non-rejected reading. It is
+written from confirmed and proposed values and their tiers; text built on a value a clinician
+has not confirmed says so. Running it again replaces the report's sections in one step.
+
+**A section**
+
+```json
+{
+  "id": "6f1c2a40-0000-4000-8000-000000000101",
+  "report_id": "6f1c2a40-0000-4000-8000-0000000000bb",
+  "profile_id": "6f1c2a40-0000-4000-8000-0000000000aa",
+  "section_type": "flag",
+  "sort_order": 1,
+  "marker_code": "hba1c",
+  "title": "HbA1c is high",
+  "body": "HbA1c is 6.2 %, which is high. The optimal band is 5.2 to 5.4 %. ...",
+  "severity": "attention",
+  "model": "deterministic",
+  "prompt_version": "sections-rules-1",
+  "created_at": "2026-10-07T10:00:00.000Z"
+}
+```
+
+- `section_type`: `summary`, `red_flag`, `flag`, `marker_card`, `suggestion`, `next_step`.
+- `sort_order`: position in the whole report, from 0. Sort by it. Types come in the order listed
+  (summary first, next steps last); filtering by `type` keeps that order.
+- `marker_code`: set for a section about one marker, `null` for report-wide ones.
+- `severity`: `info`, `attention`, `critical`, or `null`. Always set on `flag` and `red_flag`.
+- `model`: the model id, or `deterministic` when no model wrote it. `prompt_version` pairs with it.
+- `GET` returns `{ success, data: [section], meta }` and nothing about layout. An empty array
+  means no narrative has been written yet: call generate.
+
+**Errors**: `400` malformed id or unknown `type`; `401`; `403` no `documents:read`; `404` not
+your report; `409 REPORT_STATE` (report not read yet); `409 NO_READINGS` (nothing to write
+from — extract first); `429` too many generates; `502 AI_INVALID_RESPONSE` (the writer's reply
+was unusable, nothing saved); `503` a dependency is down.
+
+Sections describe where values sit and what to raise with a clinician. They are not a
+diagnosis and must not be presented as one.
 
 ## 4. Showing it
 

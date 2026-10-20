@@ -109,8 +109,15 @@ Current RRO state + the last 20 transitions.
   ] } }
 ```
 
-States: `intake → reverse → restore → optimise` (transitions are not restricted to a
-fixed order; the AI classifier or a clinician may move to any state).
+States: `intake → reverse → restore → optimise`. Allowed moves: forward one step, or back
+one step (`optimise → restore`, `restore → reverse`, `reverse → intake`). Today the AI
+classifier records a move itself when its confidence is ≥ 0.70; below that it is advisory.
+
+**Planned change (RRO framework, Week 11):** the classifier will only write a
+`suggested_state`; the lead physician confirms via `POST /profiles/:id/rro-state/confirm`
+and only then does `current_state` change. Domain-level statuses (8 domains, score 0–4) and
+`review_required` (red-flag override) are added in the same track; see
+`plan/rro/week-11-domain-rro.md`.
 
 ---
 
