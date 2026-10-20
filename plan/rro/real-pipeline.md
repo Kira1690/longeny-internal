@@ -442,3 +442,38 @@ Not covered: the dictionary-dependent part of the extraction system prompt (the 
 **CI.** `.github/workflows/ci.yml` job `ai-evals` (after lint/typecheck, no AWS, placeholder env from `scripts/ci-env.sh`, one Postgres container migrated for ai-content): `bun run eval` (19 checks), `test/domain-eval.test.ts`, and `bun test test/*.test.ts` for ai-content.
 
 **Paid scripts refuse in CI.** `src/config/paid-run-guard.ts` (`paidRunRefusal`): when `CI` or `GITHUB_ACTIONS` is true the run is refused unless `ALLOW_PAID_RUN_IN_CI=1`. Applied to `eval --model --spend`, `eval:domains:model --spend`, `gold:eval --with-model`, `run-classifier-eval.ts bedrock`, `test/real-pipeline.e2e.ts` in `PIPELINE_MODE=real`, and `scripts/run-e2e.sh --real`. Dry runs (estimates) are not guarded. Tested in `test/paid-run-guard.test.ts`.
+
+## P-W12-2 Section 7 end to end: the `--real` backlog (PENDING, 2026-10-20)
+
+**Status: pending.** `apps/ai-content-service/test/section7-flow.e2e.ts` is built and green in FAKE mode (rules
+providers, fake OCR, no AWS). The paid counterpart has **not been run**; nothing below is proven until a
+`--real --yes-spend` run says so.
+
+**Overlap, by design.** `real-pipeline.e2e.ts` already runs report sections (stage 1), the care plan draft
+(stage 2) and the domain classification with a real model, per Drlogy document, and asserts model provenance and
+metering there (see "The three stages"). Do NOT duplicate those paid calls in the section 7 suite. The section 7
+suite owns what the pipeline does not do: the owner/lead visibility split, the approval, the task
+materialisation, the stage walk, and the red flag gate (raise, block, step back, clear, approve), in one chain
+on one profile.
+
+What a paid run would additionally assert for P-W12-2 (none of it can be asserted with the rules providers):
+
+1. **Model draft provenance carried through approval.** With `RRO_AI_PROVIDER=bedrock` the draft's `generation`
+   jsonb is provider `bedrock`, `model` = `BEDROCK_MODEL_ID_RRO`, `promptVersion` `care-plan-draft-*`, no
+   `fallbackFrom`; the lead's edit of the placeholder and the approval keep that `generation` byte for byte, and
+   the owner still never receives it. (Fake mode proves the same carry-through for the rules provenance.)
+2. **Metering for the stages of the chain** (`ai_usage`, linked to the profile and the document): one
+   `report_sections` row and one `care_plan_draft` row per generation, tokens > 0, cost > 0 = tokens x price; the
+   v2 draft adds a second `care_plan_draft` row; the placeholder edit, the approval, the stage confirms and the
+   red flag calls add none. Fake mode asserts the converse: no row of those purposes, nothing billed.
+3. **The red flag gate with a model draft:** approving a model-written v2 under an open flag is 409
+   `CLINICAL_REVIEW_REQUIRED` exactly as for a rules draft, and the model-written draft is still refused
+   `CARE_PLAN_CLINICIAN_ITEMS_PENDING` until the placeholder is replaced (the model never writes a prescription).
+4. **A real classifier flag:** `drlogy-fpg-abnormal` (315 mg/dL, domain pin allows acute 4) with the model could
+   raise a `classifier` flag (source `classifier`, `classification_id` set) with no clinician call; the same
+   block/step-back/clear sequence must then hold. Rules never raise it for the HbA1c document used here.
+5. **Wording gate on model text** (claims, diagnosis, dose) on every v2 item after the lead's edit, as in stage 2.
+
+Cost: no new paid call is needed if these ride on the existing `real-pipeline.e2e.ts` stages (items 1, 2, 5);
+items 3 and 4 add one extra Sonnet draft call each (about the price of one draft in the estimate table). Not
+scheduled; add to the next paid acceptance run.
