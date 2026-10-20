@@ -57,3 +57,22 @@ export interface ReferenceTier {
   min: number | null;
   max: number | null;
 }
+
+/**
+ * What a report's written narrative is made of. One row per section, so the
+ * front end lays them out in any order and a template is only a layout.
+ * Listed in the order a report reads: the summary first, next steps last.
+ */
+export const REPORT_SECTION_TYPES = [
+  'summary',
+  'red_flag',
+  'flag',
+  'marker_card',
+  'suggestion',
+  'next_step',
+] as const;
+export type ReportSectionType = (typeof REPORT_SECTION_TYPES)[number];
+
+/** How much a section asks of the reader. Never a diagnosis. */
+export const REPORT_SECTION_SEVERITIES = ['info', 'attention', 'critical'] as const;
+export type ReportSectionSeverity = (typeof REPORT_SECTION_SEVERITIES)[number];

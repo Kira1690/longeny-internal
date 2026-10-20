@@ -51,6 +51,31 @@ function requireDeployedSecrets<Output extends BaseConfig, Def extends z.ZodType
   });
 }
 
+/**
+ * A service address that has a harmless localhost default in development but
+ * must be named explicitly once deployed. Falling back to localhost in
+ * production does not fail loudly: it sends internal calls to nothing, and the
+ * code that treats an unreachable peer as "no" answers every request with a
+ * refusal that looks like a policy decision.
+ */
+function requireInDeployed<Output extends BaseConfig, Def extends z.ZodTypeDef, Input>(
+  schema: z.ZodType<Output, Def, Input>,
+  keys: readonly (keyof Output & string)[],
+) {
+  return schema.superRefine((cfg, ctx) => {
+    if (cfg.NODE_ENV !== 'production' && cfg.NODE_ENV !== 'staging') return;
+    for (const key of keys) {
+      if (!cfg[key]) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key],
+          message: `must be set when NODE_ENV=${cfg.NODE_ENV}`,
+        });
+      }
+    }
+  });
+}
+
 export const baseConfigSchema = requireDeployedSecrets(baseConfigShape);
 
 /** Every service the gateway fronts, by the name its health report uses. */
@@ -119,29 +144,34 @@ export const authConfigSchema = requireDeployedSecrets(
 
 export type AuthConfig = z.infer<typeof authConfigSchema>;
 
-export const userProviderConfigSchema = requireDeployedSecrets(
-  baseConfigShape.extend({
-    USER_PROVIDER_SERVICE_PORT: z.coerce.number().default(3002),
-    CORE_DATABASE_URL: z.string().min(1),
-    AUTH_SERVICE_URL: z.string().url().default('http://localhost:3001'),
-    BOOKING_SERVICE_URL: z.string().url().default('http://localhost:3003'),
-    AI_CONTENT_SERVICE_URL: z.string().url().default('http://localhost:3004'),
-    PAYMENT_SERVICE_URL: z.string().url().default('http://localhost:3005'),
-    S3_UPLOADS_BUCKET: z.string().default('longeny-uploads'),
-    S3_EXPORTS_BUCKET: z.string().default('longeny-exports'),
-    // Delivery for dependent-profile notifications. This service owns the
-    // targets and the log, so it owns the send.
-    SMTP_HOST: z.string().default('localhost'),
-    SMTP_PORT: z.coerce.number().default(1025),
-    SMTP_FROM: z.string().default('noreply@longeny.com'),
-    SMTP_USER: z.string().default(''),
-    SMTP_PASSWORD: z.string().default(''),
-    KMS_KEY_ID: z.string().default(''),
-    AWS_REGION: z.string().default('us-east-1'),
-    AWS_ACCESS_KEY_ID: z.string().default('test'),
-    AWS_SECRET_ACCESS_KEY: z.string().default('test'),
-    AWS_ENDPOINT_URL: z.string().default('http://localhost:4566'),
-  }),
+export const userProviderConfigSchema = requireInDeployed(
+  requireDeployedSecrets(
+    baseConfigShape.extend({
+      USER_PROVIDER_SERVICE_PORT: z.coerce.number().default(3002),
+      CORE_DATABASE_URL: z.string().min(1),
+      AUTH_SERVICE_URL: z.string().url().default('http://localhost:3001'),
+      // Optional here, required when deployed (see requireInDeployed). The access
+      // resolver asks booking whether a provider has an engagement with a patient.
+      BOOKING_SERVICE_URL: z.string().url().optional(),
+      AI_CONTENT_SERVICE_URL: z.string().url().default('http://localhost:3004'),
+      PAYMENT_SERVICE_URL: z.string().url().default('http://localhost:3005'),
+      S3_UPLOADS_BUCKET: z.string().default('longeny-uploads'),
+      S3_EXPORTS_BUCKET: z.string().default('longeny-exports'),
+      // Delivery for dependent-profile notifications. This service owns the
+      // targets and the log, so it owns the send.
+      SMTP_HOST: z.string().default('localhost'),
+      SMTP_PORT: z.coerce.number().default(1025),
+      SMTP_FROM: z.string().default('noreply@longeny.com'),
+      SMTP_USER: z.string().default(''),
+      SMTP_PASSWORD: z.string().default(''),
+      KMS_KEY_ID: z.string().default(''),
+      AWS_REGION: z.string().default('us-east-1'),
+      AWS_ACCESS_KEY_ID: z.string().default('test'),
+      AWS_SECRET_ACCESS_KEY: z.string().default('test'),
+      AWS_ENDPOINT_URL: z.string().default('http://localhost:4566'),
+    }),
+  ),
+  ['BOOKING_SERVICE_URL'],
 );
 
 export type UserProviderConfig = z.infer<typeof userProviderConfigSchema>;
@@ -200,6 +230,17 @@ export const aiContentConfigSchema = requireDeployedSecrets(
       .string()
       .default('global.anthropic.claude-sonnet-4-5-20250929-v1:0'),
     AWS_BEDROCK_REGION: z.string().default('ap-south-1'),
+    /**
+     * The only AWS account a Bedrock or Textract call may be billed to. With no
+     * explicit keys the SDK walks its default chain, and on a developer machine
+     * that chain ends at ~/.aws — which may belong to someone else's account.
+     * The service checks the caller identity at boot whenever a paid provider
+     * is enabled and refuses to start on a mismatch.
+     */
+    AWS_ACCOUNT_ID: z
+      .string()
+      .regex(/^\d{12}$/)
+      .default('836533914754'),
     BEDROCK_MODEL_ID_PRIMARY: z.string().default('meta.llama3-1-70b-instruct-v1:0'),
     BEDROCK_MODEL_ID_LIGHT: z.string().default('meta.llama3-1-8b-instruct-v1:0'),
     BEDROCK_EMBEDDING_MODEL_ID: z.string().default('amazon.titan-embed-text-v2:0'),

@@ -107,3 +107,4 @@ export type { DeclareReport, ReportTimelineQuery, UpdateReport } from './reports
 // Biomarker extraction
 export * from './readings-extraction.js';
 export * from './biomarkers.js';
+export * from './report-sections.js';

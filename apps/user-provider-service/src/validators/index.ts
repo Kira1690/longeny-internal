@@ -6,6 +6,7 @@ import {
   RRO_TRANSITION_SOURCES,
 } from '@longeny/types';
 import { z } from 'zod';
+import { careTeamRoleEnum } from '../db/schema.js';
 
 // Re-export shared validators
 export {
@@ -362,3 +363,93 @@ export const updateGoalSchema = z.object({
 export const goalProgressSchema = z.object({
   currentValue: z.number(),
 });
+
+// ── Care plans ──
+
+export const CARE_PLAN_FREQUENCIES = ['daily', 'weekly', 'custom'] as const;
+
+/**
+ * One trackable line of a care plan. `item_key` is the stable identity the
+ * adherence record joins on, so it is a machine key (snake_case) and never the
+ * label a clinician may reword in the next version.
+ */
+export const carePlanItemSchema = z.object({
+  item_key: z
+    .string()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/, 'item_key must be snake_case'),
+  label: z.string().min(1).max(200).trim(),
+  category: z.string().min(1).max(60).trim().optional(),
+  frequency: z.enum(CARE_PLAN_FREQUENCIES),
+  target_count: z.number().int().min(1).max(1000),
+  instructions: z.string().max(2000).optional(),
+});
+
+/** POST /profiles/:profileId/care-plans and PUT …/care-plans/:planId — the full content of a version. */
+export const carePlanContentSchema = z
+  .object({
+    title: z.string().min(1).max(200).trim(),
+    summary: z.string().max(5000).optional(),
+    items: z.array(carePlanItemSchema).max(100).default([]),
+    notes_for_patient: z.string().max(5000).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.items.forEach((item, index) => {
+      if (seen.has(item.item_key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['items', index, 'item_key'],
+          message: `item_key '${item.item_key}' is used more than once in this version`,
+        });
+      }
+      seen.add(item.item_key);
+    });
+  });
+
+export type CarePlanContent = z.infer<typeof carePlanContentSchema>;
+export type CarePlanItem = z.infer<typeof carePlanItemSchema>;
+
+// ── Care team ──
+// The role list is the database enum, not a second copy: a role added by
+// migration reaches the validator without a second edit.
+
+const careTeamRole = z.enum(careTeamRoleEnum.enumValues);
+
+/** POST /profiles/:id/care-team — `providerId` is the provider's marketplace id (`providers.id`). */
+export const addCareTeamMemberSchema = z.object({
+  providerId: z.string().uuid(),
+  role: careTeamRole,
+});
+
+/**
+ * PATCH /profiles/:id/care-team/:mid — either a role change or a lead transfer,
+ * never both. `previous_lead_role` is where the outgoing lead lands.
+ */
+export const updateCareTeamMemberSchema = z
+  .object({
+    role: careTeamRole.optional(),
+    transfer_lead: z.literal(true).optional(),
+    previous_lead_role: careTeamRole.exclude(['lead']).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasRole = value.role !== undefined;
+    const transfers = value.transfer_lead === true;
+    if (hasRole === transfers) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Send exactly one of `role` or `transfer_lead: true`',
+      });
+    }
+    if (value.previous_lead_role !== undefined && !transfers) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['previous_lead_role'],
+        message: '`previous_lead_role` only applies with `transfer_lead: true`',
+      });
+    }
+  });
+
+/** Query of GET /internal/profiles/:profileId/provider-access. */
+export const providerAccessQuerySchema = z.object({ providerId: z.string().uuid() });

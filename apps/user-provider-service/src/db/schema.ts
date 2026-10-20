@@ -4,6 +4,7 @@ import type {
   ProfileRelation,
   RroState,
 } from '@longeny/types';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   date,
@@ -18,6 +19,7 @@ import {
   time,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -1202,5 +1204,150 @@ export const adherence = pgTable(
       table.item_key,
     ),
     index('adherence_profile_idx').on(table.profile_id, table.week_starting),
+  ],
+);
+
+// ─────────────────────────────────────────────────────────────
+// Week 10 — care team and care plans
+//
+// A patient is a PROFILE, never an account (D-3): a nutritionist added for the
+// father must not see the mother. Role lives on the membership row, not on the
+// provider, because the same clinician leads one patient's team and supports
+// another's. Every rule the service layer relies on that a database can state
+// is stated here as a partial unique index, so the rule survives a second
+// caller that forgets it.
+// ─────────────────────────────────────────────────────────────
+
+export const careTeamRoleEnum = pgEnum('care_team_role', [
+  'lead',
+  'doctor',
+  'physiotherapist',
+  'nutrition',
+  'coach',
+  'ancillary',
+]);
+// pending_consent resolves to NO access: adding a member proposes, consent grants.
+export const careTeamStatusEnum = pgEnum('care_team_status', [
+  'pending_consent',
+  'active',
+  'removed',
+]);
+export const careTeamRemovedReasonEnum = pgEnum('care_team_removed_reason', [
+  'lead_removed',
+  'owner_removed',
+  'profile_deactivated',
+  'admin_removed',
+]);
+export const carePlanStatusEnum = pgEnum('care_plan_status', ['draft', 'active', 'archived']);
+export const carePlanVersionStatusEnum = pgEnum('care_plan_version_status', [
+  'draft',
+  'approved',
+  'superseded',
+]);
+
+export const care_team_member = pgTable(
+  'care_team_member',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** The patient. A profile, never an account. */
+    profile_id: uuid('profile_id').notNull(),
+    /** users.id of the clinician. */
+    provider_user_id: uuid('provider_user_id').notNull(),
+    role: careTeamRoleEnum('role').notNull(),
+    is_lead: boolean('is_lead').default(false).notNull(),
+    status: careTeamStatusEnum('status').default('pending_consent').notNull(),
+    /** caregiver_consent.id for now; a patient-confirmed consent once verified consent ships. */
+    consent_id: uuid('consent_id'),
+    /** users.id of the lead or admin who proposed the member. */
+    added_by: uuid('added_by').notNull(),
+    removed_by: uuid('removed_by'),
+    removed_at: timestamp('removed_at', { withTimezone: true }),
+    removed_reason: careTeamRemovedReasonEnum('removed_reason'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_team_member_profile_status_idx').on(table.profile_id, table.status),
+    index('care_team_member_provider_status_idx').on(table.provider_user_id, table.status),
+    // Exactly one lead per profile among active rows — the database's rule, not
+    // a service's good intentions. A pending or removed lead does not count.
+    uniqueIndex('care_team_member_one_lead_idx')
+      .on(table.profile_id)
+      .where(sql`${table.is_lead} = true AND ${table.status} = 'active'`),
+    // A provider holds at most one live seat per patient. Removed rows stay for
+    // audit and must not block re-adding the same person later.
+    uniqueIndex('care_team_member_live_seat_idx')
+      .on(table.profile_id, table.provider_user_id)
+      .where(sql`${table.status} <> 'removed'`),
+  ],
+);
+
+/** Append-only: no update or delete path exists for this table by design. */
+export const care_team_audit = pgTable(
+  'care_team_audit',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    membership_id: uuid('membership_id').notNull(),
+    profile_id: uuid('profile_id').notNull(),
+    // 'added' | 'consented' | 'role_changed' | 'lead_transferred' | 'removed'
+    action: varchar('action', { length: 30 }).notNull(),
+    actor_user_id: uuid('actor_user_id').notNull(),
+    metadata: jsonb('metadata'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_team_audit_profile_idx').on(table.profile_id, table.created_at),
+    index('care_team_audit_membership_idx').on(table.membership_id),
+  ],
+);
+
+export const care_plans = pgTable(
+  'care_plans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    status: carePlanStatusEnum('status').default('draft').notNull(),
+    current_version: integer('current_version').default(1).notNull(),
+    /** users.id of the member who opened the plan. */
+    created_by: uuid('created_by').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_plans_profile_status_idx').on(table.profile_id, table.status),
+    // One active plan per profile. Drafts and archived plans are unconstrained.
+    uniqueIndex('care_plans_one_active_idx')
+      .on(table.profile_id)
+      .where(sql`${table.status} = 'active'`),
+  ],
+);
+
+/**
+ * An approved version is never updated: editing creates version n+1 as a
+ * draft, so what the patient was shown on a given date can always be proved.
+ */
+export const care_plan_versions = pgTable(
+  'care_plan_versions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    care_plan_id: uuid('care_plan_id').notNull(),
+    version: integer('version').notNull(),
+    status: carePlanVersionStatusEnum('status').default('draft').notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    summary: text('summary'),
+    /**
+     * Array of { item_key, label, category, frequency, target_count, instructions }.
+     * item_key is what adherence.item_key joins on in Week 11.
+     */
+    items: jsonb('items').default([]).notNull(),
+    notes_for_patient: text('notes_for_patient'),
+    created_by: uuid('created_by').notNull(),
+    approved_by: uuid('approved_by'),
+    approved_at: timestamp('approved_at', { withTimezone: true }),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique('care_plan_versions_plan_version_unique').on(table.care_plan_id, table.version),
+    index('care_plan_versions_plan_idx').on(table.care_plan_id, table.status),
   ],
 );

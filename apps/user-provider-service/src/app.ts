@@ -15,6 +15,8 @@ import { ProviderService } from './services/provider.service.js';
 import { UserService } from './services/user.service.js';
 
 import { AdminController } from './controllers/admin.controller.js';
+import { CarePlanController } from './controllers/care-plan.controller.js';
+import { CareTeamController } from './controllers/care-team.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
 import { MarketplaceController } from './controllers/marketplace.controller.js';
 import { OnboardingController } from './controllers/onboarding.controller.js';
@@ -23,6 +25,8 @@ import { ProgressController } from './controllers/progress.controller.js';
 import { ProviderController } from './controllers/provider.controller.js';
 // Controllers
 import { UserController } from './controllers/user.controller.js';
+import { CarePlanService } from './services/care-plan.service.js';
+import { CareTeamService } from './services/care-team.service.js';
 
 // Routes
 import { buildRoutes } from './routes/index.js';
@@ -50,6 +54,8 @@ export function createApp() {
   const internalController = new InternalController(userService, providerService);
   const onboardingController = new OnboardingController(onboardingService, publisher);
   const profileController = new ProfileController(profileService, publisher);
+  const carePlanController = new CarePlanController(new CarePlanService(profileService));
+  const careTeamController = new CareTeamController(new CareTeamService(), profileService);
 
   // ── Elysia app ──
   const app = new Elysia()
@@ -72,6 +78,15 @@ export function createApp() {
               name: 'Profiles',
               description:
                 'Multi-profile / family (RRO) — dependent profiles, consent, RRO state, notifications',
+            },
+            {
+              name: 'Care Team',
+              description:
+                'Who looks after a patient — propose, confirm (owner), lead transfer, removal',
+            },
+            {
+              name: 'Care Plans',
+              description: 'Versioned care plans per profile — draft, approve, archive',
             },
             { name: 'Providers', description: 'Public provider listings, categories, slots' },
             {
@@ -127,6 +142,8 @@ export function createApp() {
         internal: internalController,
         onboarding: onboardingController,
         profile: profileController,
+        carePlan: carePlanController,
+        careTeam: careTeamController,
         profileService,
       }),
     );

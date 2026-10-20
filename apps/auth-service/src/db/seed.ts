@@ -164,6 +164,40 @@ const permissionDefs = [
     action: 'write',
     description: 'Record health metrics, habits, goals and check-ins for a profile',
   },
+  // ── Care team and care plans (Week 10) ──
+  // Permissions are the coarse gate. Which profiles a provider may touch, and
+  // whether they are that profile's lead, is the service layer's decision from
+  // the membership row — holding care_plan:approve approves nothing by itself.
+  {
+    name: 'care_team:read',
+    resource: 'care_team',
+    action: 'read',
+    description: 'View the care team of a profile',
+  },
+  {
+    name: 'care_team:manage',
+    resource: 'care_team',
+    action: 'manage',
+    description: 'Add, re-role, transfer lead and remove care team members',
+  },
+  {
+    name: 'care_plan:read',
+    resource: 'care_plan',
+    action: 'read',
+    description: 'View care plans for a profile',
+  },
+  {
+    name: 'care_plan:write',
+    resource: 'care_plan',
+    action: 'write',
+    description: 'Draft care plans and new versions for a profile',
+  },
+  {
+    name: 'care_plan:approve',
+    resource: 'care_plan',
+    action: 'approve',
+    description: "Approve a care plan version (the profile's lead only)",
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -189,6 +223,10 @@ const rolePermissionMap: Record<string, string[]> = {
     'rro:read',
     'progress:read',
     'progress:write',
+    // The account owner reads the team and the approved plan; removing a member
+    // needs no permission at all, it is their family member's data.
+    'care_team:read',
+    'care_plan:read',
   ],
   provider: [
     'users:read',
@@ -210,6 +248,14 @@ const rolePermissionMap: Record<string, string[]> = {
     'rro:write',
     // A provider reads a patient's progress; only the patient records it.
     'progress:read',
+    // Seeded broadly, narrowed in the service: manage and approve need the
+    // is_lead membership row on that profile, write needs a drafting role, and
+    // a provider with no membership reaches nothing.
+    'care_team:read',
+    'care_team:manage',
+    'care_plan:read',
+    'care_plan:write',
+    'care_plan:approve',
   ],
   admin: permissionDefs.map((p) => p.name),
   super_admin: permissionDefs.map((p) => p.name),

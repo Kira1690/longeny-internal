@@ -2,9 +2,12 @@ import { BadRequestError, NotFoundError, UnprocessableEntityError } from '@longe
 import { type CaregiverConsentType, type RroState, isValidRroTransition } from '@longeny/types';
 import { createLogger, decrypt, encrypt } from '@longeny/utils';
 import { uuidSchema } from '@longeny/validators';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import {
+  care_plans,
+  care_team_audit,
+  care_team_member,
   caregiver_consent,
   caregiver_consent_audit,
   notification_log,
@@ -299,13 +302,55 @@ export class ProfileService {
    * existed.
    */
   async deactivateProfile(authId: string, profileId: string) {
-    const { profile } = await this.assertOwnership(authId, profileId, { includeInactive: true });
+    const { account, profile } = await this.assertOwnership(authId, profileId, {
+      includeInactive: true,
+    });
     if (profile.is_self)
       throw new BadRequestError('The account owner (self) profile cannot be deactivated');
-    await db
-      .update(profiles)
-      .set({ status: 'inactive', updated_at: new Date() })
-      .where(eq(profiles.id, profileId));
+    // One transaction: a deactivated profile with a clinician still holding
+    // standing access, or a live care plan, is worse than an unwanted email.
+    // Rows are kept for audit; the access is not. Re-running on an already
+    // inactive profile finds nothing live and writes nothing.
+    await db.transaction(async (tx) => {
+      const now = new Date();
+      await tx
+        .update(profiles)
+        .set({ status: 'inactive', updated_at: now })
+        .where(eq(profiles.id, profileId));
+
+      const ended = await tx
+        .update(care_team_member)
+        .set({
+          status: 'removed',
+          removed_reason: 'profile_deactivated',
+          removed_by: account.id,
+          removed_at: now,
+          updated_at: now,
+        })
+        .where(
+          and(
+            eq(care_team_member.profile_id, profileId),
+            inArray(care_team_member.status, ['active', 'pending_consent']),
+          ),
+        )
+        .returning({ id: care_team_member.id });
+      if (ended.length > 0) {
+        await tx.insert(care_team_audit).values(
+          ended.map((m) => ({
+            membership_id: m.id,
+            profile_id: profileId,
+            action: 'removed',
+            actor_user_id: account.id,
+            metadata: { reason: 'profile_deactivated' },
+          })),
+        );
+      }
+
+      await tx
+        .update(care_plans)
+        .set({ status: 'archived', updated_at: now })
+        .where(and(eq(care_plans.profile_id, profileId), eq(care_plans.status, 'active')));
+    });
     return { id: profileId, status: 'inactive' as const };
   }
 
@@ -498,7 +543,7 @@ export class ProfileService {
    * rule was written out by hand at each call site and one copy simply never
    * grew it.
    */
-  private async assertActiveProfileForService(profileId: string) {
+  async assertActiveProfileForService(profileId: string) {
     const [profile] = await db
       .select({ id: profiles.id, status: profiles.status })
       .from(profiles)
