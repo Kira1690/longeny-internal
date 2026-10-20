@@ -11,129 +11,50 @@
  * Direct SQL in the suites is limited to READ-ONLY verification, constraint probes, and removing the
  * one role the setup creates.
  */
-import crypto from 'node:crypto';
 import postgres from 'postgres';
+import {
+  http,
+  AUTH,
+  type Account,
+  HMAC_SECRET,
+  type Json,
+  MAILPIT,
+  PASSWORD,
+  RUN,
+  UP,
+  authHttp,
+  finish as baseFinish,
+  register as baseRegister,
+  check,
+  claims,
+  clearRateLimit,
+  core,
+  hmac,
+  login,
+  section,
+} from '../../../../testing/real-api.js';
 
-export const AUTH = process.env.AUTH_URL ?? 'http://localhost:3001';
-export const UP = process.env.TEST_BASE_URL ?? 'http://localhost:3002';
-export const MAILPIT = process.env.TEST_MAILPIT_URL ?? 'http://localhost:8026';
-export const HMAC_SECRET = process.env.HMAC_SECRET as string;
-if (!process.env.CORE_DATABASE_URL || !process.env.AUTH_DATABASE_URL || !HMAC_SECRET) {
-  console.error('env missing — did you `source .env`?');
-  process.exit(1);
-}
-export const core = postgres(process.env.CORE_DATABASE_URL);
-
-// biome-ignore lint/suspicious/noExplicitAny: parsed JSON of unknown shape in a test helper
-export type Json = any;
-
-let passed = 0;
-let failed = 0;
-export function check(name: string, ok: boolean, detail?: unknown) {
-  if (ok) {
-    passed++;
-    console.log(`  ✓ ${name}`);
-  } else {
-    failed++;
-    console.log(
-      `  ✗ ${name}${detail === undefined ? '' : ` — ${JSON.stringify(detail)?.slice(0, 900)}`}`,
-    );
-  }
-}
-export function section(title: string) {
-  console.log(`\n[ ${title} ]`);
-}
-
-export async function http(
-  method: string,
-  path: string,
-  token?: string | null,
-  body?: unknown,
-  base: string = UP,
-) {
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
-  });
-  const text = await res.text();
-  let parsed: Json = text;
-  try {
-    parsed = text ? JSON.parse(text) : null;
-  } catch {}
-  return { status: res.status, body: parsed as Json, headers: res.headers };
-}
-export const authHttp = (method: string, path: string, token?: string | null, body?: unknown) =>
-  http(method, path, token, body, AUTH);
-
-const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
-/** An HMAC-signed service call, the way another service would make it. */
-export async function hmac(
-  method: string,
-  path: string,
-  payload?: unknown,
-  opts: { signature?: string; timestamp?: number; omitHeaders?: boolean } = {},
-) {
-  const body = payload === undefined ? '' : JSON.stringify(payload);
-  const ts = (opts.timestamp ?? Date.now()).toString();
-  const sig = crypto
-    .createHmac('sha256', HMAC_SECRET)
-    .update(`${method}\n${path}\n${ts}\n${sha256(body)}`)
-    .digest('hex');
-  const res = await fetch(`${UP}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(opts.omitHeaders
-        ? {}
-        : {
-            'X-Service-Name': 'tracking-suite',
-            'X-Timestamp': ts,
-            'X-Signature': opts.signature ?? sig,
-          }),
-    },
-    body: body || undefined,
-  });
-  const text = await res.text();
-  let parsed: Json = text;
-  try {
-    parsed = text ? JSON.parse(text) : null;
-  } catch {}
-  return { status: res.status, body: parsed as Json };
-}
-
-export const RUN = Date.now().toString(36);
-export const PASSWORD = 'Tracking123!@#x';
-export const claims = (t: string): Json =>
-  JSON.parse(Buffer.from(t.split('.')[1] as string, 'base64').toString());
-
-export interface Account {
-  label: string;
-  email: string;
-  credentialId: string;
-  token: string;
-}
-export async function login(email: string, password: string): Promise<string> {
-  const r = await authHttp('POST', '/auth/login', null, { email, password });
-  if (r.status !== 200)
-    throw new Error(`login ${email} failed: ${r.status} ${JSON.stringify(r.body)}`);
-  return r.body.data.accessToken;
-}
-export async function register(label: string, tag = 'w11tr'): Promise<Account> {
-  const email = `${tag}-${label}-${RUN}@longeny.test`;
-  const r = await authHttp('POST', '/auth/register', null, {
-    email,
-    password: PASSWORD,
-    firstName: label,
-    lastName: 'Tracking',
-  });
-  if (r.status !== 201)
-    throw new Error(`register ${label} failed: ${r.status} ${JSON.stringify(r.body)}`);
-  return { label, email, credentialId: r.body.data.user.id, token: await login(email, PASSWORD) };
-}
+// The generic, service-independent parts now live in testing/real-api.ts (the shared helper).
+// They are re-exported here so the finished suites keep their imports unchanged.
+export {
+  AUTH,
+  HMAC_SECRET,
+  MAILPIT,
+  PASSWORD,
+  RUN,
+  UP,
+  authHttp,
+  check,
+  claims,
+  clearRateLimit,
+  core,
+  hmac,
+  http,
+  login,
+  section,
+};
+export type { Account, Json };
+export const register = (label: string, tag = 'w11tr') => baseRegister(label, tag);
 
 export interface Provider {
   providerId: string;
@@ -479,13 +400,6 @@ export const iso = (d: Date | string | null) => (d ? new Date(d).toISOString() :
 export const utcToday = (offsetDays = 0) =>
   new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
-export async function clearRateLimit(prefix: string, credentialId: string) {
-  await Bun.$`docker exec w7redis redis-cli DEL ratelimit:${prefix}:account:${credentialId}`.quiet();
-}
-
 export async function finish(fix?: Fixture) {
-  await fix?.cleanup();
-  await core.end();
-  console.log(`\n${passed} passed, ${failed} failed`);
-  process.exit(failed === 0 ? 0 : 1);
+  await baseFinish(fix?.cleanup);
 }

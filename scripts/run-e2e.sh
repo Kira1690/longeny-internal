@@ -339,6 +339,7 @@ for suite in \
   "adherence+outcomes|http://localhost:3002|apps/user-provider-service/test/adherence.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
+  "ai guardrails|http://localhost:3004|apps/ai-content-service/test/guardrails.e2e.ts" \
   "reports timeline|http://localhost:3004|apps/ai-content-service/test/reports-timeline.e2e.ts" \
   "report storage|http://localhost:3004|apps/ai-content-service/test/report-storage.e2e.ts" \
   "reports|http://localhost:3004|apps/ai-content-service/test/reports.e2e.ts" \
@@ -347,6 +348,8 @@ for suite in \
   "marker domain+config|http://localhost:3004|apps/ai-content-service/test/marker-domain.e2e.ts" \
   "domain engine|http://localhost:3004|apps/ai-content-service/test/domain-engine.e2e.ts" \
   "domain provider fallback|http://localhost:3004|apps/ai-content-service/test/domain-provider-fallback.e2e.ts" \
+  "care plan draft|http://localhost:3004|apps/ai-content-service/test/care-plan-draft.e2e.ts" \
+  "care plan draft fallback|http://localhost:3004|apps/ai-content-service/test/care-plan-draft-fallback.e2e.ts" \
   "usage metering|http://localhost:3004|apps/ai-content-service/test/usage.e2e.ts" \
   "booking profiles+invite|http://localhost:3003|apps/booking-service/test/booking-profile.e2e.ts" \
   "payments rbac|http://localhost:3005|apps/payment-service/test/payments-rbac.e2e.ts" \
@@ -375,6 +378,10 @@ done
   run_suite "domain eval fixtures" "http://localhost:3004" \
     bun test apps/ai-content-service/test/domain-eval.test.ts
 
+[[ -f apps/ai-content-service/test/care-plan-draft.test.ts ]] && \
+  run_suite "care plan draft unit" "http://localhost:3004" \
+    bun test apps/ai-content-service/test/care-plan-draft.test.ts
+
 [[ -f apps/ai-content-service/test/functional-intake.test.ts ]] && \
   run_suite "functional intake" "http://localhost:3004" \
     bun test apps/ai-content-service/test/functional-intake.test.ts
@@ -398,6 +405,15 @@ done
 [[ -f apps/ai-content-service/test/eval-scoring.test.ts ]] && \
   run_suite "eval scorers" "http://localhost:3004" \
     bun test apps/ai-content-service/test/eval-scoring.test.ts
+
+[[ -f apps/ai-content-service/test/guardrails.test.ts ]] && \
+  run_suite "ai guardrails unit" "http://localhost:3004" \
+    bun test apps/ai-content-service/test/guardrails.test.ts
+
+# The AI quality gate (rules provider: free, no model, no AWS). Thresholds: eval/thresholds.ts.
+[[ -f apps/ai-content-service/eval/run-eval.ts ]] && \
+  run_suite "ai eval (rules, free)" "http://localhost:3004" \
+    bash -c 'cd apps/ai-content-service && bun run eval'
 
 # ── Summary ──────────────────────────────────────────────────────────────────
 

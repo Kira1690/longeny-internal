@@ -1,166 +1,142 @@
 /**
- * End-to-end tests for the multi-profile / family (RRO) API.
+ * End-to-end tests for the multi-profile / family (RRO) API, under the testing improvement
+ * principle (prep/testing/README.md): zero mock, zero stub, zero seeding.
  *
- * Real service, real PostgreSQL, real Redis — no mocks. Requires:
- *   1. Postgres + Redis up, `longeny_core` schema pushed (bunx drizzle-kit push)
- *   2. The test account seeded (see docs/08-profiles-rro-api-testing.md §3)
- *   3. user-provider-service running on :3002
+ * Every actor registers and logs in through auth-service; roles and permission sets come from the
+ * real RBAC routes (no token is signed here). Each response is cross-checked against the row it
+ * claims to describe (profiles, rro_state, rro_transition, caregiver_consent(+audit),
+ * notification_targets, notification_log, phi_access_log) and the delivered email is read back
+ * from Mailpit. SQL below is read-only; the run leaves its own rows in place (history is kept).
  *
  * Run:
  *   set -a; source .env; set +a
  *   bun run apps/user-provider-service/test/profiles-rro.e2e.ts
- *
- * Exits non-zero if any check fails, so it is CI-usable as-is.
+ * Needs auth-service (AUTH_URL), user-provider-service (TEST_BASE_URL), Postgres, Redis, Mailpit.
  */
 import crypto from 'node:crypto';
-import jwt from 'jsonwebtoken';
-import postgres from 'postgres';
+import {
+  http,
+  AUTH,
+  type Json,
+  UP,
+  assignRoles,
+  check,
+  clearRateLimit,
+  core,
+  createProfile,
+  deactivateProfile,
+  expectRevoked,
+  finish,
+  hmac,
+  loginSuperAdmin,
+  mailSearch,
+  register,
+  requireServices,
+  section,
+  selfProfileId,
+  userRowId,
+  waitFor,
+  withPermissions,
+} from '../../../testing/real-api.js';
 
-const BASE = process.env.TEST_BASE_URL ?? 'http://localhost:3002';
-const AUTH_ID = process.env.TEST_AUTH_ID ?? '22222222-2222-2222-2222-222222222222';
-const TEST_EMAIL = process.env.TEST_EMAIL ?? 'vishal.test@longeny.com';
+await requireServices([
+  ['auth', AUTH],
+  ['user-provider', UP],
+]);
 
-const JWT_SECRET = process.env.JWT_ACCESS_SECRET;
-const HMAC_SECRET = process.env.HMAC_SECRET;
-if (!JWT_SECRET || !HMAC_SECRET) {
-  console.error('JWT_ACCESS_SECRET / HMAC_SECRET missing — did you `source .env`?');
-  process.exit(1);
-}
+const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : null);
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
-
-/** Mirrors signRequest() in @longeny/middleware — signs over the raw body string. */
-function hmacHeaders(service: string, method: string, path: string, body: string) {
-  const timestamp = Date.now().toString();
-  const signature = crypto
-    .createHmac('sha256', HMAC_SECRET as string)
-    .update(`${method.toUpperCase()}\n${path}\n${timestamp}\n${sha256(body)}`)
-    .digest('hex');
-  return {
-    'X-Service-Name': service,
-    'X-Timestamp': timestamp,
-    'X-Signature': signature,
-    'Content-Type': 'application/json',
-  };
-}
-
-/** Permissions the `user` role holds — see auth-service seed rolePermissionMap. */
-const USER_PERMISSIONS = [
-  'profiles:read',
-  'profiles:write',
-  'consent:grant',
-  'rro:read',
-  'users:read',
-  'users:write',
-  'progress:read',
-  'progress:write',
-];
-
-function mintToken(claims: Record<string, unknown> = {}) {
-  return jwt.sign(
-    {
-      sub: AUTH_ID,
-      email: TEST_EMAIL,
-      role: 'user',
-      roles: ['user'],
-      permissions: USER_PERMISSIONS,
-      jti: crypto.randomUUID(),
-      ...claims,
-    },
-    JWT_SECRET as string,
-    { expiresIn: '15m' },
+/** Every column the API returns for a profile equals the stored row (ciphertext never returned). */
+function profileMatchesRow(api: Json, row: Json) {
+  return (
+    api?.id === row?.id &&
+    api?.account_user_id === row?.account_user_id &&
+    api?.relation === row?.relation &&
+    api?.is_self === row?.is_self &&
+    api?.first_name === row?.first_name &&
+    api?.last_name === row?.last_name &&
+    api?.email === row?.email &&
+    api?.gender === row?.gender &&
+    api?.avatar_url === row?.avatar_url &&
+    api?.notes === row?.notes &&
+    api?.status === row?.status &&
+    iso(api?.created_at) === iso(row?.created_at) &&
+    iso(api?.updated_at) === iso(row?.updated_at) &&
+    api?.has_phone === Boolean(row?.phone_encrypted) &&
+    api?.has_date_of_birth === Boolean(row?.date_of_birth_encrypted) &&
+    api?.phone_hash === undefined &&
+    api?.phone_encrypted === undefined &&
+    api?.date_of_birth_encrypted === undefined
   );
 }
+const profileRow = async (id: string) =>
+  (await core`SELECT * FROM profiles WHERE id = ${id}::uuid`)[0] as Json;
+const stateRow = async (id: string) =>
+  (await core`SELECT * FROM rro_state WHERE profile_id = ${id}::uuid`)[0] as Json;
+/** A snapshot of every profile row of an account, to prove "only that row changed". */
+const accountProfiles = async (accountRowId: string) =>
+  JSON.stringify(
+    await core`SELECT * FROM profiles WHERE account_user_id = ${accountRowId}::uuid ORDER BY id`,
+  );
 
-const token = mintToken();
-const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+// ── Fixture: all through real routes ─────────────────────────────────────────
 
-/** A token from a different account — used for cross-tenant checks. */
-const OTHER_AUTH_ID = process.env.TEST_OTHER_AUTH_ID ?? '33333333-3333-3333-3333-333333333333';
-const otherAccountHeaders = {
-  Authorization: `Bearer ${mintToken({ sub: OTHER_AUTH_ID, email: 'other@longeny.com' })}`,
-  'Content-Type': 'application/json',
-};
-
-/** Authenticated, but the role grants no profile permissions. */
-const noPermissionHeaders = {
-  Authorization: `Bearer ${mintToken({ permissions: ['users:read'] })}`,
-  'Content-Type': 'application/json',
-};
-
-let passed = 0;
-let failed = 0;
-
-function check(name: string, condition: boolean, detail?: unknown) {
-  if (condition) {
-    passed++;
-    console.log(`  ✓ ${name}`);
-  } else {
-    failed++;
-    console.log(`  ✗ ${name}${detail === undefined ? '' : ` — ${JSON.stringify(detail)}`}`);
-  }
-}
-
-async function call(res: Response) {
-  const text = await res.text();
-  try {
-    return { status: res.status, body: JSON.parse(text) };
-  } catch {
-    return { status: res.status, body: text };
-  }
-}
-
-// ── Preflight ────────────────────────────────────────────────────────────────
-
-try {
-  const health = await fetch(`${BASE}/health`);
-  if (!health.ok) throw new Error(`health returned ${health.status}`);
-} catch (err) {
-  console.error(`Service not reachable at ${BASE} — start it first.\n  ${err}`);
-  process.exit(1);
-}
-
-// ── Fixture: a real second account ───────────────────────────────────────────
-// Without a users row, a foreign token 404s because the *account* is missing,
-// which would pass the cross-tenant checks below for the wrong reason. Inserting
-// the row makes those checks exercise the ownership guard itself.
-
-const sql = postgres(process.env.CORE_DATABASE_URL as string);
-await sql`
-  INSERT INTO users (auth_id, email, first_name, last_name)
-  VALUES (${OTHER_AUTH_ID}::uuid, 'other@longeny.com', 'Other', 'Account')
-  ON CONFLICT (auth_id) DO NOTHING
-`;
-await sql.end();
+section('setup through real routes');
+const sup = await loginSuperAdmin();
+const owner = await register('owner', 'prro');
+const other = await register('other', 'prro');
+const rbac = await register('rbac', 'prro');
+const limited = await register('limited', 'prro');
+const matrixAcct = await register('matrix', 'prro');
+const ownerRow = await userRowId(owner.credentialId);
+const otherRow = await userRowId(other.credentialId);
+const selfOther = await selfProfileId(other.token);
+await selfProfileId(limited.token);
 
 // ── Profiles CRUD ────────────────────────────────────────────────────────────
 
-console.log('\n1. GET /profiles — lists profiles, auto-creates self');
-let r = await call(await fetch(`${BASE}/profiles`, { headers: authHeaders }));
+section('1. GET /profiles — lists profiles, auto-creates self');
+let r = await http('GET', '/profiles', owner.token);
 check('200 OK', r.status === 200, r);
-const selfProfile = r.body.data?.find((p: any) => p.is_self);
+const selfProfile = r.body.data?.find((p: Json) => p.is_self);
 check('self profile exists', Boolean(selfProfile), r.body.data);
-const selfId = selfProfile?.id;
-
-console.log('\n2. POST /profiles — create dependent (father)');
-r = await call(
-  await fetch(`${BASE}/profiles`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({
-      relation: 'father',
-      firstName: 'Ramesh',
-      lastName: 'Dafada',
-      email: 'ramesh@example.com',
-      phone: '+919876543210',
-      dateOfBirth: '1958-04-12',
-      gender: 'male',
-      goal: 'Reverse type-2 diabetes',
-    }),
-  }),
+const selfId = selfProfile?.id as string;
+const selfRowDb = await profileRow(selfId);
+check(
+  'the self profile equals its database row (relation self, active, owned by the account)',
+  profileMatchesRow(selfProfile, selfRowDb) &&
+    selfRowDb?.relation === 'self' &&
+    selfRowDb?.status === 'active' &&
+    selfRowDb?.account_user_id === ownerRow,
+  { api: selfProfile, row: selfRowDb },
 );
+check(
+  'the list is exactly the account’s active profile rows',
+  r.body.data.length ===
+    (
+      await core`SELECT 1 FROM profiles WHERE account_user_id = ${ownerRow}::uuid AND status = 'active'`
+    ).length,
+);
+check(
+  'a fresh self profile also starts at RRO intake (database)',
+  (await stateRow(selfId))?.current_state === 'intake',
+);
+
+section('2. POST /profiles — create dependent (father)');
+const PHONE = `+9198${RUN8()}`;
+function RUN8() {
+  return String(Date.now()).slice(-8);
+}
+r = await http('POST', '/profiles', owner.token, {
+  relation: 'father',
+  firstName: 'Ramesh',
+  lastName: 'Dafada',
+  email: 'ramesh@example.com',
+  phone: PHONE,
+  dateOfBirth: '1958-04-12',
+  gender: 'male',
+  goal: 'Reverse type-2 diabetes',
+});
 check('201 Created', r.status === 201, r);
 check('relation is father', r.body.data?.relation === 'father', r.body.data);
 check(
@@ -174,105 +150,220 @@ check(
   r.body.data?.rroState?.current_state === 'intake',
   r.body.data?.rroState,
 );
-const profileId = r.body.data?.id;
-
-console.log('\n3. GET /profiles/:id — read one profile');
-r = await call(await fetch(`${BASE}/profiles/${profileId}`, { headers: authHeaders }));
-check('200 + correct profile', r.status === 200 && r.body.data?.first_name === 'Ramesh', r);
-
-console.log('\n4. PATCH /profiles/:id — partial update');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}`, {
-    method: 'PATCH',
-    headers: authHeaders,
-    body: JSON.stringify({ notes: 'Prefers morning calls' }),
-  }),
+const profileId = r.body.data?.id as string;
+const created = await profileRow(profileId);
+check(
+  'every response field equals the profiles row',
+  profileMatchesRow(r.body.data, created) &&
+    created?.first_name === 'Ramesh' &&
+    created?.last_name === 'Dafada' &&
+    created?.gender === 'male' &&
+    created?.is_self === false &&
+    created?.account_user_id === ownerRow,
+  { api: r.body.data, row: created },
 );
+const createdState = await stateRow(profileId);
+check(
+  'rro_state row exists: intake, with the goal, matching the response',
+  createdState?.current_state === 'intake' &&
+    createdState?.goal === 'Reverse type-2 diabetes' &&
+    r.body.data?.rroState?.id === createdState?.id &&
+    r.body.data?.rroState?.goal === createdState?.goal,
+  createdState,
+);
+const firstTransition =
+  await core`SELECT * FROM rro_transition WHERE profile_id = ${profileId}::uuid`;
+check(
+  'one initial transition (null -> intake, source system) was written',
+  firstTransition.length === 1 &&
+    firstTransition[0]?.from_state === null &&
+    firstTransition[0]?.to_state === 'intake' &&
+    firstTransition[0]?.source === 'system',
+  firstTransition,
+);
+check(
+  'the phone and date of birth are stored as ciphertext (not the plain values)',
+  Boolean(created?.phone_encrypted) &&
+    !created.phone_encrypted.includes(PHONE) &&
+    !String(created?.date_of_birth_encrypted).includes('1958'),
+);
+
+section('3. GET /profiles/:id — read one profile');
+r = await http('GET', `/profiles/${profileId}`, owner.token);
+check('200 + correct profile', r.status === 200 && r.body.data?.first_name === 'Ramesh', r);
+check(
+  'the response equals the row, and carries the stored rro_state',
+  profileMatchesRow(r.body.data, created) && r.body.data?.rroState?.id === createdState?.id,
+  r.body.data,
+);
+
+section('4. PATCH /profiles/:id — partial update');
+const snapBefore = await accountProfiles(ownerRow);
+const otherRowsBefore =
+  await core`SELECT * FROM profiles WHERE account_user_id = ${ownerRow}::uuid AND id <> ${profileId}::uuid ORDER BY id`;
+await Bun.sleep(30);
+r = await http('PATCH', `/profiles/${profileId}`, owner.token, { notes: 'Prefers morning calls' });
 check(
   '200 + notes persisted',
   r.status === 200 && r.body.data?.notes === 'Prefers morning calls',
   r,
 );
-
-console.log('\n5. POST /profiles/:id/activate — switch active profile');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}/activate`, { method: 'POST', headers: authHeaders }),
+const patched = await profileRow(profileId);
+check(
+  'the row changed: notes set, updated_at moved, everything else equal; the response equals the row',
+  patched?.notes === 'Prefers morning calls' &&
+    new Date(patched.updated_at) > new Date(created.updated_at) &&
+    patched.first_name === created.first_name &&
+    patched.phone_encrypted === created.phone_encrypted &&
+    patched.relation === created.relation &&
+    profileMatchesRow(r.body.data, patched),
+  { before: created, after: patched },
 );
+check(
+  'and only that row changed: the account’s other profiles are byte-identical',
+  JSON.stringify(
+    await core`SELECT * FROM profiles WHERE account_user_id = ${ownerRow}::uuid AND id <> ${profileId}::uuid ORDER BY id`,
+  ) === JSON.stringify(otherRowsBefore) && snapBefore !== (await accountProfiles(ownerRow)),
+);
+
+section('5. POST /profiles/:id/activate — switch active profile');
+r = await http('POST', `/profiles/${profileId}/activate`, owner.token);
 check(
   '200 + activeProfileId returned',
   r.status === 200 && r.body.data?.activeProfileId === profileId,
   r,
 );
-
-console.log('\n6. Ownership guard — foreign/unknown profile is rejected');
-r = await call(
-  await fetch(`${BASE}/profiles/33333333-3333-3333-3333-333333333333`, { headers: authHeaders }),
+check(
+  'the activate payload carries the profile as stored and the account row id',
+  r.body.data?.accountUserId === ownerRow &&
+    profileMatchesRow(r.body.data?.profile, patched) &&
+    r.body.data?.rroState?.profile_id === profileId,
+  r.body.data,
 );
-check('403 or 404, never 200', r.status === 403 || r.status === 404, r.status);
+check(
+  'activate wrote nothing to the profile row',
+  JSON.stringify(await profileRow(profileId)) === JSON.stringify(patched),
+);
+
+section('6. Ownership guard — foreign/unknown profile is rejected');
+r = await http('GET', `/profiles/${crypto.randomUUID()}`, owner.token);
+check('404, never 200 (unknown id)', r.status === 404, r.status);
+r = await http('GET', `/profiles/${selfOther}`, owner.token);
+check('404 for a profile that exists but belongs to another account', r.status === 404, r.status);
 
 // ── Caregiver consent ────────────────────────────────────────────────────────
 
-console.log('\n7. POST /profiles/:id/consent — grant');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}/consent`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({ consentType: 'health_data', status: 'granted', notes: 'Signed form' }),
-  }),
-);
+section('7. POST /profiles/:id/consent — grant');
+r = await http('POST', `/profiles/${profileId}/consent`, owner.token, {
+  consentType: 'health_data',
+  status: 'granted',
+  notes: 'Signed form',
+});
 check('201 + status granted', r.status === 201 && r.body.data?.status === 'granted', r);
-
-console.log('\n8. GET /profiles/:id/consent — read');
-r = await call(await fetch(`${BASE}/profiles/${profileId}/consent`, { headers: authHeaders }));
-check('200 + exactly 1 record', r.status === 200 && r.body.data?.length === 1, r.body.data);
-
-console.log('\n9. POST /profiles/:id/consent — revoke upserts, does not duplicate');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}/consent`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({ consentType: 'health_data', status: 'revoked' }),
-  }),
+const consentRows =
+  await core`SELECT * FROM caregiver_consent WHERE profile_id = ${profileId}::uuid`;
+check(
+  'one caregiver_consent row; every response field equals it; granted_by is the caller',
+  consentRows.length === 1 &&
+    r.body.data?.id === consentRows[0]?.id &&
+    r.body.data?.profile_id === profileId &&
+    r.body.data?.account_user_id === consentRows[0]?.account_user_id &&
+    r.body.data?.consent_type === consentRows[0]?.consent_type &&
+    r.body.data?.status === consentRows[0]?.status &&
+    r.body.data?.granted_by === consentRows[0]?.granted_by &&
+    consentRows[0]?.granted_by === ownerRow &&
+    r.body.data?.notes === 'Signed form' &&
+    consentRows[0]?.notes === 'Signed form' &&
+    iso(r.body.data?.granted_at) === iso(consentRows[0]?.granted_at) &&
+    consentRows[0]?.revoked_at === null,
+  { api: r.body.data, rows: consentRows },
 );
+let auditRows = await core`
+  SELECT * FROM caregiver_consent_audit WHERE profile_id = ${profileId}::uuid ORDER BY created_at`;
+check(
+  'caregiver_consent_audit recorded the grant: action granted, actor = the caller, consent id',
+  auditRows.length === 1 &&
+    auditRows[0]?.action === 'granted' &&
+    auditRows[0]?.actor_user_id === ownerRow &&
+    auditRows[0]?.consent_id === consentRows[0]?.id,
+  auditRows,
+);
+
+section('8. GET /profiles/:id/consent — read');
+r = await http('GET', `/profiles/${profileId}/consent`, owner.token);
+check('200 + exactly 1 record', r.status === 200 && r.body.data?.length === 1, r.body.data);
+check(
+  'the record equals the stored row',
+  r.body.data?.[0]?.id === consentRows[0]?.id && r.body.data?.[0]?.status === 'granted',
+);
+
+section('9. POST /profiles/:id/consent — revoke upserts, does not duplicate');
+r = await http('POST', `/profiles/${profileId}/consent`, owner.token, {
+  consentType: 'health_data',
+  status: 'revoked',
+});
 check(
   'status revoked + revoked_at set',
   r.body.data?.status === 'revoked' && Boolean(r.body.data?.revoked_at),
   r.body.data,
 );
-r = await call(await fetch(`${BASE}/profiles/${profileId}/consent`, { headers: authHeaders }));
+r = await http('GET', `/profiles/${profileId}/consent`, owner.token);
 check('still 1 record (upsert, not insert)', r.body.data?.length === 1, r.body.data?.length);
+const revokedRow = (
+  await core`SELECT * FROM caregiver_consent WHERE profile_id = ${profileId}::uuid`
+)[0];
+check(
+  'the same row moved to revoked with revoked_at set (database)',
+  revokedRow?.id === consentRows[0]?.id &&
+    revokedRow?.status === 'revoked' &&
+    revokedRow?.revoked_at instanceof Date &&
+    iso(revokedRow?.granted_at) === iso(consentRows[0]?.granted_at),
+  revokedRow,
+);
+auditRows = await core`
+  SELECT * FROM caregiver_consent_audit WHERE profile_id = ${profileId}::uuid ORDER BY created_at`;
+check(
+  'a second audit row (action updated) was appended; the first is unchanged',
+  auditRows.length === 2 &&
+    auditRows[0]?.action === 'granted' &&
+    auditRows[1]?.action === 'updated',
+  auditRows,
+);
 
 // ── Notification targets + parent notify ─────────────────────────────────────
 
-console.log('\n10. POST /profiles/:id/notification-targets — add SMS channel');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}/notification-targets`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({ channel: 'sms', destination: '+919876543210' }),
-  }),
-);
+section('10. POST /profiles/:id/notification-targets — add SMS channel');
+r = await http('POST', `/profiles/${profileId}/notification-targets`, owner.token, {
+  channel: 'sms',
+  destination: PHONE,
+});
 check('201 + channel sms', r.status === 201 && r.body.data?.channel === 'sms', r);
 check('destination never returned', r.body.data?.destination_encrypted === undefined, r.body.data);
+const smsTarget = (
+  await core`SELECT * FROM notification_targets WHERE id = ${r.body.data?.id}::uuid`
+)[0];
+check(
+  'the target row exists: sms, active, ciphertext destination, keyed digest, this profile',
+  smsTarget?.profile_id === profileId &&
+    smsTarget?.channel === 'sms' &&
+    smsTarget?.is_active === true &&
+    !smsTarget?.destination_encrypted.includes(PHONE) &&
+    /^[0-9a-f]{64}$/.test(smsTarget?.destination_hash) &&
+    r.body.data?.is_active === true &&
+    iso(r.body.data?.created_at) === iso(smsTarget?.created_at),
+  smsTarget,
+);
 
-console.log('\n11. POST /internal/notify/profile (HMAC) — route to parent');
+section('11. POST /internal/notify/profile (HMAC) — route to parent');
 {
-  // SMS has no transport. The row says so rather than claiming `queued`, which
-  // would promise a delivery nothing was going to make.
+  // SMS has no transport. The row says so rather than claiming `queued`.
   const path = '/internal/notify/profile';
-  const body = JSON.stringify({
+  r = await hmac('POST', path, {
     profileId,
     channel: 'sms',
     subject: 'Check-in',
     body: 'Time for your weekly check-in',
   });
-  r = await call(
-    await fetch(`${BASE}${path}`, {
-      method: 'POST',
-      headers: hmacHeaders('test-suite', 'POST', path, body),
-      body,
-    }),
-  );
   check('200 + one target attempted', r.status === 200 && r.body.data?.attempted === 1, r);
   check(
     'nothing was delivered — there is no SMS transport',
@@ -289,30 +380,42 @@ console.log('\n11. POST /internal/notify/profile (HMAC) — route to parent');
     String(r.body.data?.entries?.[0]?.error ?? '').includes('SMS'),
     r.body.data?.entries,
   );
+  const smsLog = (
+    await core`SELECT * FROM notification_log WHERE id = ${r.body.data?.entries?.[0]?.id}::uuid`
+  )[0];
+  check(
+    'notification_log holds the same failed row: target, channel, subject, body, error, no sent_at',
+    smsLog?.status === 'failed' &&
+      smsLog?.target_id === smsTarget?.id &&
+      smsLog?.channel === 'sms' &&
+      smsLog?.subject === 'Check-in' &&
+      smsLog?.body === 'Time for your weekly check-in' &&
+      smsLog?.sent_at === null &&
+      smsLog?.error === r.body.data?.entries?.[0]?.error &&
+      smsLog?.profile_id === profileId,
+    smsLog,
+  );
 
-  // Email does have one, and the log says `sent` only when it went out.
-  const emailTarget = await call(
-    await fetch(`${BASE}/profiles/${profileId}/notification-targets`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ channel: 'email', destination: `parent-${Date.now()}@family.test` }),
-    }),
+  // Email does have a transport, and the log says `sent` only when it went out.
+  const destination = `parent-${Date.now()}@family.test`;
+  const emailTarget = await http(
+    'POST',
+    `/profiles/${profileId}/notification-targets`,
+    owner.token,
+    {
+      channel: 'email',
+      destination,
+    },
   );
   check('an email target can be registered', emailTarget.status === 201, emailTarget);
 
-  const emailBody = JSON.stringify({
+  const subject = `Check-in ${Date.now()}`;
+  r = await hmac('POST', path, {
     profileId,
     channel: 'email',
-    subject: 'Check-in',
+    subject,
     body: 'Time for your weekly check-in',
   });
-  r = await call(
-    await fetch(`${BASE}${path}`, {
-      method: 'POST',
-      headers: hmacHeaders('test-suite', 'POST', path, emailBody),
-      body: emailBody,
-    }),
-  );
   check('the email was delivered', r.body.data?.delivered === 1, r.body.data);
   check(
     'and the row says sent',
@@ -324,45 +427,103 @@ console.log('\n11. POST /internal/notify/profile (HMAC) — route to parent');
     Boolean(r.body.data?.entries?.[0]?.sent_at),
     r.body.data?.entries,
   );
+  const emailLog = (
+    await core`SELECT * FROM notification_log WHERE id = ${r.body.data?.entries?.[0]?.id}::uuid`
+  )[0];
+  check(
+    'notification_log: sent, with sent_at, for the email target',
+    emailLog?.status === 'sent' &&
+      emailLog?.sent_at instanceof Date &&
+      emailLog?.target_id === emailTarget.body?.data?.id &&
+      emailLog?.error === null,
+    emailLog,
+  );
+  const inbox = await waitFor(
+    () => mailSearch(`to:${destination}`),
+    (m) => m.length > 0,
+    8000,
+  );
+  check(
+    'Mailpit holds exactly one message for that address, with the subject and the body',
+    inbox.length === 1 &&
+      String(inbox[0]?.Subject).includes(subject) &&
+      String(inbox[0]?.Snippet ?? '').includes('weekly check-in'),
+    inbox.map((m) => m.Subject),
+  );
+
+  r = await hmac('POST', path, { profileId: crypto.randomUUID(), body: 'x', channel: 'email' });
+  check('internal notify for an unknown profile -> 404', r.status === 404, r);
+  r = await hmac('POST', path, { profileId: 'not-a-uuid', body: 'x' });
+  check('internal notify with a malformed profile id -> 400', r.status === 400, r);
+  r = await hmac('POST', path, { profileId });
+  check('internal notify without a body -> 400', r.status === 400, r);
 }
 
-console.log('\n12. GET /profiles/:id/notifications — history');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}/notifications`, { headers: authHeaders }),
-);
+section('12. GET /profiles/:id/notifications — history');
+r = await http('GET', `/profiles/${profileId}/notifications`, owner.token);
 check(
   '200 + at least one entry',
   r.status === 200 && r.body.data?.length >= 1,
   r.body.data?.length,
 );
+const logRows =
+  await core`SELECT id, status FROM notification_log WHERE profile_id = ${profileId}::uuid`;
+check(
+  'the history is exactly the notification_log rows (2: failed sms, sent email)',
+  logRows.length === 2 &&
+    r.body.data.length === 2 &&
+    r.body.data.every((e: Json) => logRows.some((l) => l.id === e.id && l.status === e.status)),
+  { api: r.body.data?.length, db: logRows.length },
+);
 
 // ── RRO state ────────────────────────────────────────────────────────────────
 
-console.log('\n13. POST /internal/rro-state/transition (HMAC) — intake → reverse');
-{
-  const path = '/internal/rro-state/transition';
-  const body = JSON.stringify({
+section('13. POST /internal/rro-state/transition (HMAC) — intake -> reverse');
+r = await hmac(
+  'POST',
+  '/internal/rro-state/transition',
+  {
     profileId,
     toState: 'reverse',
     reason: 'Clinician review: metabolic dysfunction',
     source: 'clinician',
-  });
-  r = await call(
-    await fetch(`${BASE}${path}`, {
-      method: 'POST',
-      headers: hmacHeaders('ai-content-service', 'POST', path, body),
-      body,
-    }),
-  );
-  check(
-    '200 + fromState intake, toState reverse',
-    r.status === 200 && r.body.data?.fromState === 'intake' && r.body.data?.toState === 'reverse',
-    r,
-  );
-}
+  },
+  { service: 'ai-content-service' },
+);
+check(
+  '200 + fromState intake, toState reverse',
+  r.status === 200 && r.body.data?.fromState === 'intake' && r.body.data?.toState === 'reverse',
+  r,
+);
+const stateAfter = await stateRow(profileId);
+const tRows =
+  await core`SELECT * FROM rro_transition WHERE profile_id = ${profileId}::uuid ORDER BY created_at`;
+check(
+  'rro_state moved to reverse and a clinician transition row (the one returned) was added',
+  stateAfter?.current_state === 'reverse' &&
+    tRows.length === 2 &&
+    tRows[1]?.id === r.body.data?.transitionId &&
+    tRows[1]?.from_state === 'intake' &&
+    tRows[1]?.to_state === 'reverse' &&
+    tRows[1]?.source === 'clinician' &&
+    tRows[1]?.reason === 'Clinician review: metabolic dysfunction',
+  { stateAfter, tRows },
+);
+r = await hmac('POST', '/internal/rro-state/transition', {
+  profileId,
+  toState: 'optimise',
+  reason: 'skip',
+  source: 'clinician',
+});
+check('a skipped step (reverse -> optimise) is refused (422)', r.status === 422, r);
+check(
+  'the refused move changed nothing',
+  (await stateRow(profileId))?.current_state === 'reverse' &&
+    (await core`SELECT 1 FROM rro_transition WHERE profile_id = ${profileId}::uuid`).length === 2,
+);
 
-console.log('\n14. GET /profiles/:id/rro-state — current state + history');
-r = await call(await fetch(`${BASE}/profiles/${profileId}/rro-state`, { headers: authHeaders }));
+section('14. GET /profiles/:id/rro-state — current state + history');
+r = await http('GET', `/profiles/${profileId}/rro-state`, owner.token);
 check(
   '200 + current_state reverse',
   r.status === 200 && r.body.data?.current_state === 'reverse',
@@ -373,130 +534,174 @@ check(
   r.body.data?.history?.length === 2,
   r.body.data?.history?.length,
 );
+check(
+  'every state and history field equals the database rows',
+  r.body.data?.id === stateAfter?.id &&
+    r.body.data?.goal === stateAfter?.goal &&
+    iso(r.body.data?.entered_at) === iso(stateAfter?.entered_at) &&
+    r.body.data?.history?.every((h: Json) =>
+      tRows.some(
+        (t) =>
+          t.id === h.id &&
+          t.from_state === h.from_state &&
+          t.to_state === h.to_state &&
+          t.source === h.source &&
+          t.reason === h.reason,
+      ),
+    ),
+  r.body.data,
+);
 
 // ── Security / negative ──────────────────────────────────────────────────────
 
-console.log('\n15. Internal route rejects a bad HMAC signature');
-r = await call(
-  await fetch(`${BASE}/internal/notify/profile`, {
-    method: 'POST',
-    headers: {
-      'X-Service-Name': 'attacker',
-      'X-Timestamp': String(Date.now()),
-      'X-Signature': 'deadbeef',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ profileId, body: 'should not go through' }),
-  }),
+section('15. Internal route rejects a bad HMAC signature');
+const logCountBefore = (
+  await core`SELECT 1 FROM notification_log WHERE profile_id = ${profileId}::uuid`
+).length;
+r = await hmac(
+  'POST',
+  '/internal/notify/profile',
+  { profileId, body: 'should not go through' },
+  { signature: 'deadbeef', service: 'attacker' },
 );
 check('401 Unauthorized', r.status === 401, r.status);
 
-console.log('\n16. Internal route rejects missing HMAC headers');
-r = await call(
-  await fetch(`${BASE}/internal/notify/profile`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ profileId, body: 'should not go through' }),
-  }),
+section('16. Internal route rejects missing HMAC headers');
+r = await hmac(
+  'POST',
+  '/internal/notify/profile',
+  { profileId, body: 'should not go through' },
+  { omitHeaders: true },
 );
 check('401 Unauthorized', r.status === 401, r.status);
+r = await hmac(
+  'POST',
+  '/internal/notify/profile',
+  { profileId, body: 'should not go through' },
+  { timestamp: Date.now() - 3_600_000 },
+);
+check('a correctly signed request with a stale timestamp is refused (401)', r.status === 401, r);
+check(
+  'none of the refused internal calls wrote a notification_log row',
+  (await core`SELECT 1 FROM notification_log WHERE profile_id = ${profileId}::uuid`).length ===
+    logCountBefore,
+);
 
-console.log('\n17. Authed route rejects a missing token');
-r = await call(await fetch(`${BASE}/profiles`));
+section('17. Authed route rejects a missing token');
+r = await http('GET', '/profiles');
 check('401 Unauthorized', r.status === 401, r.status);
 
-console.log('\n18. DELETE /profiles/:id — deactivate dependent');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}`, { method: 'DELETE', headers: authHeaders }),
-);
+section('18. DELETE /profiles/:id — deactivate dependent');
+r = await http('DELETE', `/profiles/${profileId}`, owner.token);
 check('200 + status inactive', r.status === 200 && r.body.data?.status === 'inactive', r);
-
-console.log('\n19. DELETE /profiles/:selfId — self profile is protected');
-r = await call(
-  await fetch(`${BASE}/profiles/${selfId}`, { method: 'DELETE', headers: authHeaders }),
+const deactivated = await profileRow(profileId);
+check(
+  'the row is inactive and kept (not deleted); other columns untouched',
+  deactivated?.status === 'inactive' &&
+    deactivated?.first_name === patched.first_name &&
+    deactivated?.phone_encrypted === patched.phone_encrypted,
+  deactivated,
 );
+check(
+  'its rro_state, consent and notification rows are kept for audit',
+  (await stateRow(profileId))?.current_state === 'reverse' &&
+    (await core`SELECT 1 FROM caregiver_consent WHERE profile_id = ${profileId}::uuid`).length ===
+      1 &&
+    (await core`SELECT 1 FROM notification_log WHERE profile_id = ${profileId}::uuid`).length === 2,
+);
+
+section('19. DELETE /profiles/:selfId — self profile is protected');
+r = await http('DELETE', `/profiles/${selfId}`, owner.token);
 check('400 Bad Request', r.status === 400, r);
+check('the self profile is still active', (await profileRow(selfId))?.status === 'active');
 
 // ── RBAC ─────────────────────────────────────────────────────────────────────
+// The rbac account owns a dependent profile first; then real roles with exact permission sets
+// are assigned through PUT /auth/roles/:id/permissions and the account logs in again.
 
-console.log('\n20. Authenticated token without profiles:read is refused');
-r = await call(await fetch(`${BASE}/profiles`, { headers: noPermissionHeaders }));
-check('403 Forbidden', r.status === 403, r);
+section('20-23. RBAC with real roles');
+const rbacProfile = (await createProfile(rbac.token, 'Rbac')).id;
+let rbacToken = await withPermissions(sup, rbac, ['users:read'], 'prro');
+r = await http('GET', '/profiles', rbacToken);
 check(
-  'names the missing permission',
+  '20. authenticated token without profiles:read is refused: 403 Forbidden',
+  r.status === 403,
+  r,
+);
+check(
+  '20. names the missing permission',
   String(r.body?.error?.message).includes('profiles:read'),
   r.body,
 );
 
-console.log('\n21. profiles:read alone cannot write');
-r = await call(
-  await fetch(`${BASE}/profiles`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${mintToken({ permissions: ['profiles:read'] })}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ relation: 'mother', firstName: 'Sunita' }),
-  }),
+rbacToken = await withPermissions(sup, rbac, ['profiles:read'], 'prro');
+r = await http('POST', '/profiles', rbacToken, { relation: 'mother', firstName: 'Sunita' });
+check('21. profiles:read alone cannot write: 403 Forbidden', r.status === 403, r);
+r = await http('GET', `/profiles/${rbacProfile}`, rbacToken);
+check('21. …but profiles:read alone reads the account’s profile (200)', r.status === 200, r);
+check(
+  '21. the refused create wrote no profile',
+  (
+    await core`SELECT 1 FROM profiles WHERE account_user_id = ${await userRowId(rbac.credentialId)}::uuid AND first_name = 'Sunita'`
+  ).length === 0,
 );
-check('403 Forbidden', r.status === 403, r);
 
-console.log('\n22. consent:grant is required to record consent');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}/consent`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${mintToken({ permissions: ['profiles:read', 'profiles:write'] })}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ consentType: 'health_data', granted: true }),
-  }),
+rbacToken = await withPermissions(sup, rbac, ['profiles:read', 'profiles:write'], 'prro');
+const consentsBefore = (
+  await core`SELECT 1 FROM caregiver_consent WHERE profile_id = ${rbacProfile}::uuid`
+).length;
+r = await http('POST', `/profiles/${rbacProfile}/consent`, rbacToken, {
+  consentType: 'health_data',
+  granted: true,
+});
+check('22. consent:grant is required to record consent: 403 Forbidden', r.status === 403, r);
+check(
+  '22. no consent row was written',
+  (await core`SELECT 1 FROM caregiver_consent WHERE profile_id = ${rbacProfile}::uuid`).length ===
+    consentsBefore,
 );
-check('403 Forbidden', r.status === 403, r);
 
-console.log('\n23. A second role on the token still grants the first role’s access');
-r = await call(
-  await fetch(`${BASE}/profiles`, {
-    headers: {
-      Authorization: `Bearer ${mintToken({ role: 'provider', roles: ['provider', 'user'] })}`,
-      'Content-Type': 'application/json',
-    },
-  }),
+const providerAndUser = await assignRoles(sup, rbac, ['provider', 'user']);
+r = await http('GET', '/profiles', providerAndUser);
+check(
+  '23. a second role on the token still grants the first role’s access (200)',
+  r.status === 200,
+  r.status,
 );
-check('200 OK', r.status === 200, r.status);
+check(
+  '23. the token really carries both roles',
+  JSON.parse(Buffer.from(providerAndUser.split('.')[1] as string, 'base64').toString()).roles
+    ?.length === 2,
+);
 
 // ── Cross-tenant isolation ───────────────────────────────────────────────────
+// profileId is deactivated now; use a live profile of the owner for the isolation checks.
+const liveId = (await createProfile(owner.token, 'Tenant')).id;
+const liveBefore = await profileRow(liveId);
 
-console.log('\n24. Another account cannot read this profile');
-r = await call(await fetch(`${BASE}/profiles/${profileId}`, { headers: otherAccountHeaders }));
-check('404 Not Found (never 403 — that would confirm it exists)', r.status === 404, r.status);
-
-console.log('\n25. Another account cannot update this profile');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}`, {
-    method: 'PATCH',
-    headers: otherAccountHeaders,
-    body: JSON.stringify({ notes: 'should not apply' }),
-  }),
+section('24-26. Another account cannot touch this profile');
+r = await http('GET', `/profiles/${liveId}`, other.token);
+check(
+  '24. cannot read: 404 Not Found (never 403 — that would confirm it exists)',
+  r.status === 404,
+  r.status,
 );
-check('404 Not Found', r.status === 404, r.status);
-
-console.log('\n26. Another account cannot read this profile’s RRO state');
-r = await call(
-  await fetch(`${BASE}/profiles/${profileId}/rro-state`, { headers: otherAccountHeaders }),
+r = await http('PATCH', `/profiles/${liveId}`, other.token, { notes: 'should not apply' });
+check('25. cannot update: 404 Not Found', r.status === 404, r.status);
+check(
+  '25. and the row is unchanged',
+  JSON.stringify(await profileRow(liveId)) === JSON.stringify(liveBefore),
 );
-check('404 Not Found', r.status === 404, r.status);
+r = await http('GET', `/profiles/${liveId}/rro-state`, other.token);
+check('26. cannot read the RRO state: 404 Not Found', r.status === 404, r.status);
 
 // ── Concurrency ──────────────────────────────────────────────────────────────
-// These exist because every check above passes against a build that leaks data
-// between accounts. Request state used to live in a store Elysia shares across
-// all in-flight requests, so identity was correct only while requests ran one at
-// a time — which is exactly how a serial test suite runs them. Anything that
-// asserts tenancy must also assert it under overlap.
 
-console.log('\n27. Concurrent reads from two accounts do not cross');
-const ownList = await call(await fetch(`${BASE}/profiles`, { headers: authHeaders }));
-const otherList = await call(await fetch(`${BASE}/profiles`, { headers: otherAccountHeaders }));
+section('27. Concurrent reads from two accounts do not cross');
+await clearRateLimit('profiles', owner.credentialId);
+await clearRateLimit('profiles', other.credentialId);
+const ownList = await http('GET', '/profiles', owner.token);
+const otherList = await http('GET', '/profiles', other.token);
 const ownCount = ownList.body.data?.length ?? -1;
 const otherCount = otherList.body.data?.length ?? -2;
 check(
@@ -507,55 +712,52 @@ check(
     otherCount,
   },
 );
-
 let crossed = 0;
 for (let round = 0; round < 5; round++) {
   const [a1, b1, a2, b2] = await Promise.all([
-    call(await fetch(`${BASE}/profiles`, { headers: authHeaders })),
-    call(await fetch(`${BASE}/profiles`, { headers: otherAccountHeaders })),
-    call(await fetch(`${BASE}/profiles`, { headers: authHeaders })),
-    call(await fetch(`${BASE}/profiles`, { headers: otherAccountHeaders })),
+    http('GET', '/profiles', owner.token),
+    http('GET', '/profiles', other.token),
+    http('GET', '/profiles', owner.token),
+    http('GET', '/profiles', other.token),
   ]);
-  for (const [res, expected] of [
-    [a1, ownCount],
-    [b1, otherCount],
-    [a2, ownCount],
-    [b2, otherCount],
+  for (const [res, expected, acct] of [
+    [a1, ownCount, ownerRow],
+    [b1, otherCount, otherRow],
+    [a2, ownCount, ownerRow],
+    [b2, otherCount, otherRow],
   ] as const) {
-    if ((res.body.data?.length ?? -1) !== expected) crossed++;
+    if (
+      (res.body.data?.length ?? -1) !== expected ||
+      !res.body.data.every((p: Json) => p.account_user_id === acct)
+    )
+      crossed++;
   }
 }
 check('20 interleaved reads all returned the calling account’s own profiles', crossed === 0, {
   crossedResponses: crossed,
 });
 
-console.log('\n28. Concurrent writes land under the account that made them');
+section('28. Concurrent writes land under the account that made them');
 const tag = `CONC-${Date.now()}`;
-const makeProfile = (headers: Record<string, string>, name: string) =>
-  fetch(`${BASE}/profiles`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ relation: 'other', firstName: name }),
-  }).then(call);
-
+const make = (token: string, name: string) =>
+  http('POST', '/profiles', token, { relation: 'other', firstName: name });
 const writes = await Promise.all([
-  makeProfile(authHeaders, `${tag}-own-1`),
-  makeProfile(otherAccountHeaders, `${tag}-other-1`),
-  makeProfile(authHeaders, `${tag}-own-2`),
-  makeProfile(otherAccountHeaders, `${tag}-other-2`),
+  make(owner.token, `${tag}-own-1`),
+  make(other.token, `${tag}-other-1`),
+  make(owner.token, `${tag}-own-2`),
+  make(other.token, `${tag}-other-2`),
 ]);
 check(
   'all four creates succeeded',
   writes.every((w) => w.status === 201),
   writes.map((w) => w.status),
 );
-
 const [ownAfter, otherAfter] = await Promise.all([
-  call(await fetch(`${BASE}/profiles`, { headers: authHeaders })),
-  call(await fetch(`${BASE}/profiles`, { headers: otherAccountHeaders })),
+  http('GET', '/profiles', owner.token),
+  http('GET', '/profiles', other.token),
 ]);
-const ownNames = new Set((ownAfter.body.data ?? []).map((p: any) => p.first_name));
-const otherNames = new Set((otherAfter.body.data ?? []).map((p: any) => p.first_name));
+const ownNames = new Set((ownAfter.body.data ?? []).map((p: Json) => p.first_name));
+const otherNames = new Set((otherAfter.body.data ?? []).map((p: Json) => p.first_name));
 check(
   'each profile is owned by the account that created it, and by no other',
   ownNames.has(`${tag}-own-1`) &&
@@ -566,316 +768,248 @@ check(
     otherNames.has(`${tag}-other-2`) &&
     !otherNames.has(`${tag}-own-1`) &&
     !otherNames.has(`${tag}-own-2`),
-  {
-    own: [...ownNames].filter((n: string) => n.startsWith(tag)),
-    other: [...otherNames].filter((n: string) => n.startsWith(tag)),
-  },
+  { own: [...ownNames], other: [...otherNames] },
 );
-
-// Leave the account clean for the next run.
+const stored =
+  await core`SELECT first_name, account_user_id FROM profiles WHERE first_name LIKE ${`${tag}-%`}`;
+check(
+  'the database agrees: 2 rows per account, each under its creator',
+  stored.length === 4 &&
+    stored.filter((s) => s.account_user_id === ownerRow).length === 2 &&
+    stored.filter((s) => s.account_user_id === otherRow).length === 2 &&
+    stored.every((s) =>
+      String(s.first_name).includes(s.account_user_id === ownerRow ? '-own-' : '-other-'),
+    ),
+  stored,
+);
 for (const w of writes) {
-  const id = w.body.data?.id;
-  const headers = String(w.body.data?.first_name).includes('-own-')
-    ? authHeaders
-    : otherAccountHeaders;
-  if (id) await fetch(`${BASE}/profiles/${id}`, { method: 'DELETE', headers });
+  const mine = String(w.body.data?.first_name).includes('-own-') ? owner.token : other.token;
+  if (w.body.data?.id) await deactivateProfile(mine, w.body.data.id);
 }
 
 // ── Regression: the V-W7-7 defects ───────────────────────────────────────────
-// Each of these reproduces a defect that was live in Week 7. They exist so the
-// fix cannot be undone quietly.
 
-console.log('\n29. A deactivated profile is gone from every route, not just the list');
+section('29. A deactivated profile is gone from every route, not just the list');
 {
-  const created = await call(
-    await fetch(`${BASE}/profiles`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ relation: 'sibling', firstName: 'Deleted', lastName: 'Person' }),
-    }),
-  );
-  const goneId = created.body.data?.id;
-  check('fixture profile created', created.status === 201, created);
-
-  const del = await call(
-    await fetch(`${BASE}/profiles/${goneId}`, { method: 'DELETE', headers: authHeaders }),
-  );
+  const goneId = (
+    await createProfile(owner.token, {
+      relation: 'sibling',
+      firstName: 'Deleted',
+      lastName: 'Person',
+    })
+  ).id;
+  const del = await deactivateProfile(owner.token, goneId);
   check('deactivated', del.status === 200, del);
+  const goneRowBefore = JSON.stringify(await profileRow(goneId));
 
-  // assertOwnership used to check the owner and nothing else, so a soft-deleted
-  // profile stayed fully live on every route except the one that lists them.
-  const gets = await call(await fetch(`${BASE}/profiles/${goneId}`, { headers: authHeaders }));
-  check('GET   /profiles/:id → 404', gets.status === 404, gets);
-
-  const patch = await call(
-    await fetch(`${BASE}/profiles/${goneId}`, {
-      method: 'PATCH',
-      headers: authHeaders,
-      body: JSON.stringify({ notes: 'should not be writable' }),
-    }),
+  const probes: Array<[string, string, string, unknown?]> = [
+    ['GET   /profiles/:id', 'GET', `/profiles/${goneId}`],
+    ['PATCH /profiles/:id', 'PATCH', `/profiles/${goneId}`, { notes: 'should not be writable' }],
+    ['GET   /profiles/:id/rro-state', 'GET', `/profiles/${goneId}/rro-state`],
+    [
+      'POST  /profiles/:id/consent',
+      'POST',
+      `/profiles/${goneId}/consent`,
+      { consentType: 'health_data' },
+    ],
+    ['GET   /profiles/:id/consent', 'GET', `/profiles/${goneId}/consent`],
+    [
+      'POST  /profiles/:id/notification-targets',
+      'POST',
+      `/profiles/${goneId}/notification-targets`,
+      { channel: 'email', destination: 'ghost@family.test' },
+    ],
+    ['GET   /profiles/:id/notifications', 'GET', `/profiles/${goneId}/notifications`],
+    ['POST  /profiles/:id/activate', 'POST', `/profiles/${goneId}/activate`],
+  ];
+  for (const [label, method, path, body] of probes) {
+    const res = await http(method, path, owner.token, body);
+    check(`${label} → 404`, res.status === 404, res);
+  }
+  check(
+    'none of the refused calls changed the row or created consent/target rows',
+    JSON.stringify(await profileRow(goneId)) === goneRowBefore &&
+      (await core`SELECT 1 FROM caregiver_consent WHERE profile_id = ${goneId}::uuid`).length ===
+        0 &&
+      (await core`SELECT 1 FROM notification_targets WHERE profile_id = ${goneId}::uuid`).length ===
+        0,
   );
-  check('PATCH /profiles/:id → 404', patch.status === 404, patch);
+  const listed = await http('GET', '/profiles', owner.token);
+  check('and it is absent from the list', !listed.body.data.some((p: Json) => p.id === goneId));
 
-  const rro = await call(
-    await fetch(`${BASE}/profiles/${goneId}/rro-state`, { headers: authHeaders }),
-  );
-  check('GET   /profiles/:id/rro-state → 404', rro.status === 404, rro);
-
-  const consent = await call(
-    await fetch(`${BASE}/profiles/${goneId}/consent`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ consentType: 'health_data' }),
-    }),
-  );
-  check('POST  /profiles/:id/consent → 404', consent.status === 404, consent);
-
-  const target = await call(
-    await fetch(`${BASE}/profiles/${goneId}/notification-targets`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ channel: 'email', destination: 'ghost@family.test' }),
-    }),
-  );
-  check('POST  /profiles/:id/notification-targets → 404', target.status === 404, target);
-
-  const notifications = await call(
-    await fetch(`${BASE}/profiles/${goneId}/notifications`, { headers: authHeaders }),
-  );
-  check('GET   /profiles/:id/notifications → 404', notifications.status === 404, notifications);
-
-  const activate = await call(
-    await fetch(`${BASE}/profiles/${goneId}/activate`, { method: 'POST', headers: authHeaders }),
-  );
-  check('POST  /profiles/:id/activate → 404', activate.status === 404, activate);
-
-  // Deleting twice must stay idempotent — the caller retrying a request it
-  // already made should not be told the person never existed.
-  const delAgain = await call(
-    await fetch(`${BASE}/profiles/${goneId}`, { method: 'DELETE', headers: authHeaders }),
-  );
+  // Deleting twice must stay idempotent.
+  const delAgain = await deactivateProfile(owner.token, goneId);
   check('DELETE is still idempotent (200, not 404)', delAgain.status === 200, delAgain);
 }
 
-console.log('\n30. A message to a deactivated profile is not delivered');
+section('30. A message to a deactivated profile is not delivered');
 {
-  // The defect that mattered. A soft-deleted profile kept its notification
-  // targets, and the internal notify route looked the profile up directly
-  // rather than through the ownership guard — so a real email went out to a
-  // person the account had removed.
-  const created = await call(
-    await fetch(`${BASE}/profiles`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ relation: 'other', firstName: 'Unreachable', lastName: 'Person' }),
-    }),
-  );
-  const goneId = created.body.data?.id;
+  const goneId = (
+    await createProfile(owner.token, {
+      relation: 'other',
+      firstName: 'Unreachable',
+      lastName: 'Person',
+    })
+  ).id;
   const destination = `removed-${Date.now()}@family.test`;
-
-  const target = await call(
-    await fetch(`${BASE}/profiles/${goneId}/notification-targets`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ channel: 'email', destination }),
-    }),
-  );
+  const target = await http('POST', `/profiles/${goneId}/notification-targets`, owner.token, {
+    channel: 'email',
+    destination,
+  });
   check('email target registered while active', target.status === 201, target);
+  await deactivateProfile(owner.token, goneId);
 
-  await fetch(`${BASE}/profiles/${goneId}`, { method: 'DELETE', headers: authHeaders });
-
-  const path = '/internal/notify/profile';
-  const body = JSON.stringify({
+  const notify = await hmac('POST', '/internal/notify/profile', {
     profileId: goneId,
     channel: 'email',
     subject: 'Should never arrive',
     body: 'This account holder removed this person.',
   });
-  const notify = await call(
-    await fetch(`${BASE}${path}`, {
-      method: 'POST',
-      headers: hmacHeaders('test-suite', 'POST', path, body),
-      body,
-    }),
-  );
   check('internal notify refuses a deactivated profile (404)', notify.status === 404, notify);
   check('and reports nothing delivered', notify.body?.data?.delivered === undefined, notify.body);
-
-  // Database-first: ask the mail server, not the API. A 404 that still sent the
-  // message would pass every check above.
-  const MAILPIT = process.env.TEST_MAILPIT_URL ?? 'http://localhost:8026';
-  try {
-    const search = await fetch(
-      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${destination}`)}`,
-    );
-    const inbox = await search.json();
-    // `messages` is what matched the query; `messages_count` is the whole
-    // mailbox, which other suites also write to.
-    const matched = (inbox.messages ?? []).length;
-    check('the mail server received nothing for the removed person', matched === 0, inbox);
-  } catch (err) {
-    check('mailpit reachable for delivery verification', false, String(err));
-  }
+  check(
+    'notification_log has no row for the removed person',
+    (await core`SELECT 1 FROM notification_log WHERE profile_id = ${goneId}::uuid`).length === 0,
+  );
+  // Ask the mail server, not the API: a 404 that still sent the message would pass the checks above.
+  await Bun.sleep(500);
+  check(
+    'the mail server received nothing for the removed person',
+    (await mailSearch(`to:${destination}`)).length === 0,
+  );
 }
 
-console.log('\n31. A malformed id is a 400, never a 500');
+section('31. A malformed id is a 400, never a 500');
 {
-  // Postgres raises on a bad uuid cast, which surfaced as a 500 — an input
-  // error reported as a server fault, and one that leaks that the id reached a
-  // query at all.
   const bad = 'not-a-uuid';
-  const routes: Array<[string, () => Promise<Response>]> = [
-    ['GET   /profiles/:id', () => fetch(`${BASE}/profiles/${bad}`, { headers: authHeaders })],
-    [
-      'PATCH /profiles/:id',
-      () =>
-        fetch(`${BASE}/profiles/${bad}`, {
-          method: 'PATCH',
-          headers: authHeaders,
-          body: JSON.stringify({ notes: 'x' }),
-        }),
-    ],
-    [
-      'GET   /profiles/:id/rro-state',
-      () => fetch(`${BASE}/profiles/${bad}/rro-state`, { headers: authHeaders }),
-    ],
+  const routes: Array<[string, string, string, unknown?]> = [
+    ['GET   /profiles/:id', 'GET', `/profiles/${bad}`],
+    ['PATCH /profiles/:id', 'PATCH', `/profiles/${bad}`, { notes: 'x' }],
+    ['DELETE /profiles/:id', 'DELETE', `/profiles/${bad}`],
+    ['POST  /profiles/:id/activate', 'POST', `/profiles/${bad}/activate`],
+    ['GET   /profiles/:id/rro-state', 'GET', `/profiles/${bad}/rro-state`],
     [
       'POST  /profiles/:id/consent',
-      () =>
-        fetch(`${BASE}/profiles/${bad}/consent`, {
-          method: 'POST',
-          headers: authHeaders,
-          body: JSON.stringify({ consentType: 'health_data' }),
-        }),
+      'POST',
+      `/profiles/${bad}/consent`,
+      { consentType: 'health_data' },
     ],
+    ['GET   /profiles/:id/consent', 'GET', `/profiles/${bad}/consent`],
+    [
+      'POST  /profiles/:id/notification-targets',
+      'POST',
+      `/profiles/${bad}/notification-targets`,
+      { channel: 'email', destination: 'a@b.test' },
+    ],
+    ['GET   /profiles/:id/notifications', 'GET', `/profiles/${bad}/notifications`],
   ];
-  for (const [name, run] of routes) {
-    const res = await call(await run());
+  for (const [name, method, path, body] of routes) {
+    const res = await http(method, path, owner.token, body);
     check(`${name} → 400`, res.status === 400, res);
   }
 }
 
-console.log('\n32. An untouched optional field arrives as "" and is treated as absent');
+section('32. An untouched optional field arrives as "" and is treated as absent');
 {
-  // A form that posts every field sends "" for the ones nobody filled in. The
-  // API used to reject that on email and avatarUrl but accept it on lastName,
-  // so it disagreed with itself field by field.
-  const created = await call(
-    await fetch(`${BASE}/profiles`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({
-        relation: 'child',
-        firstName: 'Blank',
-        lastName: '',
-        email: '',
-        phone: '',
-        dateOfBirth: '',
-        avatarUrl: '',
-      }),
-    }),
+  const made = await http('POST', '/profiles', owner.token, {
+    relation: 'child',
+    firstName: 'Blank',
+    lastName: '',
+    email: '',
+    phone: '',
+    dateOfBirth: '',
+    avatarUrl: '',
+  });
+  check('201 with empty optional fields', made.status === 201, made);
+  check('email stored as absent, not ""', !made.body.data?.email, made.body.data?.email);
+  check('has_phone is false', made.body.data?.has_phone === false, made.body.data);
+  const blankId = made.body.data?.id;
+  const row = await profileRow(blankId);
+  check(
+    'the row holds no email, phone, date of birth or avatar (database)',
+    !row?.email &&
+      row?.phone_encrypted === null &&
+      row?.phone_hash === null &&
+      row?.date_of_birth_encrypted === null &&
+      !row?.avatar_url,
+    row,
   );
-  check('201 with empty optional fields', created.status === 201, created);
-  check('email stored as absent, not ""', !created.body.data?.email, created.body.data?.email);
-  check('has_phone is false', created.body.data?.has_phone === false, created.body.data);
-  const blankId = created.body.data?.id;
-
-  const consent = await call(
-    await fetch(`${BASE}/profiles/${blankId}/consent`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ consentType: 'health_data', documentUrl: '', notes: '' }),
-    }),
-  );
+  const consent = await http('POST', `/profiles/${blankId}/consent`, owner.token, {
+    consentType: 'health_data',
+    documentUrl: '',
+    notes: '',
+  });
   check('consent accepts an empty documentUrl', consent.status === 201, consent);
-
-  const patched = await call(
-    await fetch(`${BASE}/profiles/${blankId}`, {
-      method: 'PATCH',
-      headers: authHeaders,
-      body: JSON.stringify({ email: '', avatarUrl: '' }),
-    }),
-  );
-  check('PATCH accepts empty optional fields', patched.status === 200, patched);
-
-  await fetch(`${BASE}/profiles/${blankId}`, { method: 'DELETE', headers: authHeaders });
+  const patchedBlank = await http('PATCH', `/profiles/${blankId}`, owner.token, {
+    email: '',
+    avatarUrl: '',
+  });
+  check('PATCH accepts empty optional fields', patchedBlank.status === 200, patchedBlank);
+  await deactivateProfile(owner.token, blankId);
 }
 
-console.log('\n33. consent_type is a closed taxonomy, at the API and in the column');
+section('33. consent_type is a closed taxonomy, at the API and in the column');
 {
-  // Its own fixture: `profileId` was deactivated back in section 18, and a
-  // deactivated profile is now gone from every route — reusing it here would
-  // fail on ownership before it ever reached the consent taxonomy.
-  const made = await call(
-    await fetch(`${BASE}/profiles`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ relation: 'mother', firstName: 'Consent', lastName: 'Fixture' }),
-    }),
-  );
-  check('fixture profile created', made.status === 201, made);
-  const consentProfileId = made.body.data?.id;
-
-  const bad = await call(
-    await fetch(`${BASE}/profiles/${consentProfileId}/consent`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ consentType: 'banana_pudding' }),
-    }),
-  );
-  // This returned 201 and was stored, so the append-only audit table recorded a
-  // consent type nothing could ever query.
+  const consentProfileId = (
+    await createProfile(owner.token, {
+      relation: 'mother',
+      firstName: 'Consent',
+      lastName: 'Fixture',
+    })
+  ).id;
+  const bad = await http('POST', `/profiles/${consentProfileId}/consent`, owner.token, {
+    consentType: 'banana_pudding',
+  });
   check('an off-list consent type is rejected (400)', bad.status === 400, bad);
-
+  check(
+    'and no consent or audit row was written for it',
+    (await core`SELECT 1 FROM caregiver_consent WHERE profile_id = ${consentProfileId}::uuid`)
+      .length === 0 &&
+      (
+        await core`SELECT 1 FROM caregiver_consent_audit WHERE profile_id = ${consentProfileId}::uuid`
+      ).length === 0,
+  );
   for (const type of ['care_coordination', 'health_data', 'ai_analysis', 'notifications']) {
-    const ok = await call(
-      await fetch(`${BASE}/profiles/${consentProfileId}/consent`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ consentType: type }),
-      }),
-    );
+    const ok = await http('POST', `/profiles/${consentProfileId}/consent`, owner.token, {
+      consentType: type,
+    });
     check(`${type} is accepted`, ok.status === 201, ok);
   }
-
-  // Database-first: the column itself must refuse, not only the validator.
-  const pg = postgres(process.env.CORE_DATABASE_URL as string);
-  const [{ data_type: columnType }] = await pg`
-    SELECT udt_name AS data_type
-      FROM information_schema.columns
-     WHERE table_name = 'caregiver_consent' AND column_name = 'consent_type'
-  `;
+  check(
+    'the four types are four rows, one audit row each',
+    (await core`SELECT 1 FROM caregiver_consent WHERE profile_id = ${consentProfileId}::uuid`)
+      .length === 4 &&
+      (
+        await core`SELECT 1 FROM caregiver_consent_audit WHERE profile_id = ${consentProfileId}::uuid`
+      ).length === 4,
+  );
+  const [{ data_type: columnType }] = await core`
+    SELECT udt_name AS data_type FROM information_schema.columns
+     WHERE table_name = 'caregiver_consent' AND column_name = 'consent_type'`;
   check(
     'the column is the caregiver_consent_type enum, not varchar',
     columnType === 'caregiver_consent_type',
     columnType,
   );
-  const [{ count: strays }] = await pg`
+  const [{ count: strays }] = await core`
     SELECT count(*)::int AS count FROM caregiver_consent
      WHERE consent_type::text NOT IN
-       ('care_coordination', 'health_data', 'ai_analysis', 'notifications')
-  `;
+       ('care_coordination', 'health_data', 'ai_analysis', 'notifications')`;
   check('no row holds a value outside the taxonomy', strays === 0, strays);
-  await pg.end();
-
-  await fetch(`${BASE}/profiles/${consentProfileId}`, { method: 'DELETE', headers: authHeaders });
+  await deactivateProfile(owner.token, consentProfileId);
 }
 
-console.log('\n34. Every generated Swagger example executes as sent');
+section('34. Every generated Swagger example executes as sent');
 {
-  // The generated examples were empty objects, so a reader who pressed Try it
-  // out got a 400 on the first call and concluded the API was broken.
-  const spec = await (await fetch(`${BASE}/docs/json`)).json();
-  // Same reason as section 33 — the {id} routes need a live profile.
-  const made = await call(
-    await fetch(`${BASE}/profiles`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ relation: 'spouse', firstName: 'Swagger', lastName: 'Fixture' }),
-    }),
-  );
-  check('fixture profile created', made.status === 201, made);
-  const docsProfileId = made.body.data?.id;
+  await clearRateLimit('profiles', owner.credentialId);
+  const spec = (await (await fetch(`${UP}/docs/json`)).json()) as Json;
+  const docsProfileId = (
+    await createProfile(owner.token, {
+      relation: 'spouse',
+      firstName: 'Swagger',
+      lastName: 'Fixture',
+    })
+  ).id;
   const cases: Array<[string, string, string]> = [
     ['POST', '/profiles', 'create profile'],
     ['PATCH', '/profiles/{id}', 'update profile'],
@@ -889,29 +1023,199 @@ console.log('\n34. Every generated Swagger example executes as sent');
       op?.requestBody?.content?.['application/json']?.schema?.example;
     check(`${label}: the spec carries a request example`, Boolean(example), { route, method });
     if (!example) continue;
-
-    const url = `${BASE}${route.replace('{id}', docsProfileId)}`;
-    const sent = await call(
-      await fetch(url, { method, headers: authHeaders, body: JSON.stringify(example) }),
-    );
+    const sent = await http(method, route.replace('{id}', docsProfileId), owner.token, example);
     check(
       `${label}: the example is accepted as sent (${sent.status})`,
       sent.status === 200 || sent.status === 201,
       sent,
     );
-    // A created profile from the example must not outlive the run.
     if (route === '/profiles' && sent.body?.data?.id) {
-      await fetch(`${BASE}/profiles/${sent.body.data.id}`, {
-        method: 'DELETE',
-        headers: authHeaders,
-      });
+      const row = await profileRow(sent.body.data.id);
+      check(`${label}: the example created a stored row`, profileMatchesRow(sent.body.data, row));
+      await deactivateProfile(owner.token, sent.body.data.id);
     }
   }
-
-  await fetch(`${BASE}/profiles/${docsProfileId}`, { method: 'DELETE', headers: authHeaders });
+  await deactivateProfile(owner.token, docsProfileId);
 }
 
-// ── Summary ──────────────────────────────────────────────────────────────────
+// ── Negative matrix: every route ─────────────────────────────────────────────
 
-console.log(`\n=== RESULT: ${passed} passed, ${failed} failed ===\n`);
-process.exit(failed === 0 ? 0 : 1);
+section('35. Negative matrix per route: 401, revoked, 403, 404 cross-tenant, 404 inactive, 400');
+{
+  await clearRateLimit('profiles', matrixAcct.credentialId);
+  const mxRow = await userRowId(matrixAcct.credentialId);
+  await selfProfileId(matrixAcct.token);
+  const mx = (await createProfile(matrixAcct.token, 'Matrix')).id;
+  const mxGone = (await createProfile(matrixAcct.token, 'MatrixGone')).id;
+  await deactivateProfile(matrixAcct.token, mxGone);
+  // limited holds only users:read; the permission guard runs before the ownership check.
+  const noProfilePerms = await withPermissions(sup, limited, ['users:read'], 'prro');
+  const snapshot = async () =>
+    JSON.stringify([
+      await core`SELECT * FROM profiles WHERE account_user_id = ${mxRow}::uuid ORDER BY id`,
+      await core`SELECT id FROM caregiver_consent WHERE account_user_id = ${mxRow}::uuid ORDER BY id`,
+      await core`SELECT id FROM notification_targets WHERE profile_id = ANY(${[mx, mxGone]}::uuid[]) ORDER BY id`,
+      await core`SELECT id FROM rro_transition WHERE profile_id = ANY(${[mx, mxGone]}::uuid[]) ORDER BY id`,
+    ]);
+  // DELETE on an inactive profile is the documented idempotent exception: 200 (it re-stamps
+  // updated_at, so it runs before the snapshot the refused calls are compared with).
+  const delGone = await http('DELETE', `/profiles/${mxGone}`, matrixAcct.token);
+  check(
+    'DELETE /profiles/:id on an inactive profile is idempotent -> 200',
+    delGone.status === 200,
+    delGone,
+  );
+  const frozen = await snapshot();
+
+  type Route = {
+    name: string;
+    method: string;
+    path: (id: string) => string;
+    body?: unknown;
+    badBody?: unknown;
+    idRoute: boolean;
+    inactive404: boolean;
+  };
+  const routes: Route[] = [
+    {
+      name: 'GET /profiles',
+      method: 'GET',
+      path: () => '/profiles',
+      idRoute: false,
+      inactive404: false,
+    },
+    {
+      name: 'POST /profiles',
+      method: 'POST',
+      path: () => '/profiles',
+      body: { relation: 'other', firstName: 'Mx' },
+      badBody: { relation: 'banana' },
+      idRoute: false,
+      inactive404: false,
+    },
+    {
+      name: 'GET /profiles/:id',
+      method: 'GET',
+      path: (i) => `/profiles/${i}`,
+      idRoute: true,
+      inactive404: true,
+    },
+    {
+      name: 'PATCH /profiles/:id',
+      method: 'PATCH',
+      path: (i) => `/profiles/${i}`,
+      body: { notes: 'mx' },
+      badBody: { gender: 'zzz' },
+      idRoute: true,
+      inactive404: true,
+    },
+    {
+      name: 'DELETE /profiles/:id',
+      method: 'DELETE',
+      path: (i) => `/profiles/${i}`,
+      idRoute: true,
+      inactive404: false,
+    },
+    {
+      name: 'POST /profiles/:id/activate',
+      method: 'POST',
+      path: (i) => `/profiles/${i}/activate`,
+      idRoute: true,
+      inactive404: true,
+    },
+    {
+      name: 'POST /profiles/:id/consent',
+      method: 'POST',
+      path: (i) => `/profiles/${i}/consent`,
+      body: { consentType: 'health_data' },
+      badBody: { consentType: 'banana_pudding' },
+      idRoute: true,
+      inactive404: true,
+    },
+    {
+      name: 'GET /profiles/:id/consent',
+      method: 'GET',
+      path: (i) => `/profiles/${i}/consent`,
+      idRoute: true,
+      inactive404: true,
+    },
+    {
+      name: 'GET /profiles/:id/rro-state',
+      method: 'GET',
+      path: (i) => `/profiles/${i}/rro-state`,
+      idRoute: true,
+      inactive404: true,
+    },
+    {
+      name: 'POST /profiles/:id/notification-targets',
+      method: 'POST',
+      path: (i) => `/profiles/${i}/notification-targets`,
+      body: { channel: 'email', destination: 'mx@family.test' },
+      badBody: { channel: 'pigeon', destination: 'x' },
+      idRoute: true,
+      inactive404: true,
+    },
+    {
+      name: 'GET /profiles/:id/notifications',
+      method: 'GET',
+      path: (i) => `/profiles/${i}/notifications`,
+      idRoute: true,
+      inactive404: true,
+    },
+  ];
+  for (const rt of routes) {
+    const p = rt.path(mx);
+    let res = await http(rt.method, p, null, rt.body);
+    check(`${rt.name}: no token -> 401`, res.status === 401, res.status);
+    res = await http(rt.method, p, noProfilePerms, rt.body);
+    check(
+      `${rt.name}: token without the profile permission -> 403`,
+      res.status === 403,
+      res.status,
+    );
+    if (rt.idRoute) {
+      res = await http(rt.method, p, other.token, rt.body);
+      check(`${rt.name}: another account -> 404 (cross-tenant)`, res.status === 404, res.status);
+      if (rt.inactive404) {
+        res = await http(rt.method, rt.path(mxGone), matrixAcct.token, rt.body);
+        check(`${rt.name}: inactive profile -> 404`, res.status === 404, res.status);
+      }
+      res = await http(rt.method, rt.path('not-a-uuid'), matrixAcct.token, rt.body);
+      check(`${rt.name}: malformed profile id -> 400`, res.status === 400, res.status);
+    }
+    if (rt.badBody !== undefined) {
+      res = await http(rt.method, p, matrixAcct.token, rt.badBody);
+      check(`${rt.name}: malformed body -> 400`, res.status === 400, res);
+      res = await http(rt.method, p, matrixAcct.token, '{"not json');
+      check(`${rt.name}: unparseable JSON -> 400`, res.status === 400, res.status);
+    }
+    await expectRevoked(matrixAcct, rt.method, p, rt.body);
+  }
+  // The DELETE route would have deactivated mx if one of the "refused" calls had passed.
+  check(
+    'the matrix changed no profile, consent, target or transition row',
+    (await snapshot()) === frozen,
+  );
+  check(
+    'mx is still active after every refused DELETE',
+    (await profileRow(mx))?.status === 'active',
+  );
+
+  const audit = await waitFor(
+    () => core`SELECT status_code, success FROM phi_access_log
+                 WHERE profile_id = ${mx}::uuid OR actor_id = ${matrixAcct.credentialId}`,
+    (rows) => rows.length >= 40,
+    8000,
+  );
+  check(
+    'the matrix left audit rows for successes and refusals (200, 400, 401, 403, 404)',
+    [200, 400, 401, 403, 404].every((c) => audit.some((a) => a.status_code === c)),
+    [...new Set(audit.map((a) => a.status_code))],
+  );
+  check(
+    'success follows the status code on every audited row',
+    audit.every((a) => a.success === a.status_code < 400),
+  );
+}
+
+await finish();
