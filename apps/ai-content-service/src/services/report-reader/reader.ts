@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { config } from '../../config/index.js';
 import { db } from '../../db/index.js';
 import { documents, report_pages } from '../../db/schema.js';
+import { notifyReportRead } from '../rro/reassessment-client.js';
 import type { S3Service } from '../s3.service.js';
 import { classifyFailure, recordTextractUsage } from '../usage/recorder.js';
 import { type OcrProvider, createOcrProvider } from './ocr.js';
@@ -194,6 +195,9 @@ export class ReportReader {
           })
           .where(and(eq(documents.id, row.id), eq(documents.processing_status, 'reading')));
       });
+
+      // Framework section 12 step 9: a new report queues a reassessment. Never raises (own catch).
+      await notifyReportRead(row.profile_id, row.id);
 
       logger.info(
         {
