@@ -9,6 +9,7 @@ import {
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { type ReportSectionRow, report_sections } from '../db/schema.js';
+import { assertAiAnalysisAllowed } from './consent-gate.js';
 import type { ReadingsService } from './readings.service.js';
 import type { ReportSectionsWriter, SectionMarker } from './report-sections/types.js';
 import type { Caller, ReportService } from './report.service.js';
@@ -75,6 +76,8 @@ export class ReportSectionsService {
       );
     }
     const profileId = report.profile_id as string;
+    // V-W13-4: writing a narrative about the readings is AI analysis; it waits for verified consent.
+    await assertAiAnalysisAllowed(profileId);
 
     const shaped = await this.readings.shapedForReport(report.id, { excludeRejected: true });
     if (shaped.length === 0) {

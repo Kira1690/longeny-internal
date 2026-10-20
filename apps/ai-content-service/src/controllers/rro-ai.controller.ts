@@ -1,5 +1,6 @@
 import { NotFoundError } from '@longeny/errors';
 import type { RequestContext } from '@longeny/middleware';
+import { assertAiAnalysisAllowed } from '../services/consent-gate.js';
 import type { ProfileAccessService } from '../services/profile-access.service.js';
 import type { RroAiService } from '../services/rro-ai.service.js';
 
@@ -31,11 +32,14 @@ export class RroAiController {
   ) {}
 
   classify = async ({ body }: ClassifyCtx) => {
+    // V-W13-4: HMAC-only route; the trusted caller still may not analyse a profile whose consent blocks.
+    await assertAiAnalysisAllowed(body.profileId);
     const { classification } = await this.rroAi.classify(body.profileId, body.ageBand);
     return { success: true, data: classification };
   };
 
   summarise = async ({ body }: SummaryCtx) => {
+    await assertAiAnalysisAllowed(body.profileId);
     const { summary } = await this.rroAi.summarise(body.profileId);
     return { success: true, data: summary };
   };

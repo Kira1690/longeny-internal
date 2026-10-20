@@ -7,6 +7,7 @@ import {
 import type { RroState } from '@longeny/types';
 import { ServiceCallError, createLogger, createServiceClient } from '@longeny/utils';
 import { config } from '../../config/index.js';
+import { consentPendingError } from '../consent-gate.js';
 import type { DraftItem } from './types.js';
 
 const logger = createLogger('care-plan-draft-client');
@@ -45,6 +46,8 @@ function translate(error: unknown, what: string): never {
 }
 
 export interface TeamAccess {
+  /** V-W13-4: access exists but the patient's verified consent blocks it. */
+  consentPending?: boolean;
   hasAccess: boolean;
   basis: 'membership' | 'booking' | null;
   role: string | null;
@@ -55,15 +58,19 @@ export async function getProviderAccess(
   providerAuthId: string,
   profileId: string,
 ): Promise<TeamAccess> {
+  let access: TeamAccess;
   try {
     const res = await client().get<{ data: TeamAccess }>(
       `/internal/profiles/${encodeURIComponent(profileId)}/provider-access?providerId=${encodeURIComponent(providerAuthId)}`,
     );
-    return res.data;
+    access = res.data;
   } catch (error) {
     logger.error({ error, profileId }, 'provider access check failed');
     return { hasAccess: false, basis: null, role: null };
   }
+  // V-W13-4: a seat on the team does not read the patient's data before the patient agrees.
+  if (access.consentPending === true) throw consentPendingError();
+  return access;
 }
 
 /** The stage the lead physician confirmed, or null when none is recorded. */

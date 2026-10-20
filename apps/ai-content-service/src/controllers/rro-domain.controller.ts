@@ -1,5 +1,6 @@
 import type { RequestContext } from '@longeny/middleware';
 import { RRO_DOMAINS } from '@longeny/types';
+import { assertAiAnalysisAllowed } from '../services/consent-gate.js';
 import type { ProfileAccessService } from '../services/profile-access.service.js';
 import { classifyAndRecord } from '../services/rro/domain-engine/classify.js';
 import { deliverSuggestion } from '../services/rro/suggestion-client.js';
@@ -25,6 +26,8 @@ export class RroDomainController {
       { userId: store.userId, userRole: store.userRole, userRoles: store.userRoles },
       params.profileId,
     );
+    // V-W13-4: no AI analysis while the patient's verified consent is pending (after the access check).
+    await assertAiAnalysisAllowed(params.profileId);
     const stored = await classifyAndRecord(params.profileId, {
       usage: { profileId: params.profileId, actorAuthId: store.userId },
     });

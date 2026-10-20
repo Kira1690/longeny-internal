@@ -7,6 +7,7 @@ import {
 } from '@longeny/errors';
 import { createLogger } from '@longeny/utils';
 import { config } from '../../config/index.js';
+import { CONSENT_PENDING, consentPendingError } from '../consent-gate.js';
 import type { NarrativeChange, NarrativeDomain, NarrativeInput } from './types.js';
 
 const logger = createLogger('outcome-narrative-client');
@@ -112,6 +113,9 @@ export async function fetchOutcomeReview(
   }
   if (res.status === 401) throw new UnauthorizedError('Invalid or revoked token');
   if (res.status === 403) {
+    // V-W13-4: user-provider refuses the care team while the patient's consent is unverified.
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (body?.error?.code === CONSENT_PENDING) throw consentPendingError();
     throw new ForbiddenError('Only the care team can see the outcome review');
   }
   if (res.status === 404) throw new NotFoundError('Profile');

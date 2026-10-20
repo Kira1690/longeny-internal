@@ -339,7 +339,7 @@ export class ReadingsService {
    * reading never appears; a proposed one does, marked `provisional`.
    */
   async benchmarks(caller: Caller, profileId: string, q: BenchmarksQuery) {
-    await this.profileAccess.assertCanRead(caller, profileId);
+    const resolved = await this.profileAccess.assertCanRead(caller, profileId);
     if (caller.request) requestCtx(caller.request).auditProfileId = profileId;
 
     const { latest, unmapped } = await ReadingsService.latestPerMarker(profileId);
@@ -357,6 +357,9 @@ export class ReadingsService {
 
     return {
       profile_id: profileId,
+      // V-W13-4: the account holder's own readings stay open while consent is pending, and say so.
+      // A provider reaches this only once consent is verified, and reads no label.
+      consent_status: resolved?.consentStatus ?? null,
       subject: { sex: q.sex ?? null, age: q.age ?? null },
       panels: [...panels.entries()]
         .sort(([a], [b]) => a.localeCompare(b))

@@ -2,6 +2,7 @@ import { BadRequestError, NotFoundError, ServiceUnavailableError } from '@longen
 import { type RroState, UserRole } from '@longeny/types';
 import { ServiceCallError, createLogger, createServiceClient } from '@longeny/utils';
 import { config } from '../config/index.js';
+import { consentPendingError } from './consent-gate.js';
 
 const logger = createLogger('profile-access');
 
@@ -13,6 +14,10 @@ export interface ResolvedProfile {
   status: string;
   /** Current care stage, or null when none has been recorded. */
   rroState: RroState | null;
+  /** V-W13-4: the profile's verified-consent label (pending, verified, self_attested, ...). */
+  consentStatus?: string;
+  /** V-W13-4: true while consent blocks AI analysis and provider surfaces. */
+  consentBlocks?: boolean;
 }
 
 /**
@@ -89,15 +94,22 @@ export class ProfileAccessService {
    * the provider does not get the document.
    */
   async providerHasAccess(providerId: string, profileId: string): Promise<boolean> {
+    let data: { hasAccess: boolean; consentPending?: boolean };
     try {
-      const response = await this.userProvider.get<{ data: { hasAccess: boolean } }>(
+      const response = await this.userProvider.get<{
+        data: { hasAccess: boolean; consentPending?: boolean };
+      }>(
         `/internal/profiles/${encodeURIComponent(profileId)}/provider-access?providerId=${encodeURIComponent(providerId)}`,
       );
-      return response.data.hasAccess === true;
+      data = response.data;
     } catch (error) {
       logger.error({ error, providerId, profileId }, 'Provider access check failed');
       return false;
     }
+    // V-W13-4: the provider has a seat or a booking, but the patient's consent is not verified.
+    // 403 CONSENT_PENDING, not a quiet 404: they already know this patient exists.
+    if (data.consentPending === true) throw consentPendingError();
+    return data.hasAccess === true;
   }
 
   /**
@@ -111,15 +123,16 @@ export class ProfileAccessService {
   async assertCanRead(
     caller: { userId: string; userRole?: string; userRoles?: string[] },
     profileId: string,
-  ): Promise<void> {
+  ): Promise<ResolvedProfile | null> {
     const isProvider =
       caller.userRole === UserRole.PROVIDER || (caller.userRoles ?? []).includes(UserRole.PROVIDER);
 
     if (isProvider) {
       const allowed = await this.providerHasAccess(caller.userId, profileId);
       if (!allowed) throw new NotFoundError('Profile');
-      return;
+      return null;
     }
-    await this.assertOwns(caller.userId, profileId);
+    // The owner's answer carries the profile's consent label (V-W13-4) for the response to repeat.
+    return this.assertOwns(caller.userId, profileId);
   }
 }
