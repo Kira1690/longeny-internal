@@ -1,11 +1,13 @@
 import {
   auditLog,
+  limit,
   permissionGuard,
   rateLimit,
   requestCtx,
   requireAuth,
   verifyHmac,
 } from '@longeny/middleware';
+import type { LimitName } from '@longeny/middleware';
 import { OUTCOME_REVIEW_DECISIONS, REASSESSMENT_REASONS } from '@longeny/types';
 import {
   outcomeReviewCreateSchema,
@@ -102,14 +104,15 @@ const REVIEW_SHAPE: OpenApiFragment = {
   },
 };
 
-function group(prefix: string, action: string, resourceType: string, limiterPrefix: string) {
+function group(prefix: string, action: string, resourceType: string, limiterPrefix: LimitName) {
   return new Elysia({ prefix })
     .onBeforeHandle(({ request, params }) => {
       requestCtx(request).auditProfileId = (params as { id: string }).id;
     })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
     .use(auditLog({ action, resourceType, purpose: 'care_delivery', sink: writePhiAccessLog }))
-    .use(rateLimit({ windowMs: 60_000, max: 120, keyPrefix: limiterPrefix, by: 'account' }));
+    .use(rateLimit(limit(limiterPrefix)))
+    .use(rateLimit(limit('care-review.write')));
 }
 
 export function createCareReviewRoutes(controller: CareReviewController) {

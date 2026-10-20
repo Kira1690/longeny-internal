@@ -1,4 +1,4 @@
-import { auditLog, requireAuth, requireRole } from '@longeny/middleware';
+import { auditLog, limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { UserRole } from '@longeny/types';
 import { Elysia } from 'elysia';
 import type { UserController } from '../controllers/user.controller.js';
@@ -139,6 +139,9 @@ const ONBOARDING_STATE_SHAPE: OpenApiFragment = {
 export function createUserRoutes(controller: UserController, profileService: ProfileService) {
   const authRequired = requireAuth();
   const adminRequired = requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN);
+  // Data export, portable export and erasure: expensive or irreversible, so a small budget of
+  // their own, attached per route (a scoped plugin would govern every route after it).
+  const sensitive = rateLimit(limit('users.sensitive'));
 
   /**
    * Onboarding is intake about a subject of care, so it is scoped to the active
@@ -233,6 +236,8 @@ export function createUserRoutes(controller: UserController, profileService: Pro
   return (
     new Elysia({ prefix: '/users' })
       .use(authRequired)
+      .use(rateLimit(limit('users')))
+      .use(rateLimit(limit('users.write')))
 
       .get('/me', controller.getProfile, {
         detail: {
@@ -402,6 +407,7 @@ export function createUserRoutes(controller: UserController, profileService: Pro
       })
 
       .get('/me/data-export', controller.requestDataExport, {
+        beforeHandle: sensitive.guard,
         detail: {
           tags: ['Users'],
           summary: 'Request a DSAR data export',
@@ -429,6 +435,7 @@ export function createUserRoutes(controller: UserController, profileService: Pro
       })
 
       .post('/me/data-export/portable', controller.getPortableExport, {
+        beforeHandle: sensitive.guard,
         detail: {
           tags: ['Users'],
           summary: 'Get a portable data export inline (JSON or CSV)',
@@ -459,6 +466,7 @@ export function createUserRoutes(controller: UserController, profileService: Pro
       })
 
       .delete('/me/gdpr-erase', controller.requestGdprErasure, {
+        beforeHandle: sensitive.guard,
         detail: {
           tags: ['Users'],
           summary: 'Request full GDPR erasure (starts a grace period)',
@@ -516,6 +524,7 @@ export function createUserRoutes(controller: UserController, profileService: Pro
       })
 
       .post('/me/gdpr-erase/cancel', controller.cancelGdprErasure, {
+        beforeHandle: sensitive.guard,
         detail: {
           tags: ['Users'],
           summary: 'Cancel a pending GDPR erasure',
@@ -544,6 +553,7 @@ export function createUserRoutes(controller: UserController, profileService: Pro
       // `requireRole` is applied inline, so it guards every route declared after
       // it on this instance — the two admin lookups below, and nothing above.
       .use(adminRequired)
+      .use(rateLimit(limit('users.admin')))
 
       .get('/:id', controller.getUserById, {
         detail: {

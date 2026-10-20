@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { UserRole } from '@longeny/types';
 import Elysia from 'elysia';
 import { config } from '../config/index.js';
@@ -54,6 +54,8 @@ const notAdmin = errorDoc('Caller is not admin or super_admin', 'FORBIDDEN');
 const rbacAdminRoutes = new Elysia({ prefix: '/auth' })
   .use(requireAuth(config.JWT_ACCESS_SECRET))
   .use(requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN))
+  .use(rateLimit(limit('auth.rbac')))
+  .use(rateLimit(limit('auth.rbac.write')))
 
   .get('/roles', handleListRoles, {
     detail: {
@@ -238,6 +240,8 @@ const rbacAdminRoutes = new Elysia({ prefix: '/auth' })
 const rbacSuperAdminRoutes = new Elysia({ prefix: '/auth' })
   .use(requireAuth(config.JWT_ACCESS_SECRET))
   .use(requireRole(UserRole.SUPER_ADMIN))
+  .use(rateLimit(limit('auth.rbac')))
+  .use(rateLimit(limit('auth.rbac.write')))
 
   .put('/roles/:id/permissions', handleUpdateRolePermissions, {
     detail: {

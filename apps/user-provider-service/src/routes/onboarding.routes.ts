@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { OnboardingController } from '../controllers/onboarding.controller.js';
 
@@ -22,6 +22,8 @@ export function createOnboardingRoutes(controller: OnboardingController) {
   })
     .use(requireAuth())
     .use(requireRole('provider' as any))
+    .use(rateLimit(limit('provider-onboarding')))
+    .use(rateLimit(limit('provider-onboarding.write')))
     .post('/init', controller.initOnboarding as any, {
       detail: {
         summary: 'Initialize onboarding',
@@ -146,6 +148,7 @@ export function createOnboardingRoutes(controller: OnboardingController) {
   })
     .use(requireAuth())
     .use(requireRole('admin' as any, 'super_admin' as any))
+    .use(rateLimit(limit('provider-onboarding.admin')))
     .get('/', controller.adminListProviders as any, {
       detail: {
         summary: 'List all providers with onboarding status',

@@ -1,5 +1,5 @@
 import { errorEnvelope } from '@longeny/errors';
-import { rateLimit, requireAuth, requireRole } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { UserRole } from '@longeny/types';
 import {
   changePasswordSchema,
@@ -36,11 +36,22 @@ import {
 import { isTokenBlacklisted } from '../services/token.service.js';
 import { type OpenApiFragment, bodyDoc, documented, errorDoc, okDoc } from './swagger-helpers.js';
 
+// The credential budget keeps its own env knob (LOGIN_RATE_LIMIT_MAX); the other /auth budgets
+// come from the shared registry (docs/33-rate-limits.md).
 const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: config.LOGIN_RATE_LIMIT_MAX,
   keyPrefix: 'login',
 });
+
+// The other public surfaces, per address; one limiter each, attached per route like the one above.
+const registerLimit = rateLimit(limit('auth.register'));
+const refreshLimit = rateLimit(limit('auth.refresh'));
+const logoutLimit = rateLimit(limit('auth.logout'));
+const oauthLimit = rateLimit(limit('auth.oauth'));
+const verifyEmailLimit = rateLimit(limit('auth.verify-email'));
+const verifyTokenLimit = rateLimit(limit('auth.verify-token'));
+const changePasswordLimit = rateLimit(limit('auth.change-password'));
 
 const bearer = { security: [{ BearerAuth: [] }] };
 
@@ -96,8 +107,8 @@ const describe = (...parts: string[]): string => parts.join('');
 const RATE_LIMIT_NOTE =
   'Rate limited: **5 requests per 15 minutes per IP**, on one counter shared by ' +
   '`POST /auth/login`, `POST /auth/forgot-password` and `POST /auth/reset-password` — five login ' +
-  'attempts and a password-reset request come out of the same budget. No other `/auth` route is ' +
-  'limited. Read `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch ms) from any response.';
+  'attempts and a password-reset request come out of the same budget. The other `/auth` routes have budgets of their own ' +
+  '(docs/33-rate-limits.md). Read `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch ms) from any response.';
 
 const rateLimited: OpenApiFragment = {
   429: errorDoc(
@@ -143,6 +154,7 @@ const requireNotBlacklisted = new Elysia({ name: 'require-not-blacklisted' }).on
 const authRoutes = new Elysia({ prefix: '/auth' })
   // ── Public Endpoints ──
   .post('/register', handleRegister, {
+    beforeHandle: registerLimit.guard,
     body: documented(registerSchema),
     detail: {
       tags: ['Auth'],
@@ -151,7 +163,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
         'Creates the account and signs the user straight in — the response already contains a ' +
         'usable token pair, so there is no need to call `/auth/login` afterwards. Email ' +
         'verification happens separately and does not block login.\n\n' +
-        'This is the one `/auth` route **not** covered by the shared rate limit.',
+        'Rate limited per address (20 a minute, its own budget, not the credential one).',
       requestBody: bodyDoc(registerSchema),
       responses: {
         201: okDoc('Account created and signed in', TOKEN_PAYLOAD_SHAPE),
@@ -189,6 +201,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
     },
   })
   .post('/refresh', handleRefresh, {
+    beforeHandle: refreshLimit.guard,
     body: documented(refreshTokenSchema),
     detail: {
       tags: ['Auth'],
@@ -213,6 +226,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
     },
   })
   .post('/logout', handleLogout, {
+    beforeHandle: logoutLimit.guard,
     detail: {
       tags: ['Auth'],
       summary: 'Log out this device — blacklists the access token',
@@ -228,6 +242,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
     },
   })
   .post('/google', handleGoogleAuth, {
+    beforeHandle: oauthLimit.guard,
     body: documented(googleAuthSchema),
     detail: {
       tags: ['Auth'],
@@ -275,6 +290,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
     },
   })
   .post('/oauth/google', handleGoogleAuth, {
+    beforeHandle: oauthLimit.guard,
     detail: {
       tags: ['Auth'],
       summary: 'Sign in with Google (alias of POST /auth/google)',
@@ -307,6 +323,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
     },
   })
   .post('/verify-email', handleVerifyEmail, {
+    beforeHandle: verifyEmailLimit.guard,
     detail: {
       tags: ['Auth'],
       summary: 'Verify an email address with the token from the email link',
@@ -384,6 +401,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
     },
   })
   .post('/verify-token', handleVerifyToken, {
+    beforeHandle: verifyTokenLimit.guard,
     detail: {
       tags: ['Auth'],
       summary: 'Verify and decode an access token',
@@ -433,6 +451,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
   // ── Authenticated Endpoints ──
   .use(requireAuth(config.JWT_ACCESS_SECRET))
   .use(requireNotBlacklisted)
+  .use(rateLimit(limit('auth.account')))
   .post('/logout-all', handleLogoutAll, {
     detail: {
       tags: ['Auth'],
@@ -450,6 +469,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
     },
   })
   .post('/change-password', handleChangePassword, {
+    beforeHandle: changePasswordLimit.guard,
     body: documented(changePasswordSchema),
     detail: {
       tags: ['Auth'],
@@ -632,6 +652,7 @@ const authRoutes = new Elysia({ prefix: '/auth' })
   })
   // ── Admin Endpoints ──
   .use(requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN))
+  .use(rateLimit(limit('auth.admin')))
   .get('/audit-log', handleGetAuditLog, {
     detail: {
       tags: ['Admin'],

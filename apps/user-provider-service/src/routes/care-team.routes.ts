@@ -1,4 +1,11 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth, verifyHmac } from '@longeny/middleware';
+import {
+  auditLog,
+  limit,
+  permissionGuard,
+  rateLimit,
+  requireAuth,
+  verifyHmac,
+} from '@longeny/middleware';
 import { careTeamChangeSchema } from '@longeny/validators';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
@@ -218,7 +225,8 @@ export function createCareTeamRoutes(controller: CareTeamController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 120, keyPrefix: 'care-team', by: 'account' }))
+    .use(rateLimit(limit('care-team')))
+    .use(rateLimit(limit('care-team.write')))
 
     .get('/:id/care-team', controller.list, {
       beforeHandle: permissionGuard('care_team:read'),
@@ -406,7 +414,7 @@ export function createCareTeamRoutes(controller: CareTeamController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 120, keyPrefix: 'care-team-mine', by: 'account' }))
+    .use(rateLimit(limit('care-team-mine')))
     .get('/my-patients', controller.myPatients, {
       beforeHandle: permissionGuard('care_team:read'),
       detail: {

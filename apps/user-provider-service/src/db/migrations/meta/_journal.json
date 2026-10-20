@@ -127,6 +127,13 @@
       "when": 1792517218513,
       "tag": "0017_verified_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792520473710,
+      "tag": "0018_parent_notifications",
+      "breakpoints": true
     }
   ]
 }

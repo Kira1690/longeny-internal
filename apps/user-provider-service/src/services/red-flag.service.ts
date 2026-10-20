@@ -4,6 +4,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { care_team_audit, care_team_member, profile_red_flags, rro_state } from '../db/schema.js';
 import type { MailerService } from './mailer.service.js';
+import type { ParentNotificationService } from './parent-notification.service.js';
 import { type Caller, assertUuid, resolveProfileActor } from './profile-actor.js';
 import { type RedFlagRow, lockRroState, openRedFlags, syncReviewState } from './red-flag-gate.js';
 import { notifyLeadOfRedFlags } from './red-flag-notify.js';
@@ -44,7 +45,10 @@ export function toRedFlagView(row: RedFlagRow) {
  * transaction.
  */
 export class RedFlagService {
-  constructor(private readonly mailer: MailerService) {}
+  constructor(
+    private readonly mailer: MailerService,
+    private readonly parentNotifier?: ParentNotificationService,
+  ) {}
 
   async raise(caller: Caller, profileId: string, input: RedFlagRaiseInput) {
     const actor = await resolveProfileActor(caller, profileId);
@@ -90,6 +94,13 @@ export class RedFlagService {
     // After the commit: the flag stands whether or not the email goes.
     await notifyLeadOfRedFlags(this.mailer, profileId, [row], {
       exceptUserId: member.provider_user_id,
+    });
+    // And the account holder of a dependent, if they agreed to notifications (V-W13-8).
+    await this.parentNotifier?.notify(profileId, {
+      type: 'red_flag_raised',
+      eventId: row.id,
+      acute: row.flag_key === 'acute',
+      flagIds: [row.id],
     });
     return toRedFlagView(row);
   }

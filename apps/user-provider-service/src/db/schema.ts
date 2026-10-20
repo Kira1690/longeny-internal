@@ -1254,7 +1254,14 @@ export const notification_log = pgTable(
     metadata: jsonb('metadata'),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('notification_log_profile_idx').on(table.profile_id, table.created_at)],
+  (table) => [
+    index('notification_log_profile_idx').on(table.profile_id, table.created_at),
+    // One row per event (V-W13-8): a message that carries metadata.idempotency_key is claimed by
+    // inserting its row, so a retry, a replay or a concurrent call cannot send twice.
+    uniqueIndex('notification_log_idempotency_idx')
+      .on(sql`((${table.metadata}->>'idempotency_key'))`)
+      .where(sql`${table.metadata}->>'idempotency_key' IS NOT NULL`),
+  ],
 );
 
 // ─────────────────────────────────────────────────────────────

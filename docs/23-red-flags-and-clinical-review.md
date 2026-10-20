@@ -187,6 +187,8 @@ Framework section 11 lets any stage step back, and an acute flag (a domain score
 
 Every new flag, from a classifier or from a team member other than the lead, sends the lead an email ("Clinical review required for {first name}", prefixed `ACUTE:` when an acute flag is among them) and writes a `notification_log` row for the patient's profile (`metadata.kind = red_flag_lead_alert`, `audience = care_team`). The email names the flags and says what is paused; it never carries the clinical note. If the profile has no active lead the row is recorded as `failed` with that reason. These rows are not shown in the account holder's `GET /profiles/{id}/notifications`.
 
+The account holder of a **dependent** profile also gets a short email when a flag is raised, but only with the `notifications` caregiver consent granted, once per flag, with the first name and the event type only (no flag key, no note): see [34-parent-notifications.md](./34-parent-notifications.md).
+
 ## Audit
 
 * PHI access log: every call to the three routes above, refusals included, and the 409s on approve and confirm.

@@ -1,4 +1,4 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia } from 'elysia';
 import type { ProfileController } from '../controllers/profile.controller.js';
 import { writePhiAccessLog } from '../services/phi-audit.service.js';
@@ -184,14 +184,9 @@ export function createProfileRoutes(controller: ProfileController) {
       )
       // Per account, not per IP: a family behind one address must not exhaust a
       // shared budget, and one account must not escape its own by reconnecting.
-      .use(
-        rateLimit({
-          windowMs: 60_000,
-          max: 120,
-          keyPrefix: 'profiles',
-          by: 'account',
-        }),
-      )
+      .use(rateLimit(limit('profiles')))
+      // Writes only: a second, smaller budget (V-W13-7).
+      .use(rateLimit(limit('profiles.write')))
 
       .get('', controller.listProfiles, {
         beforeHandle: permissionGuard('profiles:read'),

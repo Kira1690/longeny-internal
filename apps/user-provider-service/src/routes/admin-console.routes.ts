@@ -1,5 +1,6 @@
 import {
   auditLog,
+  limit,
   permissionGuard,
   rateLimit,
   requireAuth,
@@ -142,7 +143,7 @@ export function createAdminConsoleRoutes(controller: AdminConsoleController) {
         recordSuccess: false,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 60, keyPrefix: 'admin-console', by: 'account' }))
+    .use(rateLimit(limit('admin-console')))
     .use(requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN))
     .get('/summary', controller.summary, {
       beforeHandle: permissionGuard('admin_console:read'),

@@ -1,4 +1,11 @@
-import { auditLog, permissionGuard, rateLimit, requestCtx, requireAuth } from '@longeny/middleware';
+import {
+  auditLog,
+  limit,
+  permissionGuard,
+  rateLimit,
+  requestCtx,
+  requireAuth,
+} from '@longeny/middleware';
 import { RED_FLAG_KEYS } from '@longeny/types';
 import { redFlagClearSchema, redFlagRaiseSchema } from '@longeny/validators';
 import { Elysia } from 'elysia';
@@ -108,7 +115,8 @@ export function createRedFlagRoutes(controller: RedFlagController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 120, keyPrefix: 'red-flags', by: 'account' }))
+    .use(rateLimit(limit('red-flags')))
+    .use(rateLimit(limit('red-flags.write')))
 
     .post('', controller.raise, {
       beforeHandle: permissionGuard('red_flag:raise'),

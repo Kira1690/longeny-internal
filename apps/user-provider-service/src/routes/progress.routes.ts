@@ -1,4 +1,4 @@
-import { auditLog, permissionGuard, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia } from 'elysia';
 import type { ProgressController } from '../controllers/progress.controller.js';
 import { profileContext } from '../middleware/profile-context.js';
@@ -322,6 +322,8 @@ export function createProgressRoutes(
           sink: writePhiAccessLog,
         }),
       )
+      .use(rateLimit(limit('progress')))
+      .use(rateLimit(limit('progress.write')))
 
       .get('/dashboard', controller.getDashboard, {
         beforeHandle: READ,

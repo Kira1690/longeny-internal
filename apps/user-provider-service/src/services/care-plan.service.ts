@@ -17,6 +17,7 @@ import {
 } from '../validators/index.js';
 import { createTasksForVersion, supersedePlanTasks } from './care-plan-task.service.js';
 import { assertConsentOpen } from './consent-state.js';
+import type { ParentNotificationService } from './parent-notification.service.js';
 import type { ProfileService } from './profile.service.js';
 import {
   assertNoOpenRedFlags,
@@ -95,7 +96,10 @@ export interface VersionView {
  *    one, or 1 while the plan has never been approved.
  */
 export class CarePlanService {
-  constructor(private profileService: ProfileService) {}
+  constructor(
+    private profileService: ProfileService,
+    private parentNotifier?: ParentNotificationService,
+  ) {}
 
   // ── Access ──
 
@@ -436,8 +440,9 @@ export class CarePlanService {
     const lead = this.requireLead(actor);
     await this.loadPlan(profileId, planId);
 
+    let approvedVersionId: string | null = null;
     try {
-      return await db.transaction(async (tx) => {
+      const view = await db.transaction(async (tx) => {
         const [plan] = await tx
           .select()
           .from(care_plans)
@@ -484,6 +489,7 @@ export class CarePlanService {
           .update(care_plan_versions)
           .set({ status: 'approved', approved_by: lead.provider_user_id, approved_at: new Date() })
           .where(eq(care_plan_versions.id, latest.id));
+        approvedVersionId = latest.id;
         const [updated] = await tx
           .update(care_plans)
           .set({ status: 'active', current_version: latest.version, updated_at: new Date() })
@@ -511,6 +517,15 @@ export class CarePlanService {
           .orderBy(asc(care_plan_versions.version));
         return this.toPlanView(updated, versions, true);
       });
+      // After the commit, best effort (V-W13-8): the approval stands whether or not the account
+      // holder's email goes. The notifier never throws; it also judges consent and idempotency.
+      if (approvedVersionId && this.parentNotifier) {
+        await this.parentNotifier.notify(profileId, {
+          type: 'care_plan_approved',
+          eventId: approvedVersionId,
+        });
+      }
+      return view;
     } catch (err) {
       if (isClinicalReviewRequired(err)) {
         await recordBlockedAttempt({

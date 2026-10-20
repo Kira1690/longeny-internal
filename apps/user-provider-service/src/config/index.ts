@@ -57,6 +57,18 @@ const consentSettings = z
   .parse(Bun.env);
 
 /**
+ * Account-holder notifications (V-W13-8, docs/34-parent-notifications.md).
+ *
+ *  - APP_LINK_BASE_URL: the address the "open Longeny" line of those emails points at. One generic
+ *    address, never a deep link: the message carries no profile or event identifier.
+ */
+const parentNotificationSettings = z
+  .object({
+    APP_LINK_BASE_URL: z.string().url().default('http://localhost:5173'),
+  })
+  .parse(Bun.env);
+
+/**
  * BOOKING_SERVICE_URL is optional in the schema so that development needs no
  * setup, and required by the schema when deployed — so the fallback below is
  * only ever reachable on a developer machine.
@@ -65,6 +77,7 @@ export const config = {
   ...parsed,
   ...checkInSettings,
   ...consentSettings,
+  ...parentNotificationSettings,
   BOOKING_SERVICE_URL: parsed.BOOKING_SERVICE_URL ?? 'http://localhost:3003',
 };
 

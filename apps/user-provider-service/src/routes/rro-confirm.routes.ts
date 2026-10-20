@@ -1,4 +1,4 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { RRO_DOMAINS, RRO_DOMAIN_STATUSES } from '@longeny/types';
 import { rroConfirmSchema } from '@longeny/validators';
 import { Elysia } from 'elysia';
@@ -78,7 +78,8 @@ export function createRroConfirmRoutes(controller: RroConfirmController) {
           sink: writePhiAccessLog,
         }),
       )
-      .use(rateLimit({ windowMs: 60_000, max: 60, keyPrefix: 'rro-confirm', by: 'account' }))
+      .use(rateLimit(limit('rro-confirm')))
+      .use(rateLimit(limit('rro-confirm.write')))
 
       .post('/:id/rro-state/confirm', controller.confirm, {
         beforeHandle: permissionGuard('rro:write'),

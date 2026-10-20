@@ -1,4 +1,11 @@
-import { auditLog, permissionGuard, rateLimit, requestCtx, requireAuth } from '@longeny/middleware';
+import {
+  auditLog,
+  limit,
+  permissionGuard,
+  rateLimit,
+  requestCtx,
+  requireAuth,
+} from '@longeny/middleware';
 import { DASHBOARD_ACCOUNT_SECTIONS, DASHBOARD_SECTIONS } from '@longeny/types';
 import { Elysia } from 'elysia';
 import type { DashboardController } from '../controllers/dashboard.controller.js';
@@ -85,7 +92,7 @@ export function createDashboardRoutes(controller: DashboardController) {
     429: errorDoc('Too many requests from this account (60 a minute)', 'RATE_LIMITED'),
   };
 
-  const rateOpts = { windowMs: 60_000, max: 60, keyPrefix: 'dashboard', by: 'account' } as const;
+  const rateOpts = limit('dashboard');
   const auditOpts = {
     action: 'dashboard.access',
     resourceType: 'dashboard',

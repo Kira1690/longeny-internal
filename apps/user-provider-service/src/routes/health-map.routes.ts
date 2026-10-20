@@ -1,4 +1,11 @@
-import { auditLog, permissionGuard, rateLimit, requestCtx, requireAuth } from '@longeny/middleware';
+import {
+  auditLog,
+  limit,
+  permissionGuard,
+  rateLimit,
+  requestCtx,
+  requireAuth,
+} from '@longeny/middleware';
 import { HEALTH_MAP_GOAL_TARGETS, HEALTH_MAP_VIEWS, RRO_DOMAINS } from '@longeny/types';
 import { healthMapGoalSchema } from '@longeny/validators';
 import { Elysia } from 'elysia';
@@ -145,7 +152,8 @@ export function createHealthMapRoutes(controller: HealthMapController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 60, keyPrefix: 'health-map', by: 'account' }))
+    .use(rateLimit(limit('health-map')))
+    .use(rateLimit(limit('health-map.write')))
     .get('', controller.get, {
       beforeHandle: permissionGuard('health_map:read'),
       detail: {

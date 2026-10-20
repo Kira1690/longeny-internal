@@ -221,6 +221,8 @@ All paths are under `/profiles/{id}/care-plans`, where `{id}` is the profile id.
 | `POST /profiles/{id}/care-plans/{planId}/approve` | Approve the current draft (lead) | 200, plan |
 | `POST /profiles/{id}/care-plans/{planId}/archive` | Retire the plan (lead or admin) | 200, plan |
 
+After an approval commits, the account holder of a **dependent** profile gets one short email ("A care plan was approved for {first name}") when the `notifications` caregiver consent is granted; it never fails the approval and carries no plan content. See [34-parent-notifications.md](./34-parent-notifications.md). Request budgets for every plan route are in [33-rate-limits.md](./33-rate-limits.md).
+
 ### Request body (create and revise)
 
 `POST` and `PUT` take the same body. `PUT` is **not a patch**: send the whole content of the version.

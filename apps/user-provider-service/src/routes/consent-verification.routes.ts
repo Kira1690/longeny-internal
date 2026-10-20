@@ -1,4 +1,11 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth, verifyHmac } from '@longeny/middleware';
+import {
+  auditLog,
+  limit,
+  permissionGuard,
+  rateLimit,
+  requireAuth,
+  verifyHmac,
+} from '@longeny/middleware';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { ConsentVerificationController } from '../controllers/consent-verification.controller.js';
@@ -64,12 +71,16 @@ const REQUEST_EXAMPLE = {
 
 /** Account holder: ask a person for their own word, read where it stands, re-send once. */
 export function createConsentVerificationRoutes(controller: ConsentVerificationController) {
+  // CONSENT_RESEND_RATE_MAX is the older, narrower knob for this one budget; unset, it is the
+  // registry's own number.
   const resendLimiter = rateLimit({
-    windowMs: 60_000,
-    max: config.CONSENT_RESEND_RATE_MAX,
-    keyPrefix: 'consent-resend',
-    by: 'account',
+    ...limit('consent-resend'),
+    max: Bun.env.CONSENT_RESEND_RATE_MAX
+      ? config.CONSENT_RESEND_RATE_MAX
+      : limit('consent-resend').max,
   });
+  // Each request sends an email to a person who did not ask for one.
+  const requestLimiter = rateLimit(limit('consent-request'));
   return new Elysia({ prefix: '/profiles' })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
     .use(
@@ -80,10 +91,10 @@ export function createConsentVerificationRoutes(controller: ConsentVerificationC
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 120, keyPrefix: 'consent-owner', by: 'account' }))
+    .use(rateLimit(limit('consent-owner')))
 
     .post('/:id/consent-verification', controller.request, {
-      beforeHandle: permissionGuard('consent:grant'),
+      beforeHandle: [permissionGuard('consent:grant'), requestLimiter.guard],
       body: documented(consentVerificationRequestSchema, { email: 'asha.rao@example.com' }),
       detail: {
         tags: OWNER_TAGS,
@@ -149,10 +160,10 @@ export function createConsentPublicRoutes(controller: ConsentVerificationControl
   return new Elysia({ prefix: '/consent' })
     .use(
       rateLimit({
-        windowMs: 60_000,
-        max: config.CONSENT_PUBLIC_RATE_MAX,
-        keyPrefix: 'consent-public',
-        by: 'ip',
+        ...limit('consent-public'),
+        max: Bun.env.CONSENT_PUBLIC_RATE_MAX
+          ? config.CONSENT_PUBLIC_RATE_MAX
+          : limit('consent-public').max,
       }),
     )
     .get('/verify', controller.info, {

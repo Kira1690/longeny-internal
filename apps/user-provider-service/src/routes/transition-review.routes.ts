@@ -1,4 +1,11 @@
-import { auditLog, permissionGuard, rateLimit, requestCtx, requireAuth } from '@longeny/middleware';
+import {
+  auditLog,
+  limit,
+  permissionGuard,
+  rateLimit,
+  requestCtx,
+  requireAuth,
+} from '@longeny/middleware';
 import { RRO_STATES } from '@longeny/types';
 import { Elysia } from 'elysia';
 import type { TransitionReviewController } from '../controllers/transition-review.controller.js';
@@ -102,7 +109,7 @@ export function createTransitionReviewRoutes(controller: TransitionReviewControl
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 60, keyPrefix: 'transition-review', by: 'account' }))
+    .use(rateLimit(limit('transition-review')))
     .get('', controller.get, {
       beforeHandle: permissionGuard('rro:read'),
       detail: {

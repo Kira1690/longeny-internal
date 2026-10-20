@@ -1,4 +1,4 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { CASE_LIMITS, CASE_SECTIONS } from '@longeny/types';
 import { Elysia } from 'elysia';
 import type { CaseDetailController } from '../controllers/case-detail.controller.js';
@@ -75,7 +75,7 @@ export function createCaseDetailRoutes(controller: CaseDetailController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 60, keyPrefix: 'case-detail', by: 'account' }))
+    .use(rateLimit(limit('case-detail')))
     .get('/:id/case', controller.get, {
       beforeHandle: permissionGuard('case:read'),
       detail: {

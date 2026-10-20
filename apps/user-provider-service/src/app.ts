@@ -8,6 +8,7 @@ import { AdminService } from './services/admin.service.js';
 import { MailerService } from './services/mailer.service.js';
 import { MarketplaceService } from './services/marketplace.service.js';
 import { OnboardingService } from './services/onboarding.service.js';
+import { ParentNotificationService } from './services/parent-notification.service.js';
 import { ProfileService } from './services/profile.service.js';
 import { ProgressService } from './services/progress.service.js';
 import { ProviderService } from './services/provider.service.js';
@@ -72,7 +73,8 @@ export function createApp() {
   const progressService = new ProgressService();
   const onboardingService = new OnboardingService();
   const mailerService = new MailerService();
-  const profileService = new ProfileService(config.ENCRYPTION_KEY, mailerService);
+  const parentNotifier = new ParentNotificationService(mailerService);
+  const profileService = new ProfileService(config.ENCRYPTION_KEY, mailerService, parentNotifier);
 
   // ── Controllers ──
   const userController = new UserController(userService, publisher);
@@ -83,7 +85,9 @@ export function createApp() {
   const internalController = new InternalController(userService, providerService);
   const onboardingController = new OnboardingController(onboardingService, publisher);
   const profileController = new ProfileController(profileService, publisher);
-  const carePlanController = new CarePlanController(new CarePlanService(profileService));
+  const carePlanController = new CarePlanController(
+    new CarePlanService(profileService, parentNotifier),
+  );
   const careTeam = new CareTeamService();
   const careTeamController = new CareTeamController(
     careTeam,
@@ -117,7 +121,9 @@ export function createApp() {
       transitionReview,
     ),
   );
-  const redFlagController = new RedFlagController(new RedFlagService(mailerService));
+  const redFlagController = new RedFlagController(
+    new RedFlagService(mailerService, parentNotifier),
+  );
 
   const checkInReminders = new CheckInReminderService(profileService);
   const careTrackingController = new CareTrackingController(

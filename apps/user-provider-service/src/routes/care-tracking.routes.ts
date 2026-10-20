@@ -1,11 +1,13 @@
 import {
   auditLog,
+  limit,
   permissionGuard,
   rateLimit,
   requestCtx,
   requireAuth,
   verifyHmac,
 } from '@longeny/middleware';
+import type { LimitName } from '@longeny/middleware';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { CareTrackingController } from '../controllers/care-tracking.controller.js';
@@ -313,7 +315,7 @@ const pagedDoc = (
  * parameter name per path position and the profile routes call it `id`, so the
  * audit row is told which profile it concerns explicitly.
  */
-function group(prefix: string, action: string, resourceType: string, limiterPrefix: string) {
+function group(prefix: string, action: string, resourceType: string, limiterPrefix: LimitName) {
   return (
     new Elysia({ prefix })
       // Local, not scoped: a scoped hook would also run on every route registered after this
@@ -323,7 +325,9 @@ function group(prefix: string, action: string, resourceType: string, limiterPref
       })
       .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
       .use(auditLog({ action, resourceType, purpose: 'care_delivery', sink: writePhiAccessLog }))
-      .use(rateLimit({ windowMs: 60_000, max: 120, keyPrefix: limiterPrefix, by: 'account' }))
+      .use(rateLimit(limit(limiterPrefix)))
+      // Writes only, one budget for tasks, notes and check-ins (V-W13-7).
+      .use(rateLimit(limit('care-tracking.write')))
   );
 }
 

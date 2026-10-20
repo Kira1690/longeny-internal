@@ -29,6 +29,7 @@ import { supersedeProfileTasks } from './care-plan-task.service.js';
 import { consentStateFor, consentStatesFor } from './consent-state.js';
 import { lookupHash } from './lookup-hash.js';
 import type { MailerService } from './mailer.service.js';
+import { ParentNotificationService } from './parent-notification.service.js';
 import {
   assertNoOpenRedFlags,
   isClinicalReviewRequired,
@@ -76,10 +77,15 @@ export type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * (ownership guard) before touching any data.
  */
 export class ProfileService {
+  private readonly parentNotifier: ParentNotificationService;
+
   constructor(
     private encryptionKey: string,
     private mailer: MailerService,
-  ) {}
+    parentNotifier?: ParentNotificationService,
+  ) {
+    this.parentNotifier = parentNotifier ?? new ParentNotificationService(mailer);
+  }
 
   // ── Account resolution ──
 
@@ -843,6 +849,15 @@ export class ProfileService {
       : null;
     if (flagOutcome && flagOutcome.created.length > 0) {
       await notifyLeadOfRedFlags(this.mailer, data.profileId, flagOutcome.created);
+      // The account holder of a dependent, if they agreed to notifications (V-W13-8). One message
+      // per call however many flags were raised; the flag ids only key it, they are not in it.
+      const ids = flagOutcome.created.map((f) => f.id).sort();
+      await this.parentNotifier.notify(data.profileId, {
+        type: 'red_flag_raised',
+        eventId: ids[0] as string,
+        acute: flagOutcome.created.some((f) => f.flag_key === 'acute'),
+        flagIds: ids,
+      });
     }
 
     const result = await db.transaction(async (tx) => {

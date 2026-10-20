@@ -1,5 +1,6 @@
 import {
   auditLog,
+  limit,
   permissionGuard,
   rateLimit,
   requireAuth,
@@ -235,7 +236,7 @@ export function createOutcomesReportingRoutes(controller: OutcomesReportingContr
   const provider = new Elysia({ prefix: '/providers/me/reports' })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
     .use(audited('reports.provider.denied', 'provider_report', 'care_delivery'))
-    .use(rateLimit({ windowMs: 60_000, max: 60, keyPrefix: 'reports', by: 'account' }))
+    .use(rateLimit(limit('reports')))
     .get('/transitions', controller.transitions, {
       beforeHandle: permissionGuard('reports:read'),
       detail: {
@@ -295,7 +296,7 @@ export function createOutcomesReportingRoutes(controller: OutcomesReportingContr
   const admin = new Elysia({ prefix: '/admin/reports' })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
     .use(audited('admin.reports.outcomes.denied', 'admin_report', 'platform_reporting'))
-    .use(rateLimit({ windowMs: 60_000, max: 60, keyPrefix: 'admin-reports', by: 'account' }))
+    .use(rateLimit(limit('admin-reports')))
     .use(requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN))
     .get('/outcomes', controller.adminOutcomes, {
       beforeHandle: permissionGuard('admin_reports:read'),

@@ -13,8 +13,12 @@ export {
 export type { RequireAuthOptions, RevocationCheck } from './auth.js';
 export { verifyHmac, signRequest } from './hmac.js';
 export { requireConsent } from './consent.js';
-export { rateLimit } from './rate-limit.js';
-export type { RateLimitConfig } from './rate-limit.js';
+export { rateLimit, rateLimitKey, clientAddress, RATE_LIMIT_META } from './rate-limit.js';
+export type { RateLimitConfig, RateLimitMeta } from './rate-limit.js';
+export { auditRateLimits } from './rate-limit-audit.js';
+export type { RouteLimiters } from './rate-limit-audit.js';
+export { limit, resolveLimit, LIMIT_POLICIES } from './rate-limit-policy.js';
+export type { LimitName, LimitPolicy } from './rate-limit-policy.js';
 export { auditLog } from './audit.js';
 export type { AuditConfig, AuditEntry } from './audit.js';
 export { errorHandler } from './error-handler.js';

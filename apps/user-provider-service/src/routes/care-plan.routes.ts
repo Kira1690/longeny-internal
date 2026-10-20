@@ -1,5 +1,6 @@
 import {
   auditLog,
+  limit,
   permissionGuard,
   rateLimit,
   requestCtx,
@@ -215,7 +216,8 @@ export function createCarePlanRoutes(controller: CarePlanController) {
           sink: writePhiAccessLog,
         }),
       )
-      .use(rateLimit({ windowMs: 60_000, max: 120, keyPrefix: 'care-plans', by: 'account' }))
+      .use(rateLimit(limit('care-plans')))
+      .use(rateLimit(limit('care-plans.write')))
 
       .get('', controller.listPlans, {
         beforeHandle: permissionGuard('care_plan:read'),

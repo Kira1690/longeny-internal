@@ -72,7 +72,9 @@ When request body fails Zod validation:
 
 | HTTP | Code | Message | Frontend Action |
 |------|------|---------|-----------------|
-| 429 | `TOO_MANY_REQUESTS` | Rate limit exceeded | Show "Too many attempts. Please wait." |
+| 429 | `RATE_LIMITED` | Too many requests | Show "Too many attempts. Please wait." and retry after the `Retry-After` header (whole seconds, also `error.details.retryAfterSeconds`) |
+
+Every route has a request budget; the full list and the headers (`X-RateLimit-*`) are in [33-rate-limits.md](./33-rate-limits.md).
 
 ### Validation Errors
 

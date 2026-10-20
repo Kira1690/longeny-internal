@@ -16,6 +16,50 @@ export interface RateLimitConfig {
    * not authenticated.
    */
   by?: 'ip' | 'account';
+  /**
+   * Which requests count. `'all'` (default) counts every request; `'writes'` counts only
+   * POST / PUT / PATCH / DELETE, so one router can carry a read budget and a (smaller) write
+   * budget side by side without the writes starving the reads.
+   */
+  methods?: 'all' | 'writes';
+}
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Where a request came from, for the limiter's `ip` key.
+ *
+ * THE ONE PLACE the client address is decided (V-W14-2 / G42): it currently trusts the first
+ * `X-Forwarded-For`, then `X-Real-IP`, with no trusted-proxy check, so a client can pick a new
+ * address per request. The fix (trust the header only behind the gateway or the load balancer,
+ * otherwise the socket address) changes this function and nothing else. See docs/33.
+ */
+export function clientAddress(request: Request): string {
+  return (
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    request.headers.get('X-Real-IP') ||
+    'unknown'
+  );
+}
+
+/**
+ * The Redis key a request is counted under. `account` falls back to the address when the request
+ * carries no identity (a limiter placed before authentication, or an unauthenticated caller).
+ * Exported so the key rule has one definition and a test can state it.
+ */
+export function rateLimitKey(request: Request, keyPrefix: string, by: 'ip' | 'account'): string {
+  const accountId = by === 'account' ? requestCtx(request).userId || undefined : undefined;
+  return `ratelimit:${keyPrefix}:${accountId ? `account:${accountId}` : `ip:${clientAddress(request)}`}`;
+}
+
+/** Marker on a limiter hook, read by the route audit (docs/33, rate-limits.e2e.ts). */
+export const RATE_LIMIT_META = Symbol.for('longeny.rateLimit');
+export interface RateLimitMeta {
+  keyPrefix: string;
+  max: number;
+  windowMs: number;
+  by: 'ip' | 'account';
+  methods: 'all' | 'writes';
 }
 
 /**
@@ -23,7 +67,7 @@ export interface RateLimitConfig {
  * Counts with INCR + EXPIRE per key.
  */
 export const rateLimit = (config: RateLimitConfig) => {
-  const { windowMs, max, keyPrefix = 'global', by = 'ip' } = config;
+  const { windowMs, max, keyPrefix = 'global', by = 'ip', methods = 'all' } = config;
   const windowSeconds = Math.ceil(windowMs / 1000);
 
   const redis = new Redis({
@@ -75,15 +119,11 @@ export const rateLimit = (config: RateLimitConfig) => {
     request: Request;
     set: { headers: Record<string, string>; status?: number | string };
   }) => {
+    if (methods === 'writes' && SAFE_METHODS.has(request.method)) return;
+
     await ensureConnected();
 
-    const ip =
-      request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-      request.headers.get('X-Real-IP') ||
-      'unknown';
-
-    const accountId = by === 'account' ? requestCtx(request).userId || undefined : undefined;
-    const key = `ratelimit:${keyPrefix}:${accountId ? `account:${accountId}` : `ip:${ip}`}`;
+    const key = rateLimitKey(request, keyPrefix, by);
 
     const current = await redis.incr(key);
 
@@ -91,23 +131,43 @@ export const rateLimit = (config: RateLimitConfig) => {
       await redis.expire(key, windowSeconds);
     }
 
-    const remaining = Math.max(0, max - current);
-    const ttl = await redis.ttl(key);
+    let ttl = await redis.ttl(key);
+    if (ttl < 0) {
+      // The key exists without an expiry (the process died between INCR and EXPIRE): without
+      // this it would count for ever.
+      await redis.expire(key, windowSeconds);
+      ttl = windowSeconds;
+    }
 
-    set.headers['X-RateLimit-Limit'] = max.toString();
-    set.headers['X-RateLimit-Remaining'] = remaining.toString();
-    set.headers['X-RateLimit-Reset'] = (Date.now() + ttl * 1000).toString();
+    const remaining = Math.max(0, max - current);
+
+    // Several limiters can guard one route (a read budget and a write budget, an address budget and an
+    // account budget). The headers describe the TIGHTEST of them, so a client reading Remaining
+    // sees the budget that will refuse it first, not whichever limiter happened to run last.
+    const shown = Number(set.headers['X-RateLimit-Remaining']);
+    if (Number.isNaN(shown) || remaining < shown) {
+      set.headers['X-RateLimit-Limit'] = max.toString();
+      set.headers['X-RateLimit-Remaining'] = remaining.toString();
+      set.headers['X-RateLimit-Reset'] = (Date.now() + ttl * 1000).toString();
+    }
 
     if (current > max) {
+      set.headers['Retry-After'] = String(Math.max(1, ttl));
       throw new TooManyRequestsError('Too many requests', ttl);
     }
   };
 
-  const plugin = new Elysia({ name: `rate-limit-${keyPrefix}-${by}` }).onBeforeHandle(
+  const meta: RateLimitMeta = { keyPrefix, max, windowMs, by, methods };
+  Object.defineProperty(guard, RATE_LIMIT_META, { value: meta });
+
+  const hook = async ({ request, set }: { request: Request; set: unknown }) => {
+    await guard({ request, set: set as { headers: Record<string, string> } });
+  };
+  Object.defineProperty(hook, RATE_LIMIT_META, { value: meta });
+
+  const plugin = new Elysia({ name: `rate-limit-${keyPrefix}-${by}-${methods}` }).onBeforeHandle(
     { as: 'scoped' },
-    async ({ request, set }) => {
-      await guard({ request, set: set as { headers: Record<string, string> } });
-    },
+    hook,
   );
 
   return Object.assign(plugin, { guard });

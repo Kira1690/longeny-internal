@@ -1,4 +1,4 @@
-import { requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia } from 'elysia';
 import type { MarketplaceController } from '../controllers/marketplace.controller.js';
 import { savedItemSchema } from '../validators/index.js';
@@ -340,7 +340,8 @@ export function createMarketplaceRoutes(controller: MarketplaceController) {
 
   return (
     new Elysia({ prefix: '/marketplace' })
-      // Public endpoints
+      // Public endpoints: counted per address.
+      .use(rateLimit(limit('marketplace.public')))
       .get('/search', controller.search, {
         detail: {
           tags: TAGS,
@@ -875,6 +876,8 @@ export function createMarketplaceRoutes(controller: MarketplaceController) {
       })
       // Auth-required endpoints
       .use(authRequired)
+      .use(rateLimit(limit('marketplace.me')))
+      .use(rateLimit(limit('marketplace.write')))
       .get('/recommendations', controller.getRecommendations, {
         detail: {
           tags: TAGS,

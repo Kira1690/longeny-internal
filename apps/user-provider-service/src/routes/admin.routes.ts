@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { UserRole } from '@longeny/types';
 import { Elysia } from 'elysia';
 import type { AdminController } from '../controllers/admin.controller.js';
@@ -614,6 +614,8 @@ export function createAdminRoutes(controller: AdminController) {
     new Elysia({ prefix: '/admin' })
       .use(requireAuth())
       .use(requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN))
+      .use(rateLimit(limit('admin')))
+      .use(rateLimit(limit('admin.write')))
 
       // ── Dashboard ──
       .get('/dashboard', controller.getDashboardOverview, {

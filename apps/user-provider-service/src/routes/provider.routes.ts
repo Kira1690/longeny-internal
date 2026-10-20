@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { UserRole } from '@longeny/types';
 import { Elysia } from 'elysia';
 import type { ProviderController } from '../controllers/provider.controller.js';
@@ -398,6 +398,8 @@ export function createProviderRoutes(controller: ProviderController) {
 
   return (
     new Elysia({ prefix: '/providers' })
+      // Public listing: counted per address, before any identity exists.
+      .use(rateLimit(limit('providers.public')))
       // Public endpoints
       .get('/categories', controller.listCategories, {
         detail: {
@@ -582,6 +584,8 @@ export function createProviderRoutes(controller: ProviderController) {
       })
       // Auth-required endpoints
       .use(authRequired)
+      .use(rateLimit(limit('providers.me')))
+      .use(rateLimit(limit('providers.write')))
       .post('/register', controller.register, {
         body: documented(providerRegisterSchema),
         detail: {
