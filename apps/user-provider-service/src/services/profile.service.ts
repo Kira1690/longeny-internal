@@ -1,13 +1,15 @@
 import { BadRequestError, NotFoundError, UnprocessableEntityError } from '@longeny/errors';
 import {
   type CaregiverConsentType,
+  type ClassifierRedFlagInput,
+  type RroDomain,
   type RroState,
   type RroSuggestionSource,
   isValidRroTransition,
 } from '@longeny/types';
 import { createLogger, decrypt, encrypt } from '@longeny/utils';
 import { uuidSchema } from '@longeny/validators';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import {
   care_plans,
@@ -25,6 +27,14 @@ import {
 import { supersedeProfileTasks } from './care-plan-task.service.js';
 import { lookupHash } from './lookup-hash.js';
 import type { MailerService } from './mailer.service.js';
+import {
+  assertNoOpenRedFlags,
+  isClinicalReviewRequired,
+  openRedFlags,
+  raiseClassifierFlags,
+  recordBlockedAttempt,
+} from './red-flag-gate.js';
+import { notifyLeadOfRedFlags } from './red-flag-notify.js';
 
 const logger = createLogger('profile-service');
 
@@ -499,7 +509,10 @@ export class ProfileService {
       .where(eq(rro_transition.profile_id, profileId))
       .orderBy(desc(rro_transition.created_at))
       .limit(20);
-    return { ...state, history };
+    // The account holder learns that review is required and how many flags are open, not what
+    // the clinicians wrote (the flags themselves are the care team's: GET /profiles/:id/red-flags).
+    const open = await openRedFlags(db, profileId);
+    return { ...state, open_red_flag_count: open.length, history };
   }
 
   /**
@@ -535,6 +548,7 @@ export class ProfileService {
       currentState: state?.current_state ?? null,
       goal: state?.goal ?? null,
       enteredAt: state?.entered_at ?? null,
+      reviewRequired: state?.review_required ?? false,
       history,
     };
   }
@@ -606,7 +620,10 @@ export class ProfileService {
         .select()
         .from(rro_state)
         .where(eq(rro_state.profile_id, data.profileId))
+        .for('update')
         .limit(1);
+      // Framework section 8: no routine stage change while a red flag is open, whoever asks.
+      if (current) await assertNoOpenRedFlags(q, data.profileId);
       const fromState = current?.current_state ?? null;
 
       if (
@@ -660,7 +677,21 @@ export class ProfileService {
       return { fromState, transitionId: transition.id };
     };
 
-    const { fromState, transitionId } = tx ? await run(tx) : await db.transaction(run);
+    let moved: Awaited<ReturnType<typeof run>>;
+    try {
+      moved = tx ? await run(tx) : await db.transaction(run);
+    } catch (error) {
+      // A caller with its own transaction (the lead's confirm) records the refusal itself.
+      if (!tx && isClinicalReviewRequired(error)) {
+        await recordBlockedAttempt({
+          profileId: data.profileId,
+          operation: 'rro_transition',
+          error,
+        });
+      }
+      throw error;
+    }
+    const { fromState, transitionId } = moved;
 
     logger.info(
       `RRO transition ${data.profileId}: ${fromState ?? 'none'} → ${data.toState} (${data.source ?? 'system'})`,
@@ -690,10 +721,28 @@ export class ProfileService {
     suggestedBy: RroSuggestionSource;
     classificationId: string;
     rationale: string;
+    redFlags?: ClassifierRedFlagInput[];
+    acuteDomains?: RroDomain[];
   }) {
     await this.assertActiveProfileForService(data.profileId);
 
-    return db.transaction(async (tx) => {
+    // Red flags first, in a transaction of their own: a flag is true whatever becomes of the
+    // stage suggestion (a profile in `optimise` cannot be offered Reverse, but is still flagged).
+    const hasFlags = (data.redFlags?.length ?? 0) > 0 || (data.acuteDomains?.length ?? 0) > 0;
+    const flagOutcome = hasFlags
+      ? await db.transaction((tx) =>
+          raiseClassifierFlags(tx, data.profileId, {
+            classificationId: data.classificationId,
+            redFlags: data.redFlags,
+            acuteDomains: data.acuteDomains,
+          }),
+        )
+      : null;
+    if (flagOutcome && flagOutcome.created.length > 0) {
+      await notifyLeadOfRedFlags(this.mailer, data.profileId, flagOutcome.created);
+    }
+
+    const result = await db.transaction(async (tx) => {
       const [current] = await tx
         .select()
         .from(rro_state)
@@ -702,7 +751,12 @@ export class ProfileService {
         .limit(1);
       if (!current) throw new NotFoundError('RRO state');
 
-      if (current.current_state === data.suggestedState) {
+      // Section 7: while a red flag is open the overall suggestion is Reverse, whatever this
+      // classification says. The stage itself still moves only on the lead's confirm.
+      const flagged = current.review_required;
+      const target: Exclude<RroStateValue, 'intake'> = flagged ? 'reverse' : data.suggestedState;
+
+      if (current.current_state === target) {
         return {
           profileId: data.profileId,
           recorded: false as const,
@@ -710,11 +764,20 @@ export class ProfileService {
           currentState: current.current_state,
         };
       }
-      if (!isValidRroTransition(current.current_state, data.suggestedState)) {
+      if (!isValidRroTransition(current.current_state, target)) {
+        // A flagged profile is still flagged: say the suggestion was not placed, do not fail.
+        if (flagged) {
+          return {
+            profileId: data.profileId,
+            recorded: false as const,
+            reason: 'not_reachable_from_current' as const,
+            currentState: current.current_state,
+          };
+        }
         throw new UnprocessableEntityError(
-          `RRO state cannot move from '${current.current_state}' to '${data.suggestedState}'`,
+          `RRO state cannot move from '${current.current_state}' to '${target}'`,
           'INVALID_TRANSITION',
-          { from: current.current_state, to: data.suggestedState },
+          { from: current.current_state, to: target },
         );
       }
 
@@ -722,7 +785,7 @@ export class ProfileService {
       await tx
         .update(rro_state)
         .set({
-          suggested_state: data.suggestedState,
+          suggested_state: target,
           suggested_by: data.suggestedBy,
           suggested_at: now,
           suggested_classification_id: data.classificationId,
@@ -732,18 +795,30 @@ export class ProfileService {
         .where(eq(rro_state.profile_id, data.profileId));
 
       logger.info(
-        `RRO suggestion ${data.profileId}: ${current.current_state} → ${data.suggestedState} (${data.suggestedBy})`,
+        `RRO suggestion ${data.profileId}: ${current.current_state} → ${target} (${data.suggestedBy})`,
       );
       return {
         profileId: data.profileId,
         recorded: true as const,
         currentState: current.current_state,
-        suggestedState: data.suggestedState,
+        suggestedState: target,
         suggestedBy: data.suggestedBy,
         suggestedAt: now,
         classificationId: data.classificationId,
       };
     });
+
+    return flagOutcome
+      ? {
+          ...result,
+          redFlags: {
+            raised: flagOutcome.created.length,
+            duplicates: flagOutcome.duplicates,
+            openCount: flagOutcome.openCount,
+            reviewRequired: flagOutcome.reviewRequired,
+          },
+        }
+      : result;
   }
 
   // ── Notification targets + parent notifications ──
@@ -916,7 +991,13 @@ export class ProfileService {
     const rows = await db
       .select()
       .from(notification_log)
-      .where(eq(notification_log.profile_id, profileId))
+      .where(
+        and(
+          eq(notification_log.profile_id, profileId),
+          // Messages to the care team (a red-flag alert to the lead) are not the family's to read.
+          sql`COALESCE(${notification_log.metadata}->>'audience', '') <> 'care_team'`,
+        ),
+      )
       .orderBy(desc(notification_log.created_at))
       .limit(50);
     return rows;

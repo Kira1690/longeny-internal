@@ -9,6 +9,7 @@ import type { OnboardingController } from '../controllers/onboarding.controller.
 import type { ProfileController } from '../controllers/profile.controller.js';
 import type { ProgressController } from '../controllers/progress.controller.js';
 import type { ProviderController } from '../controllers/provider.controller.js';
+import type { RedFlagController } from '../controllers/red-flag.controller.js';
 import type { RroConfirmController } from '../controllers/rro-confirm.controller.js';
 import type { UserController } from '../controllers/user.controller.js';
 import type { ProfileService } from '../services/profile.service.js';
@@ -25,6 +26,7 @@ import { createOnboardingRoutes } from './onboarding.routes.js';
 import { createProfileRoutes } from './profile.routes.js';
 import { createProgressRoutes } from './progress.routes.js';
 import { createProviderRoutes } from './provider.routes.js';
+import { createRedFlagRoutes } from './red-flag.routes.js';
 import { createRroConfirmRoutes } from './rro-confirm.routes.js';
 import { createUserRoutes } from './user.routes.js';
 
@@ -41,6 +43,7 @@ interface Controllers {
   careTeam: CareTeamController;
   careTracking: CareTrackingController;
   rroConfirm: RroConfirmController;
+  redFlag: RedFlagController;
   /** The service itself, for middleware that must re-check ownership. */
   profileService: ProfileService;
 }
@@ -56,6 +59,7 @@ export function buildRoutes(controllers: Controllers) {
     .use(createInternalRoutes(controllers.internal, controllers.profile))
     .use(createCareTeamRoutes(controllers.careTeam))
     .use(createRroConfirmRoutes(controllers.rroConfirm))
+    .use(createRedFlagRoutes(controllers.redFlag))
     .use(createCareTeamInternalRoutes(controllers.careTeam))
     .use(createCarePlanRoutes(controllers.carePlan))
     .use(createCarePlanInternalRoutes(controllers.carePlan))

@@ -24,6 +24,7 @@ import { OnboardingController } from './controllers/onboarding.controller.js';
 import { ProfileController } from './controllers/profile.controller.js';
 import { ProgressController } from './controllers/progress.controller.js';
 import { ProviderController } from './controllers/provider.controller.js';
+import { RedFlagController } from './controllers/red-flag.controller.js';
 import { RroConfirmController } from './controllers/rro-confirm.controller.js';
 // Controllers
 import { UserController } from './controllers/user.controller.js';
@@ -34,6 +35,7 @@ import { CareTeamService } from './services/care-team.service.js';
 import { CheckInReminderService } from './services/check-in-reminder.service.js';
 import { CheckInService } from './services/check-in.service.js';
 import { ClinicianNoteService } from './services/clinician-note.service.js';
+import { RedFlagService } from './services/red-flag.service.js';
 import { RroConfirmService } from './services/rro-confirm.service.js';
 import { RroDomainService } from './services/rro-domain.service.js';
 
@@ -69,6 +71,7 @@ export function createApp() {
   const rroConfirmController = new RroConfirmController(
     new RroConfirmService(careTeam, profileService, new RroDomainService(profileService)),
   );
+  const redFlagController = new RedFlagController(new RedFlagService(mailerService));
 
   const checkInReminders = new CheckInReminderService(profileService);
   const careTrackingController = new CareTrackingController(
@@ -110,6 +113,11 @@ export function createApp() {
               name: 'RRO Gate',
               description:
                 'Physician-confirm gate — the lead physician confirms or modifies the suggested RRO state',
+            },
+            {
+              name: 'Red Flags',
+              description:
+                'Clinical review required — raise, list and clear red flags; plan approval and stage changes wait while one is open',
             },
             {
               name: 'Care Plans',
@@ -189,6 +197,7 @@ export function createApp() {
         careTeam: careTeamController,
         careTracking: careTrackingController,
         rroConfirm: rroConfirmController,
+        redFlag: redFlagController,
         profileService,
       }),
     );

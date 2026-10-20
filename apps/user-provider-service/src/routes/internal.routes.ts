@@ -612,6 +612,10 @@ export function createInternalRoutes(controller: InternalController, profile: Pr
               },
             ),
             400: errorDoc('Request body failed validation', 'VALIDATION_ERROR'),
+            409: errorDoc(
+              'A red flag is open on the profile: routine stage changes wait for the lead to clear it (error.details.openFlags lists them)',
+              'CLINICAL_REVIEW_REQUIRED',
+            ),
             422: errorDoc(
               'The taxonomy does not permit this move (INVALID_TRANSITION: care advances, holds, or falls back one step, and cannot skip, e.g. intake → optimise), or the source is ai_classifier (AI_SOURCE_NOT_ALLOWED)',
               'INVALID_TRANSITION',
@@ -625,7 +629,7 @@ export function createInternalRoutes(controller: InternalController, profile: Pr
         detail: {
           tags: TAGS,
           summary: 'Record an RRO state suggestion for the lead physician',
-          description: `${S2S} The only thing the AI classifier and the rules engine may do to a profile's stage (framework section 13): set \`rro_state.suggested_state / suggested_by / suggested_at\` (plus the classification id and rationale) for the lead to confirm or modify. It never changes \`current_state\` and never writes a transition or a domain baseline. A suggestion equal to the current state records nothing (\`recorded: false, reason: same_as_current\`) and clears nothing. A newer suggestion replaces an older one. The profile must be active.`,
+          description: `${S2S} The only thing the AI classifier and the rules engine may do to a profile's stage (framework section 13): set \`rro_state.suggested_state / suggested_by / suggested_at\` (plus the classification id and rationale) for the lead to confirm or modify. It never changes \`current_state\` and never writes a transition or a domain baseline. A suggestion equal to the current state records nothing (\`recorded: false, reason: same_as_current\`) and clears nothing. A newer suggestion replaces an older one. The profile must be active.\n\n**Red flags (framework section 8).** \`redFlags\` (the section 8 codes a classification detected, with the matched text) and \`acuteDomains\` (domains scored 4) are stored as open profile red flags (\`source: classifier\`, \`acute\` for the domains), idempotently: the same classification and flag is one row however often it is delivered, and a flag still open from an earlier classification is not stacked. The profile becomes \`review_required\`, the lead is emailed, a \`red_flag_raised\` audit row is written, and while any flag is open the suggestion is forced to Reverse. A flag is recorded even when the suggestion cannot be placed (\`recorded: false, reason: not_reachable_from_current\`, e.g. from optimise). The response then carries \`redFlags: { raised, duplicates, openCount, reviewRequired }\`.`,
           ...hmacAuth,
           requestBody: bodyDoc(rroSuggestionSchema),
           responses: {
@@ -636,7 +640,14 @@ export function createInternalRoutes(controller: InternalController, profile: Pr
                 properties: {
                   profileId: { type: 'string', format: 'uuid' },
                   recorded: { type: 'boolean' },
-                  reason: { type: 'string', enum: ['same_as_current'] },
+                  reason: {
+                    type: 'string',
+                    enum: ['same_as_current', 'not_reachable_from_current'],
+                  },
+                  redFlags: {
+                    type: 'object',
+                    description: 'Present when the request carried redFlags or acuteDomains',
+                  },
                   currentState: {
                     type: 'string',
                     enum: ['intake', 'reverse', 'restore', 'optimise'],

@@ -2,6 +2,7 @@ import {
   RRO_CONFIRMABLE_STATES,
   RRO_DOMAINS,
   RRO_DOMAIN_STATUSES,
+  RRO_RED_FLAG_CODES,
   RRO_SUGGESTION_SOURCES,
 } from '@longeny/types';
 import { z } from 'zod';
@@ -51,6 +52,16 @@ export const rroSuggestionSchema = z
     suggestedBy: z.enum(RRO_SUGGESTION_SOURCES),
     classificationId: z.string().uuid(),
     rationale: z.string().max(2000),
+    /**
+     * Red flags the classification detected (framework section 8) and the domains it scored 4
+     * (acute, section 7). Each becomes an open profile red flag; a repeat of the same
+     * classification adds nothing. Optional: a classification with neither sends neither.
+     */
+    redFlags: z
+      .array(z.object({ code: z.enum(RRO_RED_FLAG_CODES), matched: z.string().max(500) }).strict())
+      .max(RRO_RED_FLAG_CODES.length)
+      .optional(),
+    acuteDomains: z.array(z.enum(RRO_DOMAINS)).max(RRO_DOMAINS.length).optional(),
   })
   .strict();
 export type RroSuggestionInput = z.infer<typeof rroSuggestionSchema>;

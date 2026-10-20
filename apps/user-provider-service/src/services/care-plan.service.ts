@@ -17,6 +17,12 @@ import {
 } from '../validators/index.js';
 import { createTasksForVersion, supersedePlanTasks } from './care-plan-task.service.js';
 import type { ProfileService } from './profile.service.js';
+import {
+  assertNoOpenRedFlags,
+  isClinicalReviewRequired,
+  lockRroState,
+  recordBlockedAttempt,
+} from './red-flag-gate.js';
 
 type PlanRow = typeof care_plans.$inferSelect;
 type VersionRow = typeof care_plan_versions.$inferSelect;
@@ -438,6 +444,10 @@ export class CarePlanService {
         if (plan.status === 'archived') {
           throw new ConflictError('An archived care plan cannot be approved', 'CARE_PLAN_ARCHIVED');
         }
+        // Framework section 8: no routine plan approval while a red flag is open. Judged under
+        // the rro_state lock so a flag raised in parallel is either seen here or waits.
+        await lockRroState(tx, profileId, 'share');
+        await assertNoOpenRedFlags(tx, profileId);
 
         const [latest] = await tx
           .select()
@@ -499,6 +509,15 @@ export class CarePlanService {
         return this.toPlanView(updated, versions, true);
       });
     } catch (err) {
+      if (isClinicalReviewRequired(err)) {
+        await recordBlockedAttempt({
+          profileId,
+          operation: 'care_plan_approve',
+          membershipId: lead.id,
+          actorUserId: lead.provider_user_id,
+          error: err,
+        });
+      }
       // The one-active-plan index is the backstop for a second plan on the profile.
       if ((err as { code?: string }).code === '23505') {
         throw new ConflictError('This profile already has an active care plan', 'CARE_PLAN_EXISTS');

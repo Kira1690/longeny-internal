@@ -1596,3 +1596,71 @@ export const profile_outcome = pgTable(
     index('profile_outcome_profile_idx').on(table.profile_id, table.period_end),
   ],
 );
+
+// ─────────────────────────────────────────────────────────────
+// V-W12-5 — profile red flags (framework section 8)
+//
+// A red flag puts a profile into "clinical review required" until a lead clinician clears
+// it. A row is raised once and answered once: the only UPDATE the database accepts is
+// open -> cleared (with who, when and why), and DELETE is refused (trigger in migration 0010).
+// No foreign key to profiles, like every neighbouring care table: the append-only trigger
+// would turn an ON DELETE CASCADE from account erasure into a failed erasure.
+// ─────────────────────────────────────────────────────────────
+
+export const profile_red_flags = pgTable(
+  'profile_red_flags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    /** The nine section 8 codes, `acute` (a domain scored 4, classifier only) or `other` (clinician, with a note). */
+    flag_key: varchar('flag_key', { length: 60 }).notNull(),
+    /** classifier | clinician */
+    source: varchar('source', { length: 20 }).notNull(),
+    /** JWT sub of the clinician; null for a classifier flag. */
+    raised_by_auth_id: uuid('raised_by_auth_id'),
+    raised_at: timestamp('raised_at', { withTimezone: true }).defaultNow().notNull(),
+    /** What matched (classifier) or why the clinician raised it. */
+    note: text('note'),
+    /** ai-content rro_classifications.id the flag came from; null for a clinician flag. */
+    classification_id: uuid('classification_id'),
+    /** open | cleared */
+    status: varchar('status', { length: 10 }).default('open').notNull(),
+    cleared_by_auth_id: uuid('cleared_by_auth_id'),
+    cleared_at: timestamp('cleared_at', { withTimezone: true }),
+    clear_note: text('clear_note'),
+  },
+  (table) => [
+    index('profile_red_flags_profile_status_idx').on(table.profile_id, table.status),
+    // The same classification never raises the same flag twice (a redelivered request is a no-op).
+    uniqueIndex('profile_red_flags_classification_flag_idx')
+      .on(table.profile_id, table.classification_id, table.flag_key)
+      .where(sql`${table.classification_id} IS NOT NULL`),
+    // A newer classification that finds the same flag still open does not stack a second one.
+    uniqueIndex('profile_red_flags_open_classifier_idx')
+      .on(table.profile_id, table.flag_key)
+      .where(sql`${table.status} = 'open' AND ${table.source} = 'classifier'`),
+    check(
+      'profile_red_flags_key_check',
+      sql`${table.flag_key} IN ('very_abnormal_glucose','severe_hypertension','acute_neurological_symptoms','unexplained_weight_loss','gi_bleeding','major_deterioration','severe_depression_or_suicidality','suspected_serious_disease','significant_medication_complication','acute','other')`,
+    ),
+    check('profile_red_flags_source_check', sql`${table.source} IN ('classifier','clinician')`),
+    check('profile_red_flags_status_check', sql`${table.status} IN ('open','cleared')`),
+    check(
+      'profile_red_flags_cleared_check',
+      sql`(${table.status} = 'cleared' AND ${table.cleared_by_auth_id} IS NOT NULL AND ${table.cleared_at} IS NOT NULL AND ${table.clear_note} IS NOT NULL AND char_length(${table.clear_note}) BETWEEN 1 AND 2000) OR (${table.status} = 'open' AND ${table.cleared_by_auth_id} IS NULL AND ${table.cleared_at} IS NULL AND ${table.clear_note} IS NULL)`,
+    ),
+    check(
+      'profile_red_flags_source_fields_check',
+      sql`(${table.source} = 'clinician' AND ${table.raised_by_auth_id} IS NOT NULL AND ${table.classification_id} IS NULL) OR (${table.source} = 'classifier' AND ${table.classification_id} IS NOT NULL AND ${table.raised_by_auth_id} IS NULL)`,
+    ),
+    check(
+      'profile_red_flags_note_check',
+      sql`(${table.note} IS NULL OR char_length(${table.note}) <= 2000) AND (${table.flag_key} <> 'other' OR (${table.note} IS NOT NULL AND char_length(${table.note}) >= 1))`,
+    ),
+    // `acute` is the classifier's key; a clinician names a section 8 term or `other`.
+    check(
+      'profile_red_flags_acute_classifier_check',
+      sql`${table.flag_key} <> 'acute' OR ${table.source} = 'classifier'`,
+    ),
+  ],
+);

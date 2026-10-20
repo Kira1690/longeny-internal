@@ -51,8 +51,17 @@ const RRO_STATE_SHAPE: OpenApiFragment = {
     current_state: { type: 'string', enum: ['intake', 'reverse', 'restore', 'optimise'] },
     goal: { type: 'string', nullable: true },
     entered_at: { type: 'string', format: 'date-time' },
-    review_required: { type: 'boolean' },
+    review_required: {
+      type: 'boolean',
+      description:
+        'True while a red flag is open (framework section 8): plan approval and stage changes answer 409 CLINICAL_REVIEW_REQUIRED until the lead clears it',
+    },
     review_reason: { type: 'string', nullable: true },
+    open_red_flag_count: {
+      type: 'integer',
+      description:
+        'Open red flags. Only the count: what they say is for the care team (GET /profiles/{id}/red-flags). Present on GET /profiles/{id}/rro-state.',
+    },
     suggested_state: {
       type: 'string',
       nullable: true,

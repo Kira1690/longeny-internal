@@ -45,6 +45,11 @@ if [[ $YES_SPEND -eq 1 && $REAL -ne 1 ]]; then
   echo "${RED}--yes-spend only makes sense together with --real${OFF}"
   exit 2
 fi
+# Paid runs never run in CI (P-W12-1). Same rule as apps/ai-content-service/src/config/paid-run-guard.ts.
+if [[ $REAL -eq 1 && ( "${CI:-}" == "true" || "${CI:-}" == "1" || "${GITHUB_ACTIONS:-}" == "true" ) && "${ALLOW_PAID_RUN_IN_CI:-}" != "1" ]]; then
+  echo "${RED}${BOLD}--real refused: CI=true. Paid runs never run in CI (override deliberately with ALLOW_PAID_RUN_IN_CI=1). Nothing was sent.${OFF}"
+  exit 2
+fi
 if [[ $REAL -eq 1 ]]; then
   if [[ ! -f "$REAL_ENV_FILE" ]]; then
     echo "${RED}${BOLD}--real refused: internal-notes/aws/env.sh not found (the project AWS credentials)${OFF}"
@@ -356,6 +361,7 @@ for suite in \
   "care plan tasks+notes|http://localhost:3002|apps/user-provider-service/test/care-plan-tasks.e2e.ts" \
   "check-ins+reminders|http://localhost:3002|apps/user-provider-service/test/check-ins.e2e.ts" \
   "adherence+outcomes|http://localhost:3002|apps/user-provider-service/test/adherence.e2e.ts" \
+  "red flags|http://localhost:3002|apps/user-provider-service/test/red-flags.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
   "ai guardrails|http://localhost:3004|apps/ai-content-service/test/guardrails.e2e.ts" \
@@ -413,6 +419,10 @@ run_suite "ai-content unit tests" "http://localhost:3004" \
 [[ -f apps/user-provider-service/test/adherence.test.ts ]] && \
   run_suite "adherence unit" "http://localhost:3002" \
     bun test apps/user-provider-service/test/adherence.test.ts
+
+[[ -f apps/user-provider-service/test/red-flags.test.ts ]] && \
+  run_suite "red flags unit" "http://localhost:3002" \
+    bun test apps/user-provider-service/test/red-flags.test.ts
 
 [[ -f apps/booking-service/test/calendar-oauth-state.test.ts ]] && \
   run_suite "calendar oauth state" "http://localhost:3003" \

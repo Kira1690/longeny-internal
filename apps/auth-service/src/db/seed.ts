@@ -237,6 +237,28 @@ const permissionDefs = [
     action: 'read',
     description: 'View adherence and stored outcomes for a profile',
   },
+  // ── Red flags / clinical review (Week 12) ──
+  // Coarse gates; who may act on which profile is decided from the membership row. Raising
+  // needs an active care team seat, clearing the active lead's seat. The account holder holds
+  // none: a flag is a clinician's record.
+  {
+    name: 'red_flag:read',
+    resource: 'red_flag',
+    action: 'read',
+    description: 'List the red flags of a profile (care team only)',
+  },
+  {
+    name: 'red_flag:raise',
+    resource: 'red_flag',
+    action: 'raise',
+    description: 'Raise a red flag on a profile (active care team members)',
+  },
+  {
+    name: 'red_flag:clear',
+    resource: 'red_flag',
+    action: 'clear',
+    description: 'Clear a red flag on a profile with a note (the active lead only)',
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -308,6 +330,10 @@ const rolePermissionMap: Record<string, string[]> = {
     'check_in:read',
     'check_in:write',
     'adherence:read',
+    // Narrowed in the service: raise needs an active seat, clear needs the lead's seat.
+    'red_flag:read',
+    'red_flag:raise',
+    'red_flag:clear',
   ],
   admin: permissionDefs.map((p) => p.name),
   super_admin: permissionDefs.map((p) => p.name),

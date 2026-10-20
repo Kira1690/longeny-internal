@@ -16,6 +16,11 @@ import { db } from '../db/index.js';
 import { rro_domain_state, rro_state } from '../db/schema.js';
 import type { CareTeamActor, CareTeamService } from './care-team.service.js';
 import type { ProfileService } from './profile.service.js';
+import {
+  assertNoOpenRedFlags,
+  isClinicalReviewRequired,
+  recordBlockedAttempt,
+} from './red-flag-gate.js';
 import type { RroDomainService } from './rro-domain.service.js';
 
 const logger = createLogger('rro-confirm');
@@ -169,6 +174,31 @@ export class RroConfirmService {
 
   async confirm(actor: CareTeamActor, profileId: string, input: RroConfirmInput) {
     const lead = await this.careTeam.resolveActiveLead(actor, profileId);
+    try {
+      return await this.confirmAsLead(lead, profileId, input);
+    } catch (error) {
+      if (isClinicalReviewRequired(error)) {
+        await recordBlockedAttempt({
+          profileId,
+          operation: 'rro_confirm',
+          membershipId: lead.membership.id,
+          actorUserId: lead.actorUserId,
+          error,
+        });
+      }
+      throw error;
+    }
+  }
+
+  private async confirmAsLead(
+    lead: Awaited<ReturnType<CareTeamService['resolveActiveLead']>>,
+    profileId: string,
+    input: RroConfirmInput,
+  ) {
+    // Framework section 8: a stage decision waits for the red flag to be cleared. Checked
+    // before the call to ai-content (nothing to fetch for a refused request), and again under
+    // the lock below.
+    await assertNoOpenRedFlags(db, profileId);
     const classification = await this.fetchClassification(profileId, input.classificationId);
     const { decisions, modified } = this.mergeDomains(classification, input.domains);
 
@@ -182,6 +212,7 @@ export class RroConfirmService {
         .limit(1);
       if (!current) throw new NotFoundError('RRO state');
       await this.careTeam.assertStillActiveLead(tx, profileId, lead.actorUserId);
+      await assertNoOpenRedFlags(tx, profileId);
 
       const existingRows = await tx
         .select()

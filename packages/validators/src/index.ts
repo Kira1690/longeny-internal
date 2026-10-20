@@ -140,3 +140,7 @@ export type {
 // Physician-confirm gate (framework section 13)
 export { rroConfirmDomainSchema, rroConfirmSchema, rroSuggestionSchema } from './rro-gate.js';
 export type { RroConfirmInput, RroSuggestionInput } from './rro-gate.js';
+
+// Profile red flags (framework section 8)
+export { redFlagClearSchema, redFlagListQuerySchema, redFlagRaiseSchema } from './red-flags.js';
+export type { RedFlagClearInput, RedFlagListQuery, RedFlagRaiseInput } from './red-flags.js';

@@ -297,11 +297,21 @@ try {
     st?.current_state === 'intake' && st?.goal === null && st?.entered_at instanceof Date,
     st,
   );
+  // Until V-W12-5 nothing set review_required, so every row had to be false. It is now the
+  // red-flag gate's state: true exactly when the profile has an open red flag, false otherwise
+  // (and review_reason is set exactly when it is true).
   const [legacy] = await sql<{ n: number; bad: number }[]>`
     SELECT count(*)::int AS n,
-           count(*) FILTER (WHERE review_required IS DISTINCT FROM false)::int AS bad
-      FROM rro_state`;
-  check('every rro_state row has review_required=false', legacy?.bad === 0, legacy);
+           count(*) FILTER (WHERE s.review_required IS DISTINCT FROM EXISTS (
+                              SELECT 1 FROM profile_red_flags f
+                               WHERE f.profile_id = s.profile_id AND f.status = 'open')
+                            OR (s.review_required) IS DISTINCT FROM (s.review_reason IS NOT NULL))::int AS bad
+      FROM rro_state s`;
+  check(
+    'every rro_state row: review_required is true exactly when it has an open red flag',
+    legacy?.bad === 0,
+    legacy,
+  );
 
   const classificationId = crypto.randomUUID();
   const sug = await hmac('POST', '/internal/rro-state/suggestion', {
