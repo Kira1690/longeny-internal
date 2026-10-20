@@ -225,7 +225,35 @@ check(
   rows[0],
 );
 check('so the profile was not moved', rows[0]?.transitioned === false, rows[0]);
-check('and the reason is recorded', rows[0]?.not_transitioned_reason === 'low_confidence', rows[0]);
+check(
+  'and the reason is recorded: awaiting the lead physician',
+  rows[0]?.not_transitioned_reason === 'awaiting_physician_confirmation',
+  rows[0],
+);
+const floorRow = (
+  await ai`SELECT below_confidence_floor FROM rro_classifications WHERE profile_id = ${dadId}::uuid`
+)[0];
+check(
+  'the confidence floor is stored as an advisory flag',
+  floorRow?.below_confidence_floor === true,
+  floorRow,
+);
+
+// The gate (framework section 13): the result lands as a suggestion; the state never moves.
+const [sugg] =
+  await core`SELECT current_state, suggested_state, suggested_by, suggested_classification_id FROM rro_state WHERE profile_id = ${dadId}::uuid`;
+check(
+  'the suggestion landed on rro_state (reverse, by rules, citing the classification row)',
+  sugg?.suggested_state === 'reverse' &&
+    sugg?.suggested_by === 'rules' &&
+    sugg?.current_state === 'intake',
+  sugg,
+);
+check(
+  'rro_state cites the stored classification',
+  (await ai`SELECT id FROM rro_classifications WHERE profile_id = ${dadId}::uuid`)[0]?.id ===
+    sugg?.suggested_classification_id,
+);
 
 r = await call(
   await fetch(`${USER_PROVIDER}/profiles/${dadId}/rro-state`, { headers: authHeaders }),
@@ -316,12 +344,37 @@ check('the refused move changed nothing', r.body.data?.current_state === 'intake
 r = await call(
   await post(
     '/internal/rro-state/transition',
+    { profileId: dadId, toState: 'reverse', reason: 'ai tries to move', source: 'ai_classifier' },
+    USER_PROVIDER,
+  ),
+);
+check('source ai_classifier is refused with 422', r.status === 422, r);
+check(
+  'and named AI_SOURCE_NOT_ALLOWED',
+  r.body.error?.code === 'AI_SOURCE_NOT_ALLOWED',
+  r.body.error,
+);
+r = await call(
+  await fetch(`${USER_PROVIDER}/profiles/${dadId}/rro-state`, { headers: authHeaders }),
+);
+check('and the state did not move', r.body.data?.current_state === 'intake', r.body.data);
+
+r = await call(
+  await post(
+    '/internal/rro-state/transition',
     { profileId: dadId, toState: 'reverse', reason: 'clinician review', source: 'clinician' },
     USER_PROVIDER,
   ),
 );
 check('intake → reverse is permitted', r.status === 200, r);
 check('and reports where it came from', r.body.data?.fromState === 'intake', r.body.data);
+const [afterMove] =
+  await core`SELECT suggested_state, suggested_by FROM rro_state WHERE profile_id = ${dadId}::uuid`;
+check(
+  'a move clears the now-stale suggestion',
+  afterMove?.suggested_state === null && afterMove?.suggested_by === null,
+  afterMove,
+);
 
 const transitionRows = await core`
   SELECT from_state, to_state, source FROM rro_transition

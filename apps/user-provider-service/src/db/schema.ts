@@ -1086,6 +1086,9 @@ export const rro_state = pgTable('rro_state', {
   suggested_state: rroStateEnum('suggested_state'),
   suggested_by: varchar('suggested_by', { length: 50 }),
   suggested_at: timestamp('suggested_at', { withTimezone: true }),
+  /** ai-content rro_classifications row the suggestion came from; the lead's confirm may cite it. */
+  suggested_classification_id: uuid('suggested_classification_id'),
+  suggested_rationale: text('suggested_rationale'),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -1098,7 +1101,7 @@ export const rro_transition = pgTable(
     from_state: rroStateEnum('from_state'),
     to_state: rroStateEnum('to_state').notNull(),
     reason: text('reason'),
-    source: varchar('source', { length: 50 }).default('system').notNull(), // 'ai_classifier' | 'clinician' | 'system'
+    source: varchar('source', { length: 50 }).default('system').notNull(), // 'clinician' | 'system' | 'patient' | 'admin'; 'ai_classifier' only in history, CHECK rro_transition_no_ai_source refuses new rows
     metadata: jsonb('metadata'),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },

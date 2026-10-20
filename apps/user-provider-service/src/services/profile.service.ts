@@ -1,5 +1,10 @@
 import { BadRequestError, NotFoundError, UnprocessableEntityError } from '@longeny/errors';
-import { type CaregiverConsentType, type RroState, isValidRroTransition } from '@longeny/types';
+import {
+  type CaregiverConsentType,
+  type RroState,
+  type RroSuggestionSource,
+  isValidRroTransition,
+} from '@longeny/types';
 import { createLogger, decrypt, encrypt } from '@longeny/utils';
 import { uuidSchema } from '@longeny/validators';
 import { and, desc, eq, inArray } from 'drizzle-orm';
@@ -25,6 +30,9 @@ const logger = createLogger('profile-service');
 // The state union comes from the taxonomy, not a second copy of it.
 type RroStateValue = RroState;
 type NotifyChannel = 'sms' | 'email' | 'calendar';
+
+/** A drizzle transaction handle, so one caller can run several writes atomically. */
+export type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * ProfileService — multi-profile / family (RRO) tenancy.
@@ -567,60 +575,89 @@ export class ProfileService {
    * not permit is refused here, at the one place every caller passes through,
    * rather than in each caller.
    */
-  async recordTransition(data: {
-    profileId: string;
-    toState: RroStateValue;
-    reason?: string;
-    source?: string;
-    goal?: string;
-    metadata?: Record<string, unknown>;
-  }) {
-    await this.assertActiveProfileForService(data.profileId);
-
-    const [current] = await db
-      .select()
-      .from(rro_state)
-      .where(eq(rro_state.profile_id, data.profileId))
-      .limit(1);
-    const fromState = current?.current_state ?? null;
-
-    if (fromState && fromState !== data.toState && !isValidRroTransition(fromState, data.toState)) {
+  async recordTransition(
+    data: {
+      profileId: string;
+      toState: RroStateValue;
+      reason?: string;
+      source?: string;
+      goal?: string;
+      metadata?: Record<string, unknown>;
+    },
+    /** Run inside the caller's transaction (the physician confirm), otherwise on its own. */
+    tx?: DbTx,
+  ) {
+    // The physician-confirm gate (framework section 13): an AI result is a suggestion, never a
+    // move. Refused here, at the one place every writer passes through; the database has
+    // the same rule as a CHECK constraint so a path that bypasses this class still fails.
+    if (data.source === 'ai_classifier') {
       throw new UnprocessableEntityError(
-        `RRO state cannot move from '${fromState}' to '${data.toState}'`,
-        'INVALID_TRANSITION',
-        { from: fromState, to: data.toState },
+        "'ai_classifier' may not move an RRO state; send a suggestion and let the lead physician confirm",
+        'AI_SOURCE_NOT_ALLOWED',
       );
     }
+    await this.assertActiveProfileForService(data.profileId);
 
-    if (current) {
-      await db
-        .update(rro_state)
-        .set({
+    const run = async (q: DbTx) => {
+      const [current] = await q
+        .select()
+        .from(rro_state)
+        .where(eq(rro_state.profile_id, data.profileId))
+        .limit(1);
+      const fromState = current?.current_state ?? null;
+
+      if (
+        fromState &&
+        fromState !== data.toState &&
+        !isValidRroTransition(fromState, data.toState)
+      ) {
+        throw new UnprocessableEntityError(
+          `RRO state cannot move from '${fromState}' to '${data.toState}'`,
+          'INVALID_TRANSITION',
+          { from: fromState, to: data.toState },
+        );
+      }
+
+      if (current) {
+        await q
+          .update(rro_state)
+          .set({
+            current_state: data.toState,
+            goal: data.goal ?? current.goal,
+            entered_at: new Date(),
+            // Any move makes a pending suggestion stale.
+            suggested_state: null,
+            suggested_by: null,
+            suggested_at: null,
+            suggested_classification_id: null,
+            suggested_rationale: null,
+            updated_at: new Date(),
+          })
+          .where(eq(rro_state.profile_id, data.profileId));
+      } else {
+        await q.insert(rro_state).values({
+          profile_id: data.profileId,
           current_state: data.toState,
-          goal: data.goal ?? current.goal,
-          entered_at: new Date(),
-          updated_at: new Date(),
-        })
-        .where(eq(rro_state.profile_id, data.profileId));
-    } else {
-      await db.insert(rro_state).values({
-        profile_id: data.profileId,
-        current_state: data.toState,
-        goal: data.goal ?? null,
-      });
-    }
+          goal: data.goal ?? null,
+        });
+      }
 
-    const [transition] = await db
-      .insert(rro_transition)
-      .values({
-        profile_id: data.profileId,
-        from_state: fromState,
-        to_state: data.toState,
-        reason: data.reason ?? null,
-        source: data.source ?? 'system',
-        metadata: data.metadata ?? null,
-      })
-      .returning();
+      const [transition] = await q
+        .insert(rro_transition)
+        .values({
+          profile_id: data.profileId,
+          from_state: fromState,
+          to_state: data.toState,
+          reason: data.reason ?? null,
+          source: data.source ?? 'system',
+          metadata: data.metadata ?? null,
+        })
+        .returning();
+      if (!transition) throw new Error('rro_transition insert returned no row');
+      return { fromState, transitionId: transition.id };
+    };
+
+    const { fromState, transitionId } = tx ? await run(tx) : await db.transaction(run);
 
     logger.info(
       `RRO transition ${data.profileId}: ${fromState ?? 'none'} → ${data.toState} (${data.source ?? 'system'})`,
@@ -629,8 +666,81 @@ export class ProfileService {
       profileId: data.profileId,
       fromState,
       toState: data.toState,
-      transitionId: transition.id,
+      transitionId,
     };
+  }
+
+  /**
+   * Record a suggestion on `rro_state` (internal, HMAC). This is the only thing the AI
+   * classifier and the rules engine may do to a profile's stage: put a proposal in front of
+   * the lead physician. It never touches `current_state` and never writes a transition.
+   *
+   * - A suggestion equal to the current state records nothing and clears nothing: there
+   *   is nothing to decide, and an earlier suggestion for another state stays pending.
+   * - A state the taxonomy cannot reach from the current one is refused (422), same rule as
+   *   a move, so the lead is never offered a state they could not confirm.
+   * - A newer suggestion replaces an older one.
+   */
+  async recordSuggestion(data: {
+    profileId: string;
+    suggestedState: Exclude<RroStateValue, 'intake'>;
+    suggestedBy: RroSuggestionSource;
+    classificationId: string;
+    rationale: string;
+  }) {
+    await this.assertActiveProfileForService(data.profileId);
+
+    return db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(rro_state)
+        .where(eq(rro_state.profile_id, data.profileId))
+        .for('update')
+        .limit(1);
+      if (!current) throw new NotFoundError('RRO state');
+
+      if (current.current_state === data.suggestedState) {
+        return {
+          profileId: data.profileId,
+          recorded: false as const,
+          reason: 'same_as_current' as const,
+          currentState: current.current_state,
+        };
+      }
+      if (!isValidRroTransition(current.current_state, data.suggestedState)) {
+        throw new UnprocessableEntityError(
+          `RRO state cannot move from '${current.current_state}' to '${data.suggestedState}'`,
+          'INVALID_TRANSITION',
+          { from: current.current_state, to: data.suggestedState },
+        );
+      }
+
+      const now = new Date();
+      await tx
+        .update(rro_state)
+        .set({
+          suggested_state: data.suggestedState,
+          suggested_by: data.suggestedBy,
+          suggested_at: now,
+          suggested_classification_id: data.classificationId,
+          suggested_rationale: data.rationale,
+          updated_at: now,
+        })
+        .where(eq(rro_state.profile_id, data.profileId));
+
+      logger.info(
+        `RRO suggestion ${data.profileId}: ${current.current_state} → ${data.suggestedState} (${data.suggestedBy})`,
+      );
+      return {
+        profileId: data.profileId,
+        recorded: true as const,
+        currentState: current.current_state,
+        suggestedState: data.suggestedState,
+        suggestedBy: data.suggestedBy,
+        suggestedAt: now,
+        classificationId: data.classificationId,
+      };
+    });
   }
 
   // ── Notification targets + parent notifications ──

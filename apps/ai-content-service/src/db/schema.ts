@@ -612,6 +612,8 @@ export const rro_classifications = pgTable(
     refused_detail: text('refused_detail'),
     transitioned: boolean('transitioned').default(false).notNull(),
     not_transitioned_reason: varchar('not_transitioned_reason', { length: 60 }),
+    /** Advisory only since the physician-confirm gate: confidence under RRO_MIN_CLASSIFIER_CONFIDENCE. Null on refusals and domain rows. */
+    below_confidence_floor: boolean('below_confidence_floor'),
     latency_ms: integer('latency_ms'),
     /** Domain engine only (V-W11-6): the full DomainClassification. Null on legacy rows. */
     domain_scores: jsonb('domain_scores').$type<DomainClassification>(),

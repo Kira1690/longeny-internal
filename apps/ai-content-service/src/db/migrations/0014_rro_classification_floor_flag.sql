@@ -1,0 +1,1 @@
+ALTER TABLE "rro_classifications" ADD COLUMN "below_confidence_floor" boolean;

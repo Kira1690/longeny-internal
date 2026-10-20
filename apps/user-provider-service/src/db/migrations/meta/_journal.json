@@ -50,6 +50,13 @@
       "when": 1792483435195,
       "tag": "0006_rro_domain_state",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792485893363,
+      "tag": "0007_rro_transition_no_ai_source",
+      "breakpoints": true
     }
   ]
 }

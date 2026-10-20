@@ -213,6 +213,7 @@ for suite in \
   "care team|http://localhost:3002|apps/user-provider-service/test/care-team.e2e.ts" \
   "care plans|http://localhost:3002|apps/user-provider-service/test/care-plan.e2e.ts" \
   "rro domain schema|http://localhost:3002|apps/user-provider-service/test/rro-domain-schema.e2e.ts" \
+  "rro confirm gate|http://localhost:3002|apps/user-provider-service/test/rro-confirm.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
   "reports timeline|http://localhost:3004|apps/ai-content-service/test/reports-timeline.e2e.ts" \
@@ -241,6 +242,10 @@ done
 [[ -f apps/ai-content-service/test/domain-engine.test.ts ]] && \
   run_suite "domain engine unit" "http://localhost:3004" \
     bun test apps/ai-content-service/test/domain-engine.test.ts
+
+[[ -f apps/ai-content-service/test/domain-eval.test.ts ]] && \
+  run_suite "domain eval fixtures" "http://localhost:3004" \
+    bun test apps/ai-content-service/test/domain-eval.test.ts
 
 [[ -f apps/ai-content-service/test/functional-intake.test.ts ]] && \
   run_suite "functional intake" "http://localhost:3004" \

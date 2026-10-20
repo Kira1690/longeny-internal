@@ -37,3 +37,10 @@ transition rows after the gate date; a week of check-ins yields an adherence num
 `prep/testing/README.md` first section is binding from Week 11. Convert the Week 7–10 suites:
 tokens from real auth-service login, accounts/providers/profiles via the API, DB evidence and
 cross-check per write, full negative matrix per route. Runs after V-W11-7, before Week 12.
+
+## Added 2026-10-20 — P-W11-6 real-pipeline acceptance suite — 8h (Pushparaj)
+User instruction: a card touching intake / reports / OCR / extraction / benchmarks /
+classification / scoring is accepted only when `test/real-pipeline.e2e.ts` passes on the
+original documents through Textract + Sonnet with gold assertions (`run-e2e.sh --real`,
+cost reported). Order: V-W11-7 → P-W11-3 → P-W11-6 → V-W11-1/2/3 → … Week closes with one
+full real run; numbers recorded here.

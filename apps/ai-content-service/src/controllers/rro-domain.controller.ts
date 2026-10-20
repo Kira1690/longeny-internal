@@ -1,6 +1,7 @@
 import type { RequestContext } from '@longeny/middleware';
 import type { ProfileAccessService } from '../services/profile-access.service.js';
 import { classifyAndRecord } from '../services/rro/domain-engine/classify.js';
+import { deliverSuggestion } from '../services/rro/suggestion-client.js';
 
 interface Ctx {
   params: { profileId: string };
@@ -23,6 +24,20 @@ export class RroDomainController {
       { userId: store.userId, userRole: store.userRole, userRoles: store.userRoles },
       params.profileId,
     );
-    return { success: true, data: await classifyAndRecord(params.profileId) };
+    const stored = await classifyAndRecord(params.profileId);
+    // The engine only suggests (framework section 13). Best effort: the classification is already
+    // stored, so an undelivered suggestion is reported, never raised.
+    let suggestionDelivered = false;
+    if (stored.suggested_state) {
+      const outcome = await deliverSuggestion({
+        profileId: params.profileId,
+        suggestedState: stored.suggested_state,
+        suggestedBy: 'rules',
+        classificationId: stored.id,
+        rationale: stored.classification.overall.reasons.join('\n'),
+      });
+      suggestionDelivered = outcome.delivered;
+    }
+    return { success: true, data: { ...stored, suggestionDelivered } };
   };
 }

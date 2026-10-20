@@ -245,7 +245,7 @@ GET /api/v1/rro/{profileId}/classification
     "missing_data": ["Current medications"],
     "provider": "rules",
     "transitioned": false,
-    "not_transitioned_reason": "low_confidence",
+    "not_transitioned_reason": "awaiting_physician_confirmation",
     "refused_reason": null,
     "created_at": "2026-08-27T09:20:00.000Z"
   }
@@ -257,9 +257,14 @@ Three fields decide what you show:
 - **`refused_reason` is not null** → the AI declined (usually `insufficient_data`).
   Show a prompt to complete the intake. **Do not render a state.**
 - **`transitioned` is `false`** → this result did not move the person.
-  `not_transitioned_reason` says why: `low_confidence`, `already_in_state`,
-  `invalid_transition`, or `refused`. It is still worth showing as an indication —
-  label it as such, not as a decision.
+  Since the physician-confirm gate it is **always** `false`: the classifier never moves a
+  person. `not_transitioned_reason` is `awaiting_physician_confirmation` (the result was sent
+  to the lead physician as a suggestion), `already_in_state`, or `refused`. (Rows written
+  before the gate may also say `low_confidence`, `invalid_transition` or `transition_failed`.)
+  It is still worth showing as an indication — label it as such, not as a decision. The row
+  also carries `below_confidence_floor` (advisory: confidence under 0.70). This endpoint
+  returns the latest result of the legacy classifier only; domain-level results are never
+  returned here.
 - **`provider` is `"rules"`** → this came from the deterministic baseline, not the
   model. Those results are always advisory and never move anyone. Say so in the UI
   rather than presenting it as an AI assessment.
@@ -267,6 +272,14 @@ Three fields decide what you show:
 The person's actual current state comes from
 `GET /api/v1/profiles/{id}/rro-state`, not from the classification. A classification
 is an opinion; the state is the record.
+
+### Domain classification (rules engine)
+
+`POST /api/v1/profiles/{profileId}/rro/domain-classification` (owner or care-team access)
+stores a domain-level classification and returns it unchanged from before, plus
+`suggestionDelivered` (boolean): true when the engine's `suggested_state` reached the lead
+physician's review queue (`rro_state.suggested_*`). The classification is stored either way;
+delivery is best effort. The stage is never changed by this call.
 
 ### Pre-consult summary
 

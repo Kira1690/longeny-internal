@@ -104,6 +104,11 @@ export class ProfileController {
 
   // ── Internal (HMAC) ──
 
+  recordSuggestion = async ({ body }: any) => {
+    const data = await this.profileService.recordSuggestion(body);
+    return { success: true, data };
+  };
+
   recordTransition = async ({ body }: any) => {
     const data = await this.profileService.recordTransition(body);
     return { success: true, data };

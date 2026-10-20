@@ -1,4 +1,5 @@
 import { verifyHmac } from '@longeny/middleware';
+import { rroSuggestionSchema } from '@longeny/validators';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { InternalController } from '../controllers/internal.controller.js';
@@ -584,7 +585,7 @@ export function createInternalRoutes(controller: InternalController, profile: Pr
           tags: TAGS,
           summary: 'Record an RRO state transition',
           description:
-            'Moves a profile to a new RRO state and appends to its transition history. Called by the AI RRO classifier (`source: ai_classifier`) or by a clinician action (`source: clinician`).',
+            'Moves a profile to a new RRO state and appends to its transition history, for a clinician action (`source: clinician`), the system, the patient or an admin. **`source: ai_classifier` is refused with 422 `AI_SOURCE_NOT_ALLOWED`** since the physician-confirm gate: an AI result is a suggestion (`POST /internal/rro-state/suggestion`) and only the lead physician moves the stage (`POST /profiles/{id}/rro-state/confirm`). A database CHECK (`rro_transition_no_ai_source`) enforces the same rule.',
           ...hmacAuth,
           requestBody: bodyDoc(rroTransitionSchema),
           responses: {
@@ -612,7 +613,53 @@ export function createInternalRoutes(controller: InternalController, profile: Pr
             ),
             400: errorDoc('Request body failed validation', 'VALIDATION_ERROR'),
             422: errorDoc(
-              'The taxonomy does not permit this move — care advances, holds, or falls back one step, and cannot skip (e.g. intake → optimise)',
+              'The taxonomy does not permit this move (INVALID_TRANSITION: care advances, holds, or falls back one step, and cannot skip, e.g. intake → optimise), or the source is ai_classifier (AI_SOURCE_NOT_ALLOWED)',
+              'INVALID_TRANSITION',
+            ),
+            ...hmacErrors,
+          },
+        },
+      })
+      .post('/rro-state/suggestion', profile.recordSuggestion, {
+        body: documented(rroSuggestionSchema),
+        detail: {
+          tags: TAGS,
+          summary: 'Record an RRO state suggestion for the lead physician',
+          description: `${S2S} The only thing the AI classifier and the rules engine may do to a profile's stage (framework section 13): set \`rro_state.suggested_state / suggested_by / suggested_at\` (plus the classification id and rationale) for the lead to confirm or modify. It never changes \`current_state\` and never writes a transition or a domain baseline. A suggestion equal to the current state records nothing (\`recorded: false, reason: same_as_current\`) and clears nothing. A newer suggestion replaces an older one. The profile must be active.`,
+          ...hmacAuth,
+          requestBody: bodyDoc(rroSuggestionSchema),
+          responses: {
+            200: okDoc(
+              'Suggestion recorded, or nothing to record',
+              {
+                type: 'object',
+                properties: {
+                  profileId: { type: 'string', format: 'uuid' },
+                  recorded: { type: 'boolean' },
+                  reason: { type: 'string', enum: ['same_as_current'] },
+                  currentState: {
+                    type: 'string',
+                    enum: ['intake', 'reverse', 'restore', 'optimise'],
+                  },
+                  suggestedState: { type: 'string', enum: ['reverse', 'restore', 'optimise'] },
+                  suggestedBy: { type: 'string', enum: ['ai_classifier', 'rules'] },
+                  suggestedAt: { type: 'string', format: 'date-time' },
+                  classificationId: { type: 'string', format: 'uuid' },
+                },
+              },
+              {
+                profileId: 'df864dbd-4eb5-4785-8299-28bb09a69246',
+                recorded: true,
+                currentState: 'intake',
+                suggestedState: 'reverse',
+                suggestedBy: 'rules',
+                suggestedAt: '2026-10-20T09:14:22.000Z',
+                classificationId: '3b0f7a52-9d3e-4f0e-9c64-0f4f1d6b9a11',
+              },
+            ),
+            400: errorDoc('Request body failed validation', 'VALIDATION_ERROR'),
+            422: errorDoc(
+              'The taxonomy cannot reach the suggested state from the current one (e.g. intake → optimise)',
               'INVALID_TRANSITION',
             ),
             ...hmacErrors,

@@ -23,10 +23,13 @@ import { OnboardingController } from './controllers/onboarding.controller.js';
 import { ProfileController } from './controllers/profile.controller.js';
 import { ProgressController } from './controllers/progress.controller.js';
 import { ProviderController } from './controllers/provider.controller.js';
+import { RroConfirmController } from './controllers/rro-confirm.controller.js';
 // Controllers
 import { UserController } from './controllers/user.controller.js';
 import { CarePlanService } from './services/care-plan.service.js';
 import { CareTeamService } from './services/care-team.service.js';
+import { RroConfirmService } from './services/rro-confirm.service.js';
+import { RroDomainService } from './services/rro-domain.service.js';
 
 // Routes
 import { buildRoutes } from './routes/index.js';
@@ -55,7 +58,11 @@ export function createApp() {
   const onboardingController = new OnboardingController(onboardingService, publisher);
   const profileController = new ProfileController(profileService, publisher);
   const carePlanController = new CarePlanController(new CarePlanService(profileService));
-  const careTeamController = new CareTeamController(new CareTeamService(), profileService);
+  const careTeam = new CareTeamService();
+  const careTeamController = new CareTeamController(careTeam, profileService);
+  const rroConfirmController = new RroConfirmController(
+    new RroConfirmService(careTeam, profileService, new RroDomainService(profileService)),
+  );
 
   // ── Elysia app ──
   const app = new Elysia()
@@ -83,6 +90,11 @@ export function createApp() {
               name: 'Care Team',
               description:
                 'Who looks after a patient — propose, confirm (owner), lead transfer, removal',
+            },
+            {
+              name: 'RRO Gate',
+              description:
+                'Physician-confirm gate — the lead physician confirms or modifies the suggested RRO state',
             },
             {
               name: 'Care Plans',
@@ -144,6 +156,7 @@ export function createApp() {
         profile: profileController,
         carePlan: carePlanController,
         careTeam: careTeamController,
+        rroConfirm: rroConfirmController,
         profileService,
       }),
     );

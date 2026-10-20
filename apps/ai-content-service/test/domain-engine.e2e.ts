@@ -279,8 +279,10 @@ try {
 
   // Snapshot of everything this route must NOT change.
   const stateSnapshot = async () => ({
+    // The route now hands the suggestion to the lead (V-W11-7): suggested_* and updated_at move
+    // by design, the stage and everything else must not. Suggestions are asserted in rro-confirm.e2e.
     rro_state:
-      await core`SELECT * FROM rro_state WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY profile_id`,
+      await core`SELECT id, profile_id, current_state, goal, entered_at, review_required, review_reason, created_at FROM rro_state WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY profile_id`,
     rro_domain_state:
       await core`SELECT * FROM rro_domain_state WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY profile_id, domain`,
     transitions:
@@ -448,7 +450,7 @@ try {
   console.log('  side effects');
   const stateAfter1 = await stateSnapshot();
   check(
-    'rro_state, rro_domain_state, rro_transition unchanged',
+    'rro_state stage, rro_domain_state, rro_transition unchanged (suggestion aside)',
     Bun.deepEquals(stateAfter1, stateBefore),
     { before: stateBefore.transitions, after: stateAfter1.transitions },
   );

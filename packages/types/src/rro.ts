@@ -28,6 +28,25 @@ export const RRO_TRANSITION_SOURCES = [
 ] as const;
 export type RroTransitionSource = (typeof RRO_TRANSITION_SOURCES)[number];
 
+/**
+ * Sources that may write a NEW transition row. `ai_classifier` stays in
+ * RRO_TRANSITION_SOURCES so history written before the physician-confirm gate
+ * (framework section 13) remains readable, but nothing may write it again: an AI result
+ * is a suggestion, and only a clinician moves the stage. Enforced in the service
+ * and by the `rro_transition_no_ai_source` CHECK constraint.
+ */
+export const RRO_WRITABLE_TRANSITION_SOURCES = RRO_TRANSITION_SOURCES.filter(
+  (s) => s !== 'ai_classifier',
+) as readonly Exclude<RroTransitionSource, 'ai_classifier'>[];
+
+/** Who may put a suggestion on `rro_state.suggested_*`. Never a person: they confirm, not suggest. */
+export const RRO_SUGGESTION_SOURCES = ['ai_classifier', 'rules'] as const;
+export type RroSuggestionSource = (typeof RRO_SUGGESTION_SOURCES)[number];
+
+/** States a suggestion or a confirmation can name. `intake` is where a profile starts, never a target. */
+export const RRO_CONFIRMABLE_STATES = ['reverse', 'restore', 'optimise'] as const;
+export type RroConfirmableState = (typeof RRO_CONFIRMABLE_STATES)[number];
+
 /** How a profile relates to the account that owns it. */
 export const PROFILE_RELATIONS = [
   'self',

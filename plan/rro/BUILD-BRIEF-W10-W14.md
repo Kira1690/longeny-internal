@@ -14,7 +14,13 @@ file first, then the files it points to, then start. Do not re-plan.
    Real Postgres / Redis / SMTP / LocalStack S3 in tests, no mocks. Containers: `w7pg`,
    `w7redis`, `w7mail`, `w8s3`. Suites run through `./scripts/run-e2e.sh`; add every new suite
    to it.
-3. AWS: never the machine's `~/.aws`. Local `.env` keeps placeholder keys and
+3. **Real pipeline acceptance** (`prep/testing/README.md`): cards touching intake / reports /
+   OCR / extraction / benchmarks / classification / scoring are accepted only when
+   `real-pipeline.e2e.ts` passes on original documents through Textract + Sonnet with gold
+   assertions; each week closes with one full real run (cost reported). The user has approved
+   this spend for acceptance runs; report every run's cost, and still ask before anything
+   outside these runs (bulk re-runs, new paid services).
+   AWS: never the machine's `~/.aws`. Local `.env` keeps placeholder keys and
    `RRO_AI_PROVIDER=rules`, `REPORT_OCR_PROVIDER=fake`, so no suite ever signs a real request.
    A model run needs `source internal-notes/aws/env.sh` and is done only when a card says so.
 4. Commits: plain single-line messages, **no Claude trailer, no co-author line**. Author =

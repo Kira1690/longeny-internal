@@ -596,14 +596,14 @@ await expectRejected(
 
 console.log('\n5. The export carries every profile-scoped table, decrypted, without the digests');
 
-// An RRO transition, recorded the way the AI classifier records one.
+// An RRO transition, recorded the way a clinician action records one.
 {
   const path = '/internal/rro-state/transition';
   const body = JSON.stringify({
     profileId: dependentId,
     toState: 'reverse',
-    reason: 'AI classifier: metabolic dysfunction',
-    source: 'ai_classifier',
+    reason: 'Clinician review: metabolic dysfunction',
+    source: 'clinician',
   });
   r = await call(
     await fetch(`${BASE}${path}`, {

@@ -124,6 +124,12 @@ const STORED_SHAPE: OpenApiFragment = {
     },
     refused_detail: { type: 'string', nullable: true },
     transitioned: { type: 'boolean', example: false },
+    suggestionDelivered: {
+      type: 'boolean',
+      example: true,
+      description:
+        'True when user-provider accepted the suggestion (it records nothing if the profile is already in that state). False when there is no suggestion, or delivery failed (unreachable, or the taxonomy cannot reach that state from the current one); the classification is stored either way.',
+    },
     created_at: { type: 'string', format: 'date-time' },
     classification: CLASSIFICATION_SHAPE,
   },
@@ -142,6 +148,7 @@ const EXAMPLE = {
   refused_reason: null,
   refused_detail: null,
   transitioned: false,
+  suggestionDelivered: true,
   created_at: '2026-10-20T09:14:22.000Z',
   classification: {
     configVersion: 'v1',

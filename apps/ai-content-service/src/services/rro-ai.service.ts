@@ -12,7 +12,7 @@ import {
   rroClassifierResponseSchema,
   rroSummaryResponseSchema,
 } from '@longeny/validators';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { config } from '../config/index.js';
 import { db } from '../db/index.js';
 import { rro_classifications, rro_summaries } from '../db/schema.js';
@@ -21,6 +21,7 @@ import { RroBedrockProvider } from './rro/bedrock-provider.js';
 import { RRO_PROMPT_VERSION } from './rro/prompts.js';
 import type { RroAiProvider } from './rro/provider.js';
 import { RroRulesProvider } from './rro/rules-provider.js';
+import { deliverSuggestion } from './rro/suggestion-client.js';
 
 const logger = createLogger('rro-ai');
 
@@ -30,7 +31,9 @@ type NotTransitionedReason =
   | 'low_confidence'
   | 'already_in_state'
   | 'invalid_transition'
-  | 'transition_failed';
+  | 'transition_failed'
+  /** Every real suggestion since the physician-confirm gate: the lead decides, not the classifier. */
+  | 'awaiting_physician_confirmation';
 
 interface RroStateResponse {
   profileId: string;
@@ -51,9 +54,9 @@ interface RroStateResponse {
  *      a state is a defect to see, not one to round off.
  *   4. Store the result, including refusals and low-confidence results. Every
  *      attempt is evidence.
- *   5. Only then consider a transition, and only if the confidence floor and the
- *      taxonomy both allow it. user-provider validates the move again on its
- *      side, because it is reachable by callers other than this one.
+ *   5. Send the result to user-provider as a SUGGESTION for the lead physician
+ *      (framework section 13). This service never moves a stage: `transitioned` is
+ *      always false. The confidence floor is stored as an advisory flag only.
  */
 export class RroAiService {
   private readonly userProvider = createServiceClient(
@@ -108,16 +111,9 @@ export class RroAiService {
     }
 
     const output = parsed.data;
-    const decision = this.transitionDecision(output, state.currentState);
-
-    let transitioned = false;
-    if (decision.allowed) {
-      transitioned = await this.requestTransition(
-        profileId,
-        (output as RroClassifierOutput).state,
-        (output as RroClassifierOutput).rationale,
-      );
-    }
+    const refused = 'refused' in output;
+    const alreadyInState = !refused && state.currentState === output.state;
+    const belowFloor = refused ? null : !mayTransitionState(output);
 
     const [row] = await db
       .insert(rro_classifications)
@@ -129,81 +125,44 @@ export class RroAiService {
         model_id: provider.modelId,
         contract_version: RRO_CONTRACT_VERSION,
         prompt_version: RRO_PROMPT_VERSION,
-        state: 'refused' in output ? null : output.state,
-        confidence: 'refused' in output ? null : output.confidence.toString(),
-        pillar_priorities: 'refused' in output ? [] : output.pillarPriorities,
-        rationale: 'refused' in output ? null : output.rationale,
-        missing_data: 'refused' in output ? [] : output.missingData,
-        refused_reason: 'refused' in output ? output.reason : null,
-        refused_detail: 'refused' in output ? output.detail : null,
-        transitioned,
-        not_transitioned_reason: transitioned
-          ? null
-          : (decision.reason ?? ('transition_failed' as NotTransitionedReason)),
+        state: refused ? null : output.state,
+        confidence: refused ? null : output.confidence.toString(),
+        pillar_priorities: refused ? [] : output.pillarPriorities,
+        rationale: refused ? null : output.rationale,
+        missing_data: refused ? [] : output.missingData,
+        refused_reason: refused ? output.reason : null,
+        refused_detail: refused ? output.detail : null,
+        // The classifier never moves a stage any more.
+        transitioned: false,
+        below_confidence_floor: belowFloor,
+        not_transitioned_reason: refused
+          ? 'refused'
+          : alreadyInState
+            ? 'already_in_state'
+            : ('awaiting_physician_confirmation' as NotTransitionedReason),
         latency_ms: latencyMs,
       })
       .returning();
+    if (!row) throw new Error('rro_classifications insert returned no row');
+
+    let suggestionDelivered: boolean | null = null;
+    if (!refused && !alreadyInState) {
+      const outcome = await deliverSuggestion({
+        profileId,
+        suggestedState: output.state as 'reverse' | 'restore' | 'optimise',
+        suggestedBy: provider.name === 'bedrock' ? 'ai_classifier' : 'rules',
+        classificationId: row.id,
+        rationale: output.rationale,
+      });
+      suggestionDelivered = outcome.delivered;
+    }
 
     logger.info(
-      { profileId, provider: provider.name, transitioned, reason: decision.reason },
+      { profileId, provider: provider.name, suggestionDelivered },
       'Classification stored',
     );
 
-    return { classification: this.presentClassification(row), output };
-  }
-
-  /**
-   * May this classification move the profile on its own?
-   *
-   * Three separate gates, each with its own recorded reason, in this order:
-   *  - a refusal never moves anything;
-   *  - a result naming the state the profile is already in is not a move at all,
-   *    whatever its confidence — this is checked before the floor, because
-   *    recording `low_confidence` here would imply a better classifier would
-   *    have moved the profile, and nothing would have;
-   *  - confidence below the floor is advisory. This is what caps the rules
-   *    provider, which cannot reach the floor by construction.
-   *
-   * The taxonomy's own check happens on the other side of the transition call,
-   * in user-provider, because a clinician action reaches it too.
-   */
-  private transitionDecision(
-    output: RroClassifierOutput | RroRefusal,
-    currentState: RroState | null,
-  ): { allowed: boolean; reason?: NotTransitionedReason } {
-    if ('refused' in output) return { allowed: false, reason: 'refused' };
-    if (currentState === output.state) return { allowed: false, reason: 'already_in_state' };
-    if (!mayTransitionState(output)) return { allowed: false, reason: 'low_confidence' };
-    return { allowed: true };
-  }
-
-  /**
-   * Ask user-provider to record the move. It validates the transition again —
-   * that route is reachable by a clinician action too — so a 422 here means the
-   * taxonomy refused it, which is stored rather than raised: the classification
-   * itself is still valid output and worth keeping.
-   */
-  private async requestTransition(
-    profileId: string,
-    toState: RroState,
-    reason: string,
-  ): Promise<boolean> {
-    try {
-      await this.userProvider.post('/internal/rro-state/transition', {
-        profileId,
-        toState,
-        reason: reason.slice(0, 1000),
-        source: 'ai_classifier',
-      });
-      return true;
-    } catch (error) {
-      if (error instanceof ServiceCallError && error.status === 422) {
-        logger.warn({ profileId, toState }, 'Taxonomy refused the classifier’s transition');
-        return false;
-      }
-      logger.error({ error, profileId, toState }, 'Transition call failed');
-      return false;
-    }
+    return { classification: this.presentClassification(row), output, suggestionDelivered };
   }
 
   async summarise(profileId: string) {
@@ -271,7 +230,13 @@ export class RroAiService {
     const [row] = await db
       .select()
       .from(rro_classifications)
-      .where(eq(rro_classifications.profile_id, profileId))
+      .where(
+        and(
+          eq(rro_classifications.profile_id, profileId),
+          // The legacy shape only: a domain-contract row (state null) is read from its own route.
+          eq(rro_classifications.contract_version, RRO_CONTRACT_VERSION),
+        ),
+      )
       .orderBy(desc(rro_classifications.created_at))
       .limit(1);
     return row ? this.presentClassification(row) : null;

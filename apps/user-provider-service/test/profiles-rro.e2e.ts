@@ -344,8 +344,8 @@ console.log('\n13. POST /internal/rro-state/transition (HMAC) — intake → rev
   const body = JSON.stringify({
     profileId,
     toState: 'reverse',
-    reason: 'AI classifier: metabolic dysfunction',
-    source: 'ai_classifier',
+    reason: 'Clinician review: metabolic dysfunction',
+    source: 'clinician',
   });
   r = await call(
     await fetch(`${BASE}${path}`, {

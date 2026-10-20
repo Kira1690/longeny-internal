@@ -123,3 +123,7 @@ export {
   rroConfigStatusSchema,
   rroDomainConfigSchema,
 } from './rro-domain-config.js';
+
+// Physician-confirm gate (framework section 13)
+export { rroConfirmDomainSchema, rroConfirmSchema, rroSuggestionSchema } from './rro-gate.js';
+export type { RroConfirmInput, RroSuggestionInput } from './rro-gate.js';

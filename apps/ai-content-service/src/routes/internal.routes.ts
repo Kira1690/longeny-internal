@@ -4,6 +4,7 @@ import { config } from '../config/index.js';
 import type { InternalController } from '../controllers/internal.controller.js';
 import { usageController } from '../controllers/usage.controller.js';
 import type { ExtractionService } from '../services/biomarkers/extraction.service.js';
+import { getClassificationForProfile } from '../services/rro/classification-read.js';
 
 export function createInternalRoutes(
   controller: InternalController,
@@ -27,6 +28,20 @@ export function createInternalRoutes(
       .get('/usage/summary', usageController.summary, {
         query: t.Object({ since: t.Optional(t.String()) }),
       })
+      // Read by user-provider when the lead physician confirms a classification. The caller names
+      // the profile; a row of another profile is a 404.
+      .get(
+        '/classifications/:id',
+        async ({ params, query }) => ({
+          success: true as const,
+          data: await getClassificationForProfile(params.id, query.profileId),
+          meta: { timestamp: new Date().toISOString() },
+        }),
+        {
+          params: t.Object({ id: t.String({ format: 'uuid' }) }),
+          query: t.Object({ profileId: t.String({ format: 'uuid' }) }),
+        },
+      )
       .post(
         '/reports/:reportId/extract',
         async ({ params, body, set }) => {

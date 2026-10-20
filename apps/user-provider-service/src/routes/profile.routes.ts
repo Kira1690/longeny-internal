@@ -51,6 +51,19 @@ const RRO_STATE_SHAPE: OpenApiFragment = {
     current_state: { type: 'string', enum: ['intake', 'reverse', 'restore', 'optimise'] },
     goal: { type: 'string', nullable: true },
     entered_at: { type: 'string', format: 'date-time' },
+    review_required: { type: 'boolean' },
+    review_reason: { type: 'string', nullable: true },
+    suggested_state: {
+      type: 'string',
+      nullable: true,
+      enum: ['intake', 'reverse', 'restore', 'optimise'],
+      description:
+        'Pending suggestion from the AI classifier or rules engine, awaiting the lead physician. Never applied by itself.',
+    },
+    suggested_by: { type: 'string', nullable: true, enum: ['ai_classifier', 'rules'] },
+    suggested_at: { type: 'string', format: 'date-time', nullable: true },
+    suggested_classification_id: { type: 'string', format: 'uuid', nullable: true },
+    suggested_rationale: { type: 'string', nullable: true },
   },
 };
 
@@ -66,7 +79,12 @@ const TRANSITION_SHAPE: OpenApiFragment = {
     },
     to_state: { type: 'string', enum: ['intake', 'reverse', 'restore', 'optimise'] },
     reason: { type: 'string', nullable: true },
-    source: { type: 'string', enum: ['ai_classifier', 'clinician', 'system'] },
+    source: {
+      type: 'string',
+      enum: ['ai_classifier', 'clinician', 'system', 'patient', 'admin'],
+      description:
+        '`ai_classifier` appears on history written before the physician-confirm gate; it is never written now',
+    },
     created_at: { type: 'string', format: 'date-time' },
   },
 };
@@ -359,7 +377,7 @@ export function createProfileRoutes(controller: ProfileController) {
           tags: TAGS,
           summary: 'Current RRO state + transition history',
           description:
-            'RRO states are `intake → reverse → restore → optimise`. Transitions are not restricted to a fixed order — the AI classifier or a clinician may move to any state. Returns the 20 most recent transitions.',
+            'RRO states are `intake → reverse → restore → optimise`; care advances, holds or falls back one step. Only the lead physician moves the state (`POST /profiles/{id}/rro-state/confirm`); the AI classifier and the rules engine only leave a **suggestion** here (`suggested_state`, `suggested_by`, `suggested_at`), which is cleared when the lead confirms. Returns the 20 most recent transitions.',
           ...bearer,
           ...idParam,
           responses: {

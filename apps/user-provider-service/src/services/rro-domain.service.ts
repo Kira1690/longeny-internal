@@ -2,7 +2,7 @@ import type { RroDomain, RroDomainScore, RroDomainStatus } from '@longeny/types'
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { rro_domain_state, rro_domain_transition } from '../db/schema.js';
-import type { ProfileService } from './profile.service.js';
+import type { DbTx, ProfileService } from './profile.service.js';
 
 export type RroDomainStateRow = typeof rro_domain_state.$inferSelect;
 
@@ -10,7 +10,7 @@ export interface UpsertDomainStateInput {
   /** 0-4, or null when the domain has no evidence yet. */
   score: RroDomainScore | null;
   status: RroDomainStatus;
-  /** Same vocabulary as rro_transition.source: 'ai_classifier' | 'clinician' | 'system'. */
+  /** Same vocabulary as rro_transition.source. The confirm gate writes 'clinician'. */
   source: string;
   reason?: string;
   basis?: unknown;
@@ -44,10 +44,12 @@ export class RroDomainService {
     profileId: string,
     domain: RroDomain,
     input: UpsertDomainStateInput,
+    /** Run inside the caller's transaction (the physician confirm), otherwise on its own. */
+    outer?: DbTx,
   ): Promise<RroDomainStateRow> {
     await this.profileService.assertActiveProfileForService(profileId);
 
-    return db.transaction(async (tx) => {
+    const work = async (tx: DbTx) => {
       const [existing] = await tx
         .select()
         .from(rro_domain_state)
@@ -104,6 +106,7 @@ export class RroDomainService {
       });
 
       return row;
-    });
+    };
+    return outer ? work(outer) : db.transaction(work);
   }
 }

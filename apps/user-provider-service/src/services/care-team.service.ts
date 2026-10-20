@@ -23,6 +23,7 @@ import {
 
 const logger = createLogger('care-team-service');
 
+type TxHandle = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type MemberRow = typeof care_team_member.$inferSelect;
 type CareTeamRole = MemberRow['role'];
 type RemovedReason = NonNullable<MemberRow['removed_reason']>;
@@ -181,6 +182,69 @@ export class CareTeamService {
     if (!current || current.status !== 'active') throw new NotFoundError('Profile');
     if (!current.is_lead)
       throw new ForbiddenError('Only the care team lead or an admin may do this');
+  }
+
+  // ── Physician confirm (framework section 13) ──
+
+  /**
+   * Is this caller the ACTIVE LEAD of the profile? Resolves the answer for routes whose
+   * authority is the lead's alone (the RRO confirm).
+   *
+   * 404: no relationship at all (unknown, deactivated, someone else's patient), same as every
+   *      care-team route. 403: the caller can already see the profile but may not decide:
+   *      the owner, an admin, a non-lead member, and anyone who HOLDS or HELD a seat on this
+   *      team without being its active lead (pending, removed): they know the profile exists, so
+   *      403 reveals nothing.
+   */
+  async resolveActiveLead(actor: CareTeamActor, profileId: string) {
+    if (!uuidSchema.safeParse(profileId).success) {
+      throw new BadRequestError('profileId must be a UUID');
+    }
+    const [account] = await db.select().from(users).where(eq(users.auth_id, actor.authId)).limit(1);
+    if (!account) throw new NotFoundError('Profile');
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, profileId)).limit(1);
+    if (!profile || profile.status !== 'active') throw new NotFoundError('Profile');
+
+    const seats = await db
+      .select()
+      .from(care_team_member)
+      .where(
+        and(
+          eq(care_team_member.profile_id, profileId),
+          eq(care_team_member.provider_user_id, account.id),
+        ),
+      );
+    const lead = seats.find((m) => m.status === 'active' && m.is_lead);
+    if (lead) return { actorUserId: account.id, membership: lead, profile };
+
+    const hasStanding =
+      this.isAdmin(actor) || profile.account_user_id === account.id || seats.length > 0;
+    if (!hasStanding) throw new NotFoundError('Profile');
+    throw new ForbiddenError('Only the active lead of the care team may confirm an RRO state');
+  }
+
+  /**
+   * The lead's seat judged again inside the caller's transaction, under a shared lock, so a
+   * lead who was demoted or removed between `resolveActiveLead` and the write cannot finish.
+   */
+  async assertStillActiveLead(tx: TxHandle, profileId: string, providerUserId: string) {
+    const [seat] = await tx
+      .select()
+      .from(care_team_member)
+      .where(
+        and(
+          eq(care_team_member.profile_id, profileId),
+          eq(care_team_member.provider_user_id, providerUserId),
+          eq(care_team_member.status, 'active'),
+          eq(care_team_member.is_lead, true),
+        ),
+      )
+      .for('share')
+      .limit(1);
+    if (!seat) {
+      throw new ForbiddenError('Only the active lead of the care team may confirm an RRO state');
+    }
+    return seat;
   }
 
   // ── Reads ──
