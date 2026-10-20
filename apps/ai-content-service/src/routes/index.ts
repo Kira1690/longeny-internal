@@ -3,6 +3,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import { AdminController } from '../controllers/admin.controller.js';
+import { CarePlanDraftController } from '../controllers/care-plan-draft.controller.js';
 import { DocumentGenController } from '../controllers/document-gen.controller.js';
 import { DocumentController } from '../controllers/document.controller.js';
 import { IntakeController } from '../controllers/intake.controller.js';
@@ -29,6 +30,7 @@ import { BedrockService } from '../services/bedrock.service.js';
 import { getDictionary } from '../services/biomarkers/dictionary.js';
 import { BedrockExtractionModel } from '../services/biomarkers/extraction-model.js';
 import { createDbExtractionService } from '../services/biomarkers/extraction-store.js';
+import { CarePlanDraftService } from '../services/care-plan-draft/service.js';
 import { DocumentGenService } from '../services/document-gen.service.js';
 import { DocumentService } from '../services/document.service.js';
 import { EmbeddingService } from '../services/embedding.service.js';
@@ -54,6 +56,7 @@ import { SafetyService } from '../services/safety.service.js';
 import { SchedulingService } from '../services/scheduling.service.js';
 import { SessionService } from '../services/session.service.js';
 import { createAdminRoutes } from './admin.routes.js';
+import { createCarePlanDraftRoutes } from './care-plan-draft.routes.js';
 import { createDocumentGenRoutes } from './document-gen.routes.js';
 import { createDocumentRoutes } from './document.routes.js';
 import { createIntakeRoutes } from './intake.routes.js';
@@ -162,6 +165,7 @@ export function createRoutes(reader: ReportReader | null = null) {
   const intakeController = new IntakeController(intakeService, profileAccessService);
   const rroAiController = new RroAiController(rroAiService, profileAccessService);
   const rroDomainController = new RroDomainController(profileAccessService);
+  const carePlanDraftController = new CarePlanDraftController(new CarePlanDraftService());
 
   return new Elysia()
     .use(createOnboardingRoutes(onboardingController))
@@ -183,5 +187,6 @@ export function createRoutes(reader: ReportReader | null = null) {
     .use(createNotificationRoutes(notificationController))
     .use(createIntakeRoutes(intakeController))
     .use(createRroAiRoutes(rroAiController))
-    .use(createRroDomainRoutes(rroDomainController));
+    .use(createRroDomainRoutes(rroDomainController))
+    .use(createCarePlanDraftRoutes(carePlanDraftController));
 }

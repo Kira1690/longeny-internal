@@ -300,6 +300,49 @@ suggested state reached the lead physician's review queue (`rro_state.suggested_
 classification is stored either way and delivery is best effort. The stage is never changed by
 this call.
 
+### Care plan draft (clinician only)
+
+`POST /api/v1/profiles/{profileId}/care-plan/draft` (no body; permission `care_plan:write`)
+generates a **draft** care plan version for the care team to review. It is for a provider with an
+**active care team membership** whose role may draft (`lead`, `doctor`, `physiotherapist`). It is
+not available to the account holder, admins, or a provider who only has a booking.
+
+What it reads: the latest domain classification, the suggestion / next-step / flag sections of the
+profile's reports for confirmed readings (and report-wide sections), the stage the lead physician
+confirmed, and the intake. It does not run a classification itself: run
+`POST …/rro/domain-classification` first. The provider is `RRO_AI_PROVIDER`: `rules` writes the
+draft from fixed templates per domain status; `bedrock` asks the model for the same items and
+falls back to `rules` when the answer is unusable (`fallbackFrom` / `fallbackReason`, as in the
+classification above). Nothing the model writes is repaired.
+
+What it makes: a draft in the care plan service (see `22-care-team-and-care-plans.md`) with items in
+the categories `nutrition`, `training`, `lifestyle` and `monitoring`, plus exactly one
+`prescription` placeholder: *"Prescription — to be written by the lead clinician"*, with
+`clinician_to_complete: true`. The AI never writes a prescription; medication names, doses and
+diagnosis wording are rejected. The draft is never approved, creates no tasks, and the account
+holder cannot see it. The lead edits it with the normal `PUT` and approves it with the normal
+`approve`; approval is refused (409 `CARE_PLAN_CLINICIAN_ITEMS_PENDING`) while the placeholder
+remains.
+
+Response (201):
+
+| Field | Meaning |
+|---|---|
+| `care_plan_id`, `plan_status` | the plan the draft is in (`draft`, or `active` when it is a new version of an approved plan) |
+| `version` | the stored draft version: `id`, `version` (number), `status: "draft"`, `title`, `summary`, `items`, `created_by`, `generation`, `created_at` |
+| `version.generation` | provenance: `provider`, `model`, `promptVersion`, `sourceIds` (the classification id first, then the report section ids), `generatedAt`, and `fallbackFrom` / `fallbackReason` when they apply |
+| `provider`, `modelId`, `promptVersion` | who wrote the items (`rules` after a fallback) |
+| `sourceSectionIds`, `domainClassificationId` | what the draft was written from |
+| `fallbackFrom`, `fallbackReason` | present only after a fallback |
+| `logId` | the generation record (`care_plan_drafts_log`) |
+
+Errors: 401; 403 (no `care_plan:write`, not a care team clinician, or a role that may not draft);
+404 (profile missing or deactivated, or the caller has no active membership on it); 409
+`CARE_PLAN_DRAFT_EXISTS` (the plan already has a draft; edit that one); **422 `INSUFFICIENT_DATA`**
+(no domain classification, the latest one had nothing to score, or no domain scored: nothing is
+invented); 429 (6 a minute per account); 503 (care plan service unreachable). Every call is
+written to the PHI access log (`care_plan.draft_generate`).
+
 ### Pre-consult summary
 
 ```http

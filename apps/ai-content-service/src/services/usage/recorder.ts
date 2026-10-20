@@ -11,7 +11,8 @@ export type UsagePurpose =
   | 'rro_summarise'
   | 'rro_domain_assessment'
   | 'report_sections'
-  | 'report_ocr';
+  | 'report_ocr'
+  | 'care_plan_draft';
 
 export type UsageStatus = 'ok' | 'error' | 'timeout';
 

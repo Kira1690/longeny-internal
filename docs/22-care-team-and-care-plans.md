@@ -254,6 +254,7 @@ All paths are under `/profiles/{id}/care-plans`, where `{id}` is the profile id.
 | `items[].target_count` | Required integer, 1 to 1000 |
 | `items[].category` | Optional, up to 60 characters |
 | `items[].instructions` | Optional, up to 2000 characters |
+| `items[].clinician_to_complete` | Optional boolean. Set (true) only on the placeholder an AI draft leaves for the lead clinician. A version holding one cannot be approved until it is completed or removed, and it never becomes a task |
 
 ### Response shapes
 
@@ -312,12 +313,23 @@ A **plan**:
 | 404 | `NOT_FOUND` | Profile or plan missing or deactivated, the plan belongs to another profile, or the caller has no relationship to the profile. The account holder also gets 404 for a draft, a superseded version or an archived plan. These cases are deliberately indistinguishable |
 | 409 | `CARE_PLAN_EXISTS` | Create while a draft or active plan exists |
 | 409 | `NO_DRAFT_VERSION` | Approve with nothing to approve |
+| 409 | `CARE_PLAN_CLINICIAN_ITEMS_PENDING` | Approve a draft that still holds a `clinician_to_complete` line (the prescription placeholder of an AI draft) |
 | 409 | `CARE_PLAN_ARCHIVED` | Revise, approve or archive a plan that is already archived |
 | 429 | | More than 120 requests a minute per account |
 
 Every request to these routes, refusals included, is written to the PHI access log under the profile.
 
+### AI-drafted versions
+
+A clinician can ask ai-content for a draft (`POST /profiles/{profileId}/care-plan/draft`, see `10-intake-reports-and-rro-ai.md`). The result is an ordinary **draft** version, with these differences you will see as a care team member or admin:
+
+- the version has a `generation` object: `provider`, `model`, `promptVersion`, `sourceIds`, `generatedAt`, and `fallbackFrom` / `fallbackReason` after a model fallback. It is `null` on a version a clinician wrote, and it is **not** shown to the account holder. Editing the draft keeps it.
+- one item has `category: "prescription"` and `clinician_to_complete: true` (*"Prescription — to be written by the lead clinician"*). The lead replaces it with their own line or deletes it with `PUT`, then approves.
+- if the profile has no open plan, the draft creates the plan and version 1; if the plan's latest version is approved, it is version `n+1`; if the latest version is already a draft, the request is refused (`CARE_PLAN_DRAFT_EXISTS`).
+
 ### Service-to-service
+
+`POST /internal/profiles/{profileId}/care-plan/draft` stores an AI-drafted version (called by ai-content, never by a browser). Body: `title`, `summary?`, `items` (1 to 100, same rules as above plus `clinician_to_complete`), `generatedBy` (`provider`, `model`, `promptVersion`, `sourceIds`, `fallbackFrom?`, `fallbackReason?`) and `requestedByAuthId` (the clinician's JWT `sub`). The clinician must be an **active** member of the profile in a drafting role (404 otherwise; 403 for a role that may not draft). It answers 201 with `care_plan_id`, `plan_status` and the `version`, 409 `CARE_PLAN_DRAFT_EXISTS` when the plan's latest version is already a draft, and 404 when the profile is missing or deactivated. It writes a `care_plan_draft_generated` row to `care_team_audit` and never approves, supersedes or creates tasks. `GET /internal/profiles/{profileId}/care-plan/draft-state` returns `{ care_plan_id, has_draft, latest_version }` so a caller can refuse before spending a model call.
 
 `GET /internal/profiles/{profileId}/care-plan/active` (HMAC-signed, not reachable through the gateway) returns the approved, in-effect version of the profile's active plan: `care_plan_id`, `profile_id`, `version`, `title`, `summary`, `items`, `notes_for_patient`, `approved_by`, `approved_at`. It answers 404 when the profile is missing or deactivated, or has no active plan.
 

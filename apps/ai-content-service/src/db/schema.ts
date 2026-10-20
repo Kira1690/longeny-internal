@@ -1151,3 +1151,38 @@ export const rro_domain_config = pgTable(
 );
 
 export type RroDomainConfigRow = typeof rro_domain_config.$inferSelect;
+
+// ─────────────────────────────────────────────────────────────
+// Care plan draft generation log (P-W11-2). One row per generation, append-only: the
+// service never updates or deletes. The draft itself lives in user-provider
+// (care_plan_versions, `generation` column); this is ai-content's record of what was read,
+// who produced it and what happened, so a model-backed run can be audited and costed.
+// Ids and counts only: never patient text.
+// ─────────────────────────────────────────────────────────────
+export const care_plan_drafts_log = pgTable(
+  'care_plan_drafts_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    /** JWT sub of the clinician who asked. */
+    requested_by_auth_id: uuid('requested_by_auth_id').notNull(),
+    /** The provider that produced the stored items (`rules` after a fallback). */
+    provider: aiProviderEnum('provider').notNull(),
+    model_id: varchar('model_id', { length: 100 }),
+    prompt_version: varchar('prompt_version', { length: 40 }).notNull(),
+    /** report_sections ids read (suggestion, next_step, flag types). */
+    source_section_ids: jsonb('source_section_ids').$type<string[]>().default([]).notNull(),
+    domain_classification_id: uuid('domain_classification_id'),
+    /** care_plan_versions.id in user-provider; null when the draft was generated but not stored. */
+    plan_version_id: uuid('plan_version_id'),
+    items_count: integer('items_count').notNull(),
+    fallback_from: varchar('fallback_from', { length: 20 }),
+    fallback_reason: varchar('fallback_reason', { length: 200 }),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    idx_profile: index('care_plan_drafts_log_profile_idx').on(t.profile_id, t.created_at),
+  }),
+);
+
+export type CarePlanDraftLogRow = typeof care_plan_drafts_log.$inferSelect;

@@ -23,3 +23,10 @@ DROP TRIGGER IF EXISTS phi_access_log_append_only ON phi_access_log;
 CREATE TRIGGER phi_access_log_append_only
   BEFORE UPDATE OR DELETE ON phi_access_log
   FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();
+
+-- One row per care plan draft generation (P-W11-2): the record of what was read, who wrote
+-- the draft and what it cost to ask. Corrected by a new row, never by rewriting this one.
+DROP TRIGGER IF EXISTS care_plan_drafts_log_append_only ON care_plan_drafts_log;
+CREATE TRIGGER care_plan_drafts_log_append_only
+  BEFORE UPDATE OR DELETE ON care_plan_drafts_log
+  FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();
