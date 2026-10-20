@@ -1,5 +1,5 @@
 import { BadRequestError } from '@longeny/errors';
-import { uuidSchema } from '@longeny/validators';
+import { type CareTeamChangeInput, uuidSchema } from '@longeny/validators';
 import type { z } from 'zod';
 import type { CareTeamActor, CareTeamService } from '../services/care-team.service.js';
 import type { ProfileService } from '../services/profile.service.js';
@@ -52,6 +52,15 @@ export class CareTeamController {
   }) => {
     const data = await this.careTeam.add(this.actor(store), params.id, body);
     set.status = 201;
+    return { success: true, data };
+  };
+
+  change = async ({
+    params,
+    body,
+    store,
+  }: { params: Params; body: CareTeamChangeInput; store: Store }) => {
+    const data = await this.careTeam.change(this.actor(store), params.id, body);
     return { success: true, data };
   };
 

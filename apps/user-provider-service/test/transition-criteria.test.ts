@@ -15,6 +15,7 @@ import {
   type RroState,
   TRANSITION_CRITERIA_V1,
   type TransitionReviewInput,
+  isRedFlagStepBackFrom,
   isValidRroTransition,
   reviewSupportsTarget,
 } from '@longeny/types';
@@ -575,7 +576,7 @@ describe('the transition table (carry-forward D19)', () => {
     expect(isValidRroTransition('optimise', 'reverse')).toBe(false);
   });
 
-  test('with an open flag the only new edge is optimise to reverse', () => {
+  test('with an open flag the only new edge is optimise to reverse (restore to reverse already existed)', () => {
     for (const from of states) {
       for (const to of states) {
         if (from === to) continue;
@@ -584,5 +585,34 @@ describe('the transition table (carry-forward D19)', () => {
         expect(isValidRroTransition(from, to, { openRedFlag: true })).toBe(expected);
       }
     }
+  });
+
+  test('the red-flag step back to Reverse, from each stage, with and without an open flag', () => {
+    const expectations: Array<[RroState, boolean, boolean]> = [
+      // [from, valid without flag, valid with flag]
+      ['intake', true, true], // the first classification; not a step back
+      ['reverse', false, false], // already there
+      ['restore', true, true], // always an allowed edge; the flag exception also lets the lead bypass the gate
+      ['optimise', false, true], // the one edge the flag opens
+    ];
+    for (const [from, without, withFlag] of expectations) {
+      expect(isValidRroTransition(from, 'reverse')).toBe(without);
+      expect(isValidRroTransition(from, 'reverse', { openRedFlag: true })).toBe(withFlag);
+    }
+    // Forward moves and every other edge are never opened by a flag.
+    expect(isValidRroTransition('restore', 'optimise', { openRedFlag: true })).toBe(true); // taxonomy edge, still gated in the service
+    expect(isValidRroTransition('intake', 'restore', { openRedFlag: true })).toBe(false);
+    expect(isValidRroTransition('intake', 'optimise', { openRedFlag: true })).toBe(false);
+    expect(isValidRroTransition('reverse', 'optimise', { openRedFlag: true })).toBe(false);
+    expect(isValidRroTransition('optimise', 'intake', { openRedFlag: true })).toBe(false);
+  });
+
+  test('isRedFlagStepBackFrom: only restore and optimise are step-back stages', () => {
+    expect(states.map((st) => [st, isRedFlagStepBackFrom(st)])).toEqual([
+      ['intake', false],
+      ['reverse', false],
+      ['restore', true],
+      ['optimise', true],
+    ]);
   });
 });

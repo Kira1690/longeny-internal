@@ -58,6 +58,7 @@ Permission `rro:read`. Rate limit 60 requests per minute per account. Every call
 | `step_back` | Present when the latest classification or an open red flag points to a worse stage. `target` is the stage the lead can confirm; `supported_stage` is the worst stage the data supports (they differ only from Optimise when the data points to Reverse and no red flag is open: Optimise then steps down one stage at a time, and `reasons` includes `reverse_not_directly_reachable`). `reasons` is a list of `{ key, detail }` |
 | `blocked_by` | The open red flags (`id`, `flag_key`, `source`, `raised_at`) |
 | `basis` | The newest classification used, how many were considered (at most the 20 newest), the `rro_domain_config` version it was derived under, and the criteria version |
+| `reassessment_pending` | Care team and admins only: how many reassessments are waiting ([25](./25-care-team-change-outcome-review-reassessment.md)). Not in the account holder's summary |
 
 When a step-back is suggested, `forward` is still shown so the screen can say what is missing; its criteria are naturally unmet.
 
@@ -105,7 +106,7 @@ Only the latest classification and the open flags decide.
 | `restore_level_domain` (a domain at 2) | Optimise | Restore |
 | `reverse_not_directly_reachable` | Optimise, no open flag | informational: `target` is Restore |
 
-From Optimise, Reverse is a direct `target` only while a red flag is open (see [23](./23-red-flags-and-clinical-review.md), "Step back from Optimise under an open flag").
+From Restore, Reverse is always a direct `target`; from Optimise it is a direct `target` only while a red flag is open. Under an open flag the lead's confirm of that move (from either stage) is not refused by the clinical-review gate (see [23](./23-red-flags-and-clinical-review.md), "Step back to Reverse under an open flag").
 
 ## Confirm and the review
 
@@ -125,7 +126,7 @@ From Optimise, Reverse is a direct `target` only while a red flag is open (see [
 | 401 | `UNAUTHORIZED` / `TOKEN_REVOKED` | No, invalid or revoked token |
 | 403 | `FORBIDDEN` | The token lacks `rro:read` (review) or the caller is not the active lead (confirm) |
 | 404 | `NOT_FOUND` | Profile missing, deactivated, or no relationship to the caller |
-| 409 | `CLINICAL_REVIEW_REQUIRED` | A confirm while a red flag is open (except Optimise to Reverse by the lead) |
+| 409 | `CLINICAL_REVIEW_REQUIRED` | A confirm while a red flag is open (except Restore or Optimise to Reverse by the lead) |
 | 409 | `NOTHING_TO_CONFIRM`, `STATE_CHANGED` | Confirm only |
 | 422 | `INVALID_TRANSITION` | The taxonomy does not allow the move (e.g. Optimise to Reverse with no open flag) |
 | 429 | `RATE_LIMITED` | More than 60 review requests per minute per account |
@@ -140,5 +141,5 @@ From Optimise, Reverse is a direct `target` only while a red flag is open (see [
 ## Audit
 
 * PHI access log: every review request, refusals included (`rro.transition_review`); confirms as before (`rro.confirm`).
-* Care team audit (`care_team_audit`): `transition_override` for an override, `red_flag_step_back` for the lead's Optimise to Reverse under an open flag.
+* Care team audit (`care_team_audit`): `transition_override` for an override, `red_flag_step_back` for the lead's Restore or Optimise to Reverse under an open flag.
 * `rro_transition`: `review_snapshot` and `override_of_review` on every stage change made through the confirm. The platform never writes `ai_classifier` as a transition source.

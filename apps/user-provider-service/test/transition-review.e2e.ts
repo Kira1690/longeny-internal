@@ -64,6 +64,8 @@ const KEYS = [
   'step_back',
   'blocked_by',
   'basis',
+  // V-W12-3 (additive): how many reassessments wait for the care team. Care team and admins only.
+  'reassessment_pending',
 ];
 
 // ── Fixture ──────────────────────────────────────────────────────────────────
@@ -85,15 +87,19 @@ const PR = (await createProfile(ownerA.token, 'Rohan')).id; // the main journey
 const PD = (await createProfile(ownerA.token, 'Dev')).id; // D19 through the real routes
 const PN = (await createProfile(ownerA.token, 'Nila')).id; // D19 without a flag
 const PS = (await createProfile(ownerA.token, 'Sana')).id; // D19 through the classifier suggestion route
+const PE = (await createProfile(ownerA.token, 'Esha')).id; // D19 widened: restore -> reverse under an open flag
+const PF = (await createProfile(ownerA.token, 'Farid')).id; // restore -> reverse without a flag
 const PI = (await createProfile(ownerA.token, 'Indu')).id; // deactivated
 const PB = (await createProfile(ownerB.token, 'Bhavna')).id; // ownerB's patient
-const profiles = [PR, PD, PN, PS, PI, PB];
+const profiles = [PR, PD, PN, PS, PE, PF, PI, PB];
 
 const mR1 = await addTeamMember(PR, p1, 'lead', admin.token, ownerA.token);
 await addTeamMember(PR, p2, 'doctor', p1.token, ownerA.token);
 await addTeamMember(PR, p8, 'doctor', p1.token, ownerA.token);
-for (const pid of [PD, PN, PS, PI]) await addTeamMember(pid, p1, 'lead', admin.token, ownerA.token);
+for (const pid of [PD, PN, PS, PE, PF, PI])
+  await addTeamMember(pid, p1, 'lead', admin.token, ownerA.token);
 await addTeamMember(PD, p3, 'doctor', p1.token, ownerA.token);
+await addTeamMember(PE, p3, 'doctor', p1.token, ownerA.token);
 await addTeamMember(PB, p3, 'lead', admin.token, ownerB.token);
 
 let r: Awaited<ReturnType<typeof http>>;
@@ -125,7 +131,8 @@ async function getReview(pid: string, token = p1.token) {
   return res.body.data as Json;
 }
 const stripAt = (v: Json) => {
-  const { evaluated_at, ...rest } = v;
+  // reassessment_pending is not part of the review the confirm stores in the snapshot (V-W12-3).
+  const { evaluated_at, reassessment_pending, ...rest } = v;
   return JSON.parse(JSON.stringify(rest));
 };
 const crit = (rv: Json, key: string) => rv.forward?.criteria?.find((c: Json) => c.key === key);
@@ -808,6 +815,81 @@ try {
     r.status === 200 &&
       (await lastTransition(PS)).reason?.startsWith(`Open red flag ${sFlag.id}: `),
     r,
+  );
+
+  // 8d. D19 widened: the step back to Reverse is reachable from RESTORE too
+  for (const pid of [PE, PF]) {
+    for (const st of ['reverse', 'restore']) {
+      r = await confirm(pid, { state: st, reason: `Set up: ${st}.` });
+      check(`(setup) lead confirms ${st} on ${pid.slice(0, 4)}`, r.status === 200, r);
+    }
+  }
+  r = await confirm(PF, { state: 'reverse', reason: 'No flag: ordinary step back.' });
+  check(
+    'no flag: restore -> reverse behaves as today (200, ordinary reason, no red_flag_step_back row)',
+    r.status === 200 &&
+      (await lastTransition(PF)).reason === 'No flag: ordinary step back.' &&
+      (await audits(PF, 'red_flag_step_back')).length === 0,
+    r,
+  );
+  r = await http('POST', `/profiles/${PE}/red-flags`, p1.token, {
+    flag: 'gi_bleeding',
+    note: 'Black stools overnight.',
+  });
+  check('lead raises a red flag on PE (restore)', r.status === 201, r);
+  const eFlag: string = r.body.data?.id;
+  check(
+    'PE: still restore, review_required, Reverse suggested',
+    (await stateRow(PE)).current_state === 'restore' &&
+      (await stateRow(PE)).review_required === true &&
+      (await stateRow(PE)).suggested_state === 'reverse',
+  );
+  r = await confirm(PE, { state: 'reverse', reason: 'I am a doctor, not the lead.' }, p3.token);
+  check('restore -> reverse by a non-lead member -> 403', r.status === 403, r);
+  r = await confirm(PE, { state: 'reverse', reason: 'I own the profile.' }, ownerA.token);
+  check('restore -> reverse by the account holder -> 403', r.status === 403, r);
+  r = await confirm(PE, { state: 'optimise', reason: 'Forward is gated under a flag.' });
+  check(
+    'restore -> optimise under the open flag is still 409 CLINICAL_REVIEW_REQUIRED',
+    r.status === 409 && r.body.error?.code === 'CLINICAL_REVIEW_REQUIRED',
+    r,
+  );
+  const beforeE = await snapshot(PE);
+  r = await confirm(PE, { state: 'reverse', reason: 'GI bleed; back to Reverse for review.' });
+  check(
+    'the lead confirms restore -> reverse under the open flag (200)',
+    r.status === 200 && r.body.data?.rroState?.current_state === 'reverse',
+    r,
+  );
+  t = await lastTransition(PE);
+  check(
+    'rro_transition: restore -> reverse, reason names the flag, metadata red_flag_step_back + ids',
+    t.id === r.body.data.transitionId &&
+      t.from_state === 'restore' &&
+      t.to_state === 'reverse' &&
+      t.reason === `Open red flag ${eFlag}: GI bleed; back to Reverse for review.` &&
+      t.metadata.red_flag_step_back === true &&
+      JSON.stringify(t.metadata.red_flag_ids) === JSON.stringify([eFlag]),
+    t,
+  );
+  const ea = await audits(PE, 'red_flag_step_back');
+  check(
+    'care_team_audit red_flag_step_back: actor, transition id, flag id, from restore to reverse',
+    ea.length === 1 &&
+      ea[0].actor_user_id === p1.userId &&
+      ea[0].metadata.transition_id === t.id &&
+      JSON.stringify(ea[0].metadata.red_flag_ids) === JSON.stringify([eFlag]) &&
+      ea[0].metadata.from === 'restore' &&
+      ea[0].metadata.to === 'reverse',
+    ea,
+  );
+  check(
+    'only expected tables changed: state, transition, audit; the flag stays open',
+    changed(beforeE, await snapshot(PE))
+      .sort()
+      .join(',') === 'care_team_audit,rro_state,rro_transition' &&
+      (await flagRows(PE))[0].status === 'open',
+    changed(beforeE, await snapshot(PE)),
   );
 
   // ── 9. Negatives of the GET ────────────────────────────────────────────────

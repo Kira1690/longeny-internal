@@ -1,4 +1,5 @@
 import { auditLog, permissionGuard, rateLimit, requireAuth, verifyHmac } from '@longeny/middleware';
+import { careTeamChangeSchema } from '@longeny/validators';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { CareTeamController } from '../controllers/care-team.controller.js';
@@ -214,6 +215,52 @@ export function createCareTeamRoutes(controller: CareTeamController) {
             'ALREADY_ON_TEAM',
           ),
           422: errorDoc('An admin’s first member was not the lead', 'LEAD_REQUIRED'),
+          ...commonErrors,
+        },
+      },
+    })
+
+    .post('/:id/care-team/change', controller.change, {
+      beforeHandle: permissionGuard('care_team:manage'),
+      body: documented(careTeamChangeSchema, {
+        reason: 'Dr. Rao is going on leave; Dr. Iyer takes over and a physiotherapist joins.',
+        changes: [
+          {
+            op: 'add',
+            providerId: '9d3e1f60-2b7a-4c85-a1d4-5e6f7a8b9c0d',
+            role: 'physiotherapist',
+          },
+          { op: 'transfer_lead', memberId: MEMBER_ID, previous_lead_role: 'doctor' },
+        ],
+      }),
+      detail: {
+        tags: TAGS,
+        summary: 'Change the team in one auditable request',
+        description:
+          'Framework section 12 step 6 (care team assignment). The **active lead** or an admin (with `care_team:manage`) sends a required `reason` and an ordered list of 1-10 `changes`: `add` (`providerId`, `role`), `remove` (`memberId`), `change_role` (`memberId`, `role`) and `transfer_lead` (`memberId`, optional `previous_lead_role`). **All apply or none does**, in one transaction; each uses the same rules as the single-step routes below.\n\nThe consent flow is untouched: an added member is `pending_consent` and has no access until the account owner confirms; a new lead must already be a confirmed (`active`) member. A team that had an active lead has **exactly one** after the request, or the whole request is refused `409 LAST_LEAD`. An open red flag does not block a team change. Every row written to `care_team_audit` carries the `change_id`, the reason and the seat before and after, and a `team_change` summary row lists the operations.\n\nThe account holder and non-lead members get 403; a stranger 404.',
+        ...bearer,
+        ...profileParams,
+        requestBody: bodyDoc(careTeamChangeSchema),
+        responses: {
+          200: okDoc(
+            'What was applied, and the team afterwards',
+            { type: 'object' },
+            {
+              change_id: '3a5c7e90-1b2d-4f68-9a0c-d1e2f3a4b5c6',
+              reason: 'Dr. Rao is going on leave',
+              applied: [],
+              team: [],
+            },
+          ),
+          400: errorDoc(
+            'Body failed validation (reason missing, no changes, unknown op)',
+            'VALIDATION_ERROR',
+          ),
+          409: errorDoc(
+            'ALREADY_ON_TEAM, LEAD_EXISTS, MEMBER_NOT_ACTIVE, ALREADY_LEAD, LEAD_ROLE_FIXED, LEAD_HAS_TEAM or LAST_LEAD',
+            'LAST_LEAD',
+          ),
+          422: errorDoc('LEAD_REQUIRED or USE_TRANSFER_LEAD', 'USE_TRANSFER_LEAD'),
           ...commonErrors,
         },
       },

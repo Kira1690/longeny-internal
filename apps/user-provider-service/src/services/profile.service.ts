@@ -5,6 +5,7 @@ import {
   type RroDomain,
   type RroState,
   type RroSuggestionSource,
+  isRedFlagStepBackFrom,
   isValidRroTransition,
 } from '@longeny/types';
 import { createLogger, decrypt, encrypt } from '@longeny/utils';
@@ -633,14 +634,14 @@ export class ProfileService {
         .for('update')
         .limit(1);
       // Framework section 8: no routine stage change while a red flag is open, whoever asks.
-      // The one exception is D19: the lead's step back from optimise to reverse under an open flag.
+      // The one exception is D19: the lead's step back from restore or optimise to reverse under an open flag.
       const fromState = current?.current_state ?? null;
       let openFlagStepBack = false;
       if (current) {
         if (
           data.redFlagStepBack === true &&
           data.source === 'clinician' &&
-          fromState === 'optimise' &&
+          isRedFlagStepBackFrom(fromState) &&
           data.toState === 'reverse'
         ) {
           openFlagStepBack = (await openRedFlags(q, data.profileId)).length > 0;

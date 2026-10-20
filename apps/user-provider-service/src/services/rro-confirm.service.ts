@@ -7,6 +7,7 @@ import {
   type RroDomainStatus,
   type RroState,
   type TransitionReview,
+  isRedFlagStepBackFrom,
   reviewSupportsTarget,
 } from '@longeny/types';
 import { ServiceCallError, createLogger, createServiceClient } from '@longeny/utils';
@@ -203,13 +204,13 @@ export class RroConfirmService {
     // Framework section 8: a stage decision waits for the red flag to be cleared. Checked
     // before the call to ai-content (nothing to fetch for a refused request), and again under
     // the lock below.
-    // Exception (D19): the lead's step back from optimise to reverse is the answer to an open flag.
+    // Exception (D19): the lead's step back to reverse from restore or optimise is the answer to an open flag.
     const [stateNow] = await db
       .select({ current_state: rro_state.current_state })
       .from(rro_state)
       .where(eq(rro_state.profile_id, profileId))
       .limit(1);
-    if (!(stateNow?.current_state === 'optimise' && input.state === 'reverse')) {
+    if (!(stateNow && isRedFlagStepBackFrom(stateNow.current_state) && input.state === 'reverse')) {
       await assertNoOpenRedFlags(db, profileId);
     }
     const classification = await this.fetchClassification(profileId, input.classificationId);
@@ -239,7 +240,9 @@ export class RroConfirmService {
       await this.careTeam.assertStillActiveLead(tx, profileId, lead.actorUserId);
       const flagsOpen = await openRedFlags(tx, profileId);
       const redFlagStepBack =
-        current.current_state === 'optimise' && input.state === 'reverse' && flagsOpen.length > 0;
+        isRedFlagStepBackFrom(current.current_state) &&
+        input.state === 'reverse' &&
+        flagsOpen.length > 0;
       if (!redFlagStepBack) await assertNoOpenRedFlags(tx, profileId);
       if (review && review.review.current_state !== current.current_state) {
         throw new ConflictError(

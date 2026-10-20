@@ -11,6 +11,7 @@ import {
   isUniqueViolation,
   resolveProfileActor,
 } from './profile-actor.js';
+import { queueReassessmentQuietly } from './reassessment.service.js';
 
 type CheckInRow = typeof care_plan_check_in.$inferSelect;
 
@@ -130,6 +131,9 @@ export class CheckInService {
           source: actor.isOwner ? (actor.profile.is_self ? 'patient' : 'caregiver') : 'clinician',
         })
         .returning();
+      // Framework section 12 step 9: every new check-in queues a reassessment for the care team.
+      // Best effort and idempotent (one pending at a time); it never fails the check-in.
+      await queueReassessmentQuietly(profileId, 'check_in', row.id);
       return toCheckInView(row);
     } catch (err) {
       // Two simultaneous submissions for one day: the unique key decides.

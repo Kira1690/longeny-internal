@@ -144,3 +144,15 @@ export type { RroConfirmInput, RroSuggestionInput } from './rro-gate.js';
 // Profile red flags (framework section 8)
 export { redFlagClearSchema, redFlagListQuerySchema, redFlagRaiseSchema } from './red-flags.js';
 export type { RedFlagClearInput, RedFlagListQuery, RedFlagRaiseInput } from './red-flags.js';
+
+// Care team change, outcome review, reassessment trigger (V-W12-3)
+export {
+  careTeamChangeSchema,
+  outcomeReviewCreateSchema,
+  outcomeReviewQuerySchema,
+  reassessmentListQuerySchema,
+  reassessmentDoneSchema,
+  reassessmentTriggerSchema,
+  reassessmentScanSchema,
+} from './care-review.js';
+export type { CareTeamChangeInput, OutcomeReviewCreateInput } from './care-review.js';

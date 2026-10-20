@@ -16,6 +16,7 @@ import { UserService } from './services/user.service.js';
 
 import { AdminController } from './controllers/admin.controller.js';
 import { CarePlanController } from './controllers/care-plan.controller.js';
+import { CareReviewController } from './controllers/care-review.controller.js';
 import { CareTeamController } from './controllers/care-team.controller.js';
 import { CareTrackingController } from './controllers/care-tracking.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
@@ -36,6 +37,8 @@ import { CareTeamService } from './services/care-team.service.js';
 import { CheckInReminderService } from './services/check-in-reminder.service.js';
 import { CheckInService } from './services/check-in.service.js';
 import { ClinicianNoteService } from './services/clinician-note.service.js';
+import { OutcomeReviewService } from './services/outcome-review.service.js';
+import { ReassessmentService } from './services/reassessment.service.js';
 import { RedFlagService } from './services/red-flag.service.js';
 import { RroConfirmService } from './services/rro-confirm.service.js';
 import { RroDomainService } from './services/rro-domain.service.js';
@@ -72,6 +75,10 @@ export function createApp() {
   const careTeamController = new CareTeamController(careTeam, profileService);
   const transitionReview = new TransitionReviewService();
   const transitionReviewController = new TransitionReviewController(transitionReview);
+  const careReviewController = new CareReviewController(
+    new OutcomeReviewService(careTeam, transitionReview),
+    new ReassessmentService(careTeam, profileService, transitionReview),
+  );
   const rroConfirmController = new RroConfirmController(
     new RroConfirmService(
       careTeam,
@@ -127,6 +134,11 @@ export function createApp() {
               name: 'Red Flags',
               description:
                 'Clinical review required — raise, list and clear red flags; plan approval and stage changes wait while one is open',
+            },
+            {
+              name: 'Outcome Review',
+              description:
+                'Review points for the lead physician — outcome review, decisions, reassessments queued by the observation period, reports and check-ins',
             },
             {
               name: 'Care Plans',
@@ -204,6 +216,7 @@ export function createApp() {
         profile: profileController,
         carePlan: carePlanController,
         careTeam: careTeamController,
+        careReview: careReviewController,
         careTracking: careTrackingController,
         rroConfirm: rroConfirmController,
         redFlag: redFlagController,

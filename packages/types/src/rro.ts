@@ -77,11 +77,17 @@ const ALLOWED_TRANSITIONS: Record<RroState, readonly RroState[]> = {
 /**
  * Carry-forward D19 (framework section 11: any stage may step back; an acute flag is the one
  * case where Reverse must be reachable from Optimise directly): while a red flag or acute domain
- * is OPEN, `optimise` may fall back to `reverse` in one step. Without an open flag the
+ * is OPEN, `restore` and `optimise` may fall back to `reverse` in one step (restore was already
+ * a taxonomy edge; the exception is what lets the lead's confirm bypass the review gate for it). Without an open flag the
  * taxonomy above is exactly as it was.
  */
 export interface RroTransitionContext {
   openRedFlag?: boolean;
+}
+
+/** Stages from which a step back to Reverse is the review path while a red flag is open (D19, widened from optimise only). */
+export function isRedFlagStepBackFrom(from: RroState): boolean {
+  return from === 'restore' || from === 'optimise';
 }
 
 export function isValidRroTransition(
@@ -89,7 +95,7 @@ export function isValidRroTransition(
   to: RroState,
   context: RroTransitionContext = {},
 ): boolean {
-  if (from === 'optimise' && to === 'reverse' && context.openRedFlag === true) return true;
+  if (to === 'reverse' && isRedFlagStepBackFrom(from) && context.openRedFlag === true) return true;
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
 

@@ -259,6 +259,33 @@ const permissionDefs = [
     action: 'clear',
     description: 'Clear a red flag on a profile with a note (the active lead only)',
   },
+  // ── Outcome review and reassessments (Week 12, V-W12-3) ──
+  // Coarse gates; the service narrows them: reading needs an active care team seat (or admin),
+  // deciding and closing need the active lead's seat. The account holder holds none.
+  {
+    name: 'outcome_review:read',
+    resource: 'outcome_review',
+    action: 'read',
+    description: 'Read the outcome review of a profile (care team and admins)',
+  },
+  {
+    name: 'outcome_review:write',
+    resource: 'outcome_review',
+    action: 'write',
+    description: 'Record an outcome review decision on a profile (the active lead only)',
+  },
+  {
+    name: 'reassessment:read',
+    resource: 'reassessment',
+    action: 'read',
+    description: 'List the reassessments queued for a profile (care team and admins)',
+  },
+  {
+    name: 'reassessment:resolve',
+    resource: 'reassessment',
+    action: 'resolve',
+    description: 'Close a queued reassessment (the active lead only)',
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -334,6 +361,11 @@ const rolePermissionMap: Record<string, string[]> = {
     'red_flag:read',
     'red_flag:raise',
     'red_flag:clear',
+    // Narrowed in the service: reading needs an active seat, deciding and closing the lead's.
+    'outcome_review:read',
+    'outcome_review:write',
+    'reassessment:read',
+    'reassessment:resolve',
   ],
   admin: permissionDefs.map((p) => p.name),
   super_admin: permissionDefs.map((p) => p.name),

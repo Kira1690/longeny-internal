@@ -1675,3 +1675,101 @@ export const profile_red_flags = pgTable(
     ),
   ],
 );
+
+// ─────────────────────────────────────────────────────────────
+// V-W12-3 — outcome review and reassessment trigger (framework section 12 step 9)
+//
+// No foreign keys to profiles, like every neighbouring care table: the append-only triggers
+// would turn an ON DELETE CASCADE from account erasure into a failed erasure.
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * The lead's decision at a review point. Append-only (trigger in migration 0012): a review is
+ * never edited or deleted, a later review supersedes it by being newer. `review_point` freezes
+ * what the lead was shown (stage, adherence, open flags, transition outcome) so the decision can
+ * be judged later against what was known then.
+ */
+export const care_outcome_review = pgTable(
+  'care_outcome_review',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    /** continue | adjust_plan | step_back_review | discharge_to_optimise_monitoring */
+    decision: varchar('decision', { length: 40 }).notNull(),
+    note: text('note').notNull(),
+    /** users.id of the lead who decided. */
+    reviewed_by_user_id: uuid('reviewed_by_user_id').notNull(),
+    /** The confirmed stage when the decision was made. */
+    rro_state: rroStateEnum('rro_state').notNull(),
+    /** care_plans.current_version of the active plan, null when there is none. */
+    plan_version: integer('plan_version'),
+    /** What the lead was shown. */
+    review_point: jsonb('review_point').notNull(),
+    /** reassessment_trigger.id this review closed, if the lead named one. */
+    resolved_reassessment_id: uuid('resolved_reassessment_id'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_outcome_review_profile_idx').on(table.profile_id, table.created_at),
+    check(
+      'care_outcome_review_decision_check',
+      sql`${table.decision} IN ('continue','adjust_plan','step_back_review','discharge_to_optimise_monitoring')`,
+    ),
+    check(
+      'care_outcome_review_note_check',
+      sql`char_length(btrim(${table.note})) BETWEEN 1 AND 2000`,
+    ),
+  ],
+);
+
+/**
+ * A reassessment waiting for the care team (framework section 12 step 9, decision F8): queued at
+ * the end of the observation period and on every new report or check-in. At most one is PENDING
+ * per profile and reason, so a burst of events does not stack; once it is done a new event queues
+ * a new one. The only update the database accepts is pending -> done (trigger in migration 0012).
+ */
+export const reassessment_trigger = pgTable(
+  'reassessment_trigger',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    /** observation_period | new_report | check_in */
+    reason: varchar('reason', { length: 30 }).notNull(),
+    /** What queued it: the report id, the check-in id, or `period:<ISO start>` for the observation period. */
+    source_ref: varchar('source_ref', { length: 120 }).notNull(),
+    /** pending | done */
+    status: varchar('status', { length: 10 }).default('pending').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    done_at: timestamp('done_at', { withTimezone: true }),
+    /** users.id of the lead who closed it. */
+    done_by_user_id: uuid('done_by_user_id'),
+    done_note: text('done_note'),
+    /** care_outcome_review.id that closed it, when the lead did so with a review. */
+    resolved_by_review_id: uuid('resolved_by_review_id'),
+  },
+  (table) => [
+    index('reassessment_trigger_profile_idx').on(table.profile_id, table.status, table.created_at),
+    // Events arriving while one is pending do not stack.
+    uniqueIndex('reassessment_trigger_one_pending_idx')
+      .on(table.profile_id, table.reason)
+      .where(sql`${table.status} = 'pending'`),
+    // One observation-period trigger per profile and period, whatever its status: a scan run
+    // again after the lead closed it must not queue the same period a second time.
+    uniqueIndex('reassessment_trigger_period_once_idx')
+      .on(table.profile_id, table.source_ref)
+      .where(sql`${table.reason} = 'observation_period'`),
+    check(
+      'reassessment_trigger_reason_check',
+      sql`${table.reason} IN ('observation_period','new_report','check_in')`,
+    ),
+    check('reassessment_trigger_status_check', sql`${table.status} IN ('pending','done')`),
+    check(
+      'reassessment_trigger_done_check',
+      sql`(${table.status} = 'pending' AND ${table.done_at} IS NULL AND ${table.done_by_user_id} IS NULL AND ${table.done_note} IS NULL AND ${table.resolved_by_review_id} IS NULL) OR (${table.status} = 'done' AND ${table.done_at} IS NOT NULL AND ${table.done_by_user_id} IS NOT NULL)`,
+    ),
+    check(
+      'reassessment_trigger_note_check',
+      sql`${table.done_note} IS NULL OR char_length(${table.done_note}) BETWEEN 1 AND 2000`,
+    ),
+  ],
+);

@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import type { AdminController } from '../controllers/admin.controller.js';
 import type { CarePlanController } from '../controllers/care-plan.controller.js';
+import type { CareReviewController } from '../controllers/care-review.controller.js';
 import type { CareTeamController } from '../controllers/care-team.controller.js';
 import type { CareTrackingController } from '../controllers/care-tracking.controller.js';
 import type { InternalController } from '../controllers/internal.controller.js';
@@ -16,6 +17,7 @@ import type { UserController } from '../controllers/user.controller.js';
 import type { ProfileService } from '../services/profile.service.js';
 import { createAdminRoutes } from './admin.routes.js';
 import { createCarePlanInternalRoutes, createCarePlanRoutes } from './care-plan.routes.js';
+import { createCareReviewInternalRoutes, createCareReviewRoutes } from './care-review.routes.js';
 import { createCareTeamInternalRoutes, createCareTeamRoutes } from './care-team.routes.js';
 import {
   createCareTrackingInternalRoutes,
@@ -43,6 +45,7 @@ interface Controllers {
   profile: ProfileController;
   carePlan: CarePlanController;
   careTeam: CareTeamController;
+  careReview: CareReviewController;
   careTracking: CareTrackingController;
   rroConfirm: RroConfirmController;
   redFlag: RedFlagController;
@@ -64,6 +67,8 @@ export function buildRoutes(controllers: Controllers) {
     .use(createRroConfirmRoutes(controllers.rroConfirm))
     .use(createRedFlagRoutes(controllers.redFlag))
     .use(createTransitionReviewRoutes(controllers.transitionReview))
+    .use(createCareReviewRoutes(controllers.careReview))
+    .use(createCareReviewInternalRoutes(controllers.careReview))
     .use(createCareTeamInternalRoutes(controllers.careTeam))
     .use(createCarePlanRoutes(controllers.carePlan))
     .use(createCarePlanInternalRoutes(controllers.carePlan))

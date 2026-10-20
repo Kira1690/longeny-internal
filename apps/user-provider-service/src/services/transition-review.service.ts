@@ -8,11 +8,11 @@ import {
   type TransitionReview,
 } from '@longeny/types';
 import { createLogger, createServiceClient } from '@longeny/utils';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { config } from '../config/index.js';
 import { db } from '../db/index.js';
-import { rro_domain_state, rro_state } from '../db/schema.js';
+import { reassessment_trigger, rro_domain_state, rro_state } from '../db/schema.js';
 import { type Caller, resolveProfileActor } from './profile-actor.js';
 import { openRedFlags } from './red-flag-gate.js';
 import { evaluateTransitionReview } from './transition-criteria.js';
@@ -154,11 +154,12 @@ export class TransitionReviewService {
     return { evaluated_at: now.toISOString(), review };
   }
 
-  private async fetchClassifications(profileId: string) {
+  /** ai-content's stored classifications (newest first) and the active config; 502 when it cannot answer. */
+  async fetchClassifications(profileId: string, limit: number = CLASSIFICATION_WINDOW) {
     try {
       const res = await withTimeout(
         this.aiContent.get<{ data: unknown }>(
-          `/internal/profiles/${profileId}/classifications?limit=${CLASSIFICATION_WINDOW}`,
+          `/internal/profiles/${profileId}/classifications?limit=${limit}`,
         ),
         AI_CONTENT_TIMEOUT_MS,
       );
@@ -186,7 +187,9 @@ export class TransitionReviewService {
   async get(
     caller: Caller,
     profileId: string,
-  ): Promise<(TransitionReview & { evaluated_at: string }) | ReviewSummary> {
+  ): Promise<
+    (TransitionReview & { evaluated_at: string; reassessment_pending: number }) | ReviewSummary
+  > {
     const actor = await resolveProfileActor(caller, profileId);
     const { evaluated_at, review } = await this.compute(profileId);
     if (!actor.membership && !actor.isAdmin) {
@@ -198,6 +201,16 @@ export class TransitionReviewService {
           review.outcome === 'step_back_suggested' || review.outcome === 'meets_suggested_criteria',
       };
     }
-    return { evaluated_at, ...review };
+    // The care team is told how many reassessments wait for it (V-W12-3); the account holder is not.
+    const [{ pending }] = await db
+      .select({ pending: sql<number>`count(*)::int` })
+      .from(reassessment_trigger)
+      .where(
+        and(
+          eq(reassessment_trigger.profile_id, profileId),
+          eq(reassessment_trigger.status, 'pending'),
+        ),
+      );
+    return { evaluated_at, ...review, reassessment_pending: pending };
   }
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestError,
   ConflictError,
@@ -6,7 +7,7 @@ import {
   UnprocessableEntityError,
 } from '@longeny/errors';
 import { createLogger, createServiceClient } from '@longeny/utils';
-import { uuidSchema } from '@longeny/validators';
+import { type CareTeamChangeInput, uuidSchema } from '@longeny/validators';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import { config } from '../config/index.js';
 import { db } from '../db/index.js';
@@ -50,6 +51,12 @@ export interface ProviderAccess {
 
 /** What the actor is to this profile. Decides which operations they may attempt. */
 type Standing = { kind: 'admin' } | { kind: 'owner' } | { kind: 'member'; membership: MemberRow };
+
+/** Set when a row is written on behalf of a change request, so the audit trail can group and explain it. */
+interface ChangeAudit {
+  changeId: string;
+  reason: string;
+}
 
 interface Context {
   actorUserId: string;
@@ -196,7 +203,11 @@ export class CareTeamService {
    *      team without being its active lead (pending, removed): they know the profile exists, so
    *      403 reveals nothing.
    */
-  async resolveActiveLead(actor: CareTeamActor, profileId: string) {
+  async resolveActiveLead(
+    actor: CareTeamActor,
+    profileId: string,
+    purpose = 'confirm an RRO state',
+  ) {
     if (!uuidSchema.safeParse(profileId).success) {
       throw new BadRequestError('profileId must be a UUID');
     }
@@ -220,7 +231,7 @@ export class CareTeamService {
     const hasStanding =
       this.isAdmin(actor) || profile.account_user_id === account.id || seats.length > 0;
     if (!hasStanding) throw new NotFoundError('Profile');
-    throw new ForbiddenError('Only the active lead of the care team may confirm an RRO state');
+    throw new ForbiddenError(`Only the active lead of the care team may ${purpose}`);
   }
 
   /**
@@ -356,66 +367,13 @@ export class CareTeamService {
   ) {
     const ctx = await this.context(actor, profileId);
     this.assertManager(actor, ctx);
-
-    const [provider] = await db
-      .select({ id: providers.id, user_id: providers.user_id, status: providers.status })
-      .from(providers)
-      .where(eq(providers.id, data.providerId))
-      .limit(1);
-    if (!provider || ['suspended', 'rejected', 'deactivated'].includes(provider.status)) {
-      throw new NotFoundError('Provider');
-    }
+    const provider = await this.findProposableProvider(data.providerId);
 
     try {
       return await db.transaction(async (tx) => {
-        const live = await tx
-          .select()
-          .from(care_team_member)
-          .where(
-            and(eq(care_team_member.profile_id, profileId), ne(care_team_member.status, 'removed')),
-          )
-          .for('update');
+        const live = await this.lockLive(tx, profileId);
         this.assertStillManager(ctx, live);
-
-        if (live.some((m) => m.provider_user_id === provider.user_id)) {
-          throw new ConflictError('This provider is already on the care team', 'ALREADY_ON_TEAM');
-        }
-        const hasLead = live.some((m) => m.is_lead);
-        if (data.role === 'lead' && hasLead) {
-          throw new ConflictError(
-            'This profile already has a lead. Use `transfer_lead` to change it',
-            'LEAD_EXISTS',
-          );
-        }
-        // A team with nobody in charge is the state the model exists to prevent:
-        // the first seat an admin fills is the lead's.
-        if (data.role !== 'lead' && !hasLead && ctx.standing.kind === 'admin') {
-          throw new UnprocessableEntityError(
-            'The first member of a care team must be its lead',
-            'LEAD_REQUIRED',
-          );
-        }
-
-        const [member] = await tx
-          .insert(care_team_member)
-          .values({
-            profile_id: profileId,
-            provider_user_id: provider.user_id,
-            role: data.role,
-            is_lead: data.role === 'lead',
-            status: 'pending_consent',
-            added_by: ctx.actorUserId,
-          })
-          .returning();
-
-        await tx.insert(care_team_audit).values({
-          membership_id: member.id,
-          profile_id: profileId,
-          action: 'added',
-          actor_user_id: ctx.actorUserId,
-          metadata: { role: data.role, added_as: ctx.standing.kind },
-        });
-        return member;
+        return this.applyAdd(tx, ctx, live, provider.user_id, data.role);
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -423,6 +381,100 @@ export class CareTeamService {
       }
       throw error;
     }
+  }
+
+  private async findProposableProvider(providerId: string) {
+    const [provider] = await db
+      .select({ id: providers.id, user_id: providers.user_id, status: providers.status })
+      .from(providers)
+      .where(eq(providers.id, providerId))
+      .limit(1);
+    if (!provider || ['suspended', 'rejected', 'deactivated'].includes(provider.status)) {
+      throw new NotFoundError('Provider');
+    }
+    return provider;
+  }
+
+  /** Every live (not removed) row of the team, locked: concurrent writers on one team serialise. */
+  private lockLive(tx: TxHandle, profileId: string) {
+    return tx
+      .select()
+      .from(care_team_member)
+      .where(
+        and(eq(care_team_member.profile_id, profileId), ne(care_team_member.status, 'removed')),
+      )
+      .for('update');
+  }
+
+  /** What a change audit row records about a seat before or after the change. */
+  private seatView(m: MemberRow | null) {
+    return m ? { role: m.role, is_lead: m.is_lead, status: m.status } : null;
+  }
+
+  /** The extra audit fields of a row written by a change request; nothing for the single-step routes. */
+  private changeMeta(
+    audit: ChangeAudit | undefined,
+    before: MemberRow | null,
+    after: MemberRow | null,
+  ) {
+    return audit
+      ? {
+          change_id: audit.changeId,
+          change_reason: audit.reason,
+          before: this.seatView(before),
+          after: this.seatView(after),
+        }
+      : {};
+  }
+
+  private async applyAdd(
+    tx: TxHandle,
+    ctx: Context,
+    live: MemberRow[],
+    providerUserId: string,
+    role: CareTeamRole,
+    audit?: ChangeAudit,
+  ): Promise<MemberRow> {
+    if (live.some((m) => m.provider_user_id === providerUserId)) {
+      throw new ConflictError('This provider is already on the care team', 'ALREADY_ON_TEAM');
+    }
+    const hasLead = live.some((m) => m.is_lead);
+    if (role === 'lead' && hasLead) {
+      throw new ConflictError(
+        'This profile already has a lead. Use `transfer_lead` to change it',
+        'LEAD_EXISTS',
+      );
+    }
+    // A team with nobody in charge is the state the model exists to prevent:
+    // the first seat an admin fills is the lead's.
+    if (role !== 'lead' && !hasLead && ctx.standing.kind === 'admin') {
+      throw new UnprocessableEntityError(
+        'The first member of a care team must be its lead',
+        'LEAD_REQUIRED',
+      );
+    }
+
+    const [member] = await tx
+      .insert(care_team_member)
+      .values({
+        profile_id: ctx.profile.id,
+        provider_user_id: providerUserId,
+        role,
+        is_lead: role === 'lead',
+        status: 'pending_consent',
+        added_by: ctx.actorUserId,
+      })
+      .returning();
+
+    await tx.insert(care_team_audit).values({
+      membership_id: member.id,
+      profile_id: ctx.profile.id,
+      action: 'added',
+      actor_user_id: ctx.actorUserId,
+      metadata: { role, added_as: ctx.standing.kind, ...this.changeMeta(audit, null, member) },
+    });
+    live.push(member);
+    return member;
   }
 
   /**
@@ -501,83 +553,18 @@ export class CareTeamService {
       return await db.transaction(async (tx) => {
         // Lock every live row of the team: two concurrent transfers must
         // serialise, or each would see itself as the lead and both succeed.
-        const live = await tx
-          .select()
-          .from(care_team_member)
-          .where(
-            and(eq(care_team_member.profile_id, profileId), ne(care_team_member.status, 'removed')),
-          )
-          .for('update');
+        const live = await this.lockLive(tx, profileId);
         this.assertStillManager(ctx, live);
-        const target = live.find((m) => m.id === memberId);
-        if (!target) throw new NotFoundError('Care team member');
-
         if (data.transfer_lead) {
-          if (target.status !== 'active') {
-            throw new ConflictError(
-              'The new lead must be a confirmed member of the team',
-              'MEMBER_NOT_ACTIVE',
-            );
-          }
-          if (target.is_lead) {
-            throw new ConflictError('This member is already the lead', 'ALREADY_LEAD');
-          }
-          const outgoing = live.find((m) => m.is_lead && m.status === 'active');
-          const previousRole = data.previous_lead_role ?? 'doctor';
-          const now = new Date();
-
-          // Demote first: the one-lead index is checked per statement, so the
-          // new lead cannot be written while the old one still holds the flag.
-          if (outgoing) {
-            await tx
-              .update(care_team_member)
-              .set({ is_lead: false, role: previousRole, updated_at: now })
-              .where(eq(care_team_member.id, outgoing.id));
-          }
-          const [promoted] = await tx
-            .update(care_team_member)
-            .set({ is_lead: true, role: 'lead', updated_at: now })
-            .where(eq(care_team_member.id, target.id))
-            .returning();
-          await tx.insert(care_team_audit).values({
-            membership_id: target.id,
-            profile_id: profileId,
-            action: 'lead_transferred',
-            actor_user_id: ctx.actorUserId,
-            metadata: {
-              from_membership_id: outgoing?.id ?? null,
-              previous_lead_role: outgoing ? previousRole : null,
-            },
-          });
-          return promoted;
-        }
-
-        const role = data.role as CareTeamRole;
-        if (target.is_lead) {
-          throw new ConflictError(
-            'The lead keeps the lead role. Use `transfer_lead` on another member instead',
-            'LEAD_ROLE_FIXED',
+          return this.applyTransferLead(
+            tx,
+            ctx,
+            live,
+            memberId,
+            data.previous_lead_role ?? 'doctor',
           );
         }
-        if (role === 'lead') {
-          throw new UnprocessableEntityError(
-            'A member becomes lead through `transfer_lead`, not a role change',
-            'USE_TRANSFER_LEAD',
-          );
-        }
-        const [changed] = await tx
-          .update(care_team_member)
-          .set({ role, updated_at: new Date() })
-          .where(eq(care_team_member.id, target.id))
-          .returning();
-        await tx.insert(care_team_audit).values({
-          membership_id: target.id,
-          profile_id: profileId,
-          action: 'role_changed',
-          actor_user_id: ctx.actorUserId,
-          metadata: { from: target.role, to: role },
-        });
-        return changed;
+        return this.applyRoleChange(tx, ctx, live, memberId, data.role as CareTeamRole);
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -585,6 +572,97 @@ export class CareTeamService {
       }
       throw error;
     }
+  }
+
+  private async applyTransferLead(
+    tx: TxHandle,
+    ctx: Context,
+    live: MemberRow[],
+    memberId: string,
+    previousRole: CareTeamRole,
+    audit?: ChangeAudit,
+  ): Promise<MemberRow> {
+    const target = live.find((m) => m.id === memberId);
+    if (!target) throw new NotFoundError('Care team member');
+    if (target.status !== 'active') {
+      throw new ConflictError(
+        'The new lead must be a confirmed member of the team',
+        'MEMBER_NOT_ACTIVE',
+      );
+    }
+    if (target.is_lead) {
+      throw new ConflictError('This member is already the lead', 'ALREADY_LEAD');
+    }
+    const outgoing = live.find((m) => m.is_lead && m.status === 'active');
+    const now = new Date();
+
+    // Demote first: the one-lead index is checked per statement, so the
+    // new lead cannot be written while the old one still holds the flag.
+    if (outgoing) {
+      const [demoted] = await tx
+        .update(care_team_member)
+        .set({ is_lead: false, role: previousRole, updated_at: now })
+        .where(eq(care_team_member.id, outgoing.id))
+        .returning();
+      live[live.indexOf(outgoing)] = demoted;
+    }
+    const [promoted] = await tx
+      .update(care_team_member)
+      .set({ is_lead: true, role: 'lead', updated_at: now })
+      .where(eq(care_team_member.id, target.id))
+      .returning();
+    live[live.indexOf(target)] = promoted;
+    await tx.insert(care_team_audit).values({
+      membership_id: target.id,
+      profile_id: ctx.profile.id,
+      action: 'lead_transferred',
+      actor_user_id: ctx.actorUserId,
+      metadata: {
+        from_membership_id: outgoing?.id ?? null,
+        previous_lead_role: outgoing ? previousRole : null,
+        ...this.changeMeta(audit, target, promoted),
+        ...(audit ? { outgoing_before: this.seatView(outgoing ?? null) } : {}),
+      },
+    });
+    return promoted;
+  }
+
+  private async applyRoleChange(
+    tx: TxHandle,
+    ctx: Context,
+    live: MemberRow[],
+    memberId: string,
+    role: CareTeamRole,
+    audit?: ChangeAudit,
+  ): Promise<MemberRow> {
+    const target = live.find((m) => m.id === memberId);
+    if (!target) throw new NotFoundError('Care team member');
+    if (target.is_lead) {
+      throw new ConflictError(
+        'The lead keeps the lead role. Use `transfer_lead` on another member instead',
+        'LEAD_ROLE_FIXED',
+      );
+    }
+    if (role === 'lead') {
+      throw new UnprocessableEntityError(
+        'A member becomes lead through `transfer_lead`, not a role change',
+        'USE_TRANSFER_LEAD',
+      );
+    }
+    const [changed] = await tx
+      .update(care_team_member)
+      .set({ role, updated_at: new Date() })
+      .where(eq(care_team_member.id, target.id))
+      .returning();
+    live[live.indexOf(target)] = changed;
+    await tx.insert(care_team_audit).values({
+      membership_id: target.id,
+      profile_id: ctx.profile.id,
+      action: 'role_changed',
+      actor_user_id: ctx.actorUserId,
+      metadata: { from: target.role, to: role, ...this.changeMeta(audit, target, changed) },
+    });
+    return changed;
   }
 
   /**
@@ -607,48 +685,189 @@ export class CareTeamService {
     }
 
     return db.transaction(async (tx) => {
-      const live = await tx
-        .select()
-        .from(care_team_member)
-        .where(
-          and(eq(care_team_member.profile_id, profileId), ne(care_team_member.status, 'removed')),
-        )
-        .for('update');
+      const live = await this.lockLive(tx, profileId);
       this.assertStillManager(ctx, live);
-      const target = live.find((m) => m.id === memberId);
-      if (!target) throw new NotFoundError('Care team member');
+      return this.applyRemove(tx, ctx, live, memberId, reason);
+    });
+  }
 
-      if (target.is_lead && target.status === 'active') {
-        const others = live.filter((m) => m.id !== target.id && m.status === 'active');
-        if (others.length > 0) {
+  private async applyRemove(
+    tx: TxHandle,
+    ctx: Context,
+    live: MemberRow[],
+    memberId: string,
+    reason: RemovedReason,
+    audit?: ChangeAudit,
+  ): Promise<MemberRow> {
+    const target = live.find((m) => m.id === memberId);
+    if (!target) throw new NotFoundError('Care team member');
+
+    if (target.is_lead && target.status === 'active') {
+      const others = live.filter((m) => m.id !== target.id && m.status === 'active');
+      if (others.length > 0) {
+        throw new ConflictError(
+          'Transfer the lead role, or remove the other members first',
+          'LEAD_HAS_TEAM',
+        );
+      }
+    }
+
+    const now = new Date();
+    const [removed] = await tx
+      .update(care_team_member)
+      .set({
+        status: 'removed',
+        removed_reason: reason,
+        removed_by: ctx.actorUserId,
+        removed_at: now,
+        updated_at: now,
+      })
+      .where(eq(care_team_member.id, target.id))
+      .returning();
+    live.splice(live.indexOf(target), 1);
+    await tx.insert(care_team_audit).values({
+      membership_id: target.id,
+      profile_id: ctx.profile.id,
+      action: 'removed',
+      actor_user_id: ctx.actorUserId,
+      metadata: { reason, role: target.role, ...this.changeMeta(audit, target, removed) },
+    });
+    return removed;
+  }
+
+  // ── Change request (framework section 12 step 6, "care team assignment") ──
+
+  /**
+   * One auditable change to the team: add, remove, change a role and hand the lead role over,
+   * in any order, all applied or none. It delegates to the same rules as the single-step routes
+   * (propose, role change, transfer, removal), so the consent flow is untouched: an added member
+   * is `pending_consent` and has no access until the account owner confirms, and the new lead
+   * must already be a confirmed member.
+   *
+   * Lead or admin, with `care_team:manage`. The team is never left without its lead: when it had
+   * an active lead before the request it has exactly one after it, or the whole request is
+   * refused 409 `LAST_LEAD`. An open red flag does not block it (a team must be able to change
+   * precisely when a patient is in trouble).
+   */
+  async change(
+    actor: CareTeamActor,
+    profileId: string,
+    input: CareTeamChangeInput,
+  ): Promise<{
+    change_id: string;
+    reason: string;
+    applied: Array<{
+      op: string;
+      membership_id: string;
+      before: ReturnType<CareTeamService['seatView']>;
+      after: ReturnType<CareTeamService['seatView']>;
+    }>;
+    team: Awaited<ReturnType<CareTeamService['list']>>;
+  }> {
+    const ctx = await this.context(actor, profileId);
+    this.assertManager(actor, ctx);
+    const removedReason: RemovedReason =
+      ctx.standing.kind === 'admin' ? 'admin_removed' : 'lead_removed';
+
+    // Provider lookups do not need the team's locks.
+    const providerUserIds = new Map<number, string>();
+    for (const [i, op] of input.changes.entries()) {
+      if (op.op === 'add')
+        providerUserIds.set(i, (await this.findProposableProvider(op.providerId)).user_id);
+    }
+
+    const audit: ChangeAudit = { changeId: randomUUID(), reason: input.reason };
+    let applied: Array<{
+      op: string;
+      membership_id: string;
+      before: ReturnType<CareTeamService['seatView']>;
+      after: ReturnType<CareTeamService['seatView']>;
+    }>;
+    try {
+      applied = await db.transaction(async (tx) => {
+        const live = await this.lockLive(tx, profileId);
+        this.assertStillManager(ctx, live);
+        const leadBefore = live.filter((m) => m.is_lead && m.status === 'active');
+        const out: typeof applied = [];
+
+        for (const [i, op] of input.changes.entries()) {
+          if (op.op === 'add') {
+            const m = await this.applyAdd(
+              tx,
+              ctx,
+              live,
+              providerUserIds.get(i) as string,
+              op.role,
+              audit,
+            );
+            out.push({ op: 'add', membership_id: m.id, before: null, after: this.seatView(m) });
+            continue;
+          }
+          const before = live.find((m) => m.id === op.memberId) ?? null;
+          let after: MemberRow;
+          if (op.op === 'remove') {
+            after = await this.applyRemove(tx, ctx, live, op.memberId, removedReason, audit);
+          } else if (op.op === 'change_role') {
+            after = await this.applyRoleChange(tx, ctx, live, op.memberId, op.role, audit);
+          } else {
+            after = await this.applyTransferLead(
+              tx,
+              ctx,
+              live,
+              op.memberId,
+              op.previous_lead_role ?? 'doctor',
+              audit,
+            );
+          }
+          out.push({
+            op: op.op,
+            membership_id: op.memberId,
+            before: this.seatView(before),
+            after: this.seatView(after),
+          });
+        }
+
+        // "Exactly one active lead at all times": a team that had one still has exactly one.
+        const leadAfter = live.filter((m) => m.is_lead && m.status === 'active');
+        if (leadBefore.length === 1 && leadAfter.length !== 1) {
           throw new ConflictError(
-            'Transfer the lead role, or remove the other members first',
-            'LEAD_HAS_TEAM',
+            'The team must keep exactly one active lead: hand the lead role over before removing the lead',
+            'LAST_LEAD',
           );
         }
-      }
 
-      const now = new Date();
-      const [removed] = await tx
-        .update(care_team_member)
-        .set({
-          status: 'removed',
-          removed_reason: reason,
-          removed_by: ctx.actorUserId,
-          removed_at: now,
-          updated_at: now,
-        })
-        .where(eq(care_team_member.id, target.id))
-        .returning();
-      await tx.insert(care_team_audit).values({
-        membership_id: target.id,
-        profile_id: profileId,
-        action: 'removed',
-        actor_user_id: ctx.actorUserId,
-        metadata: { reason, role: target.role },
+        await tx.insert(care_team_audit).values({
+          membership_id:
+            ctx.standing.kind === 'member'
+              ? ctx.standing.membership.id
+              : (out[0]?.membership_id as string),
+          profile_id: profileId,
+          action: 'team_change',
+          actor_user_id: ctx.actorUserId,
+          metadata: {
+            change_id: audit.changeId,
+            reason: audit.reason,
+            acted_as: ctx.standing.kind,
+            operations: out,
+            lead_before: leadBefore[0]?.id ?? null,
+            lead_after: leadAfter[0]?.id ?? null,
+          },
+        });
+        return out;
       });
-      return removed;
-    });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictError('The change collides with the current team', 'ALREADY_ON_TEAM');
+      }
+      throw error;
+    }
+
+    return {
+      change_id: audit.changeId,
+      reason: audit.reason,
+      applied,
+      team: await this.list(actor, profileId),
+    };
   }
 
   private lockMember(
