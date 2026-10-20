@@ -5,6 +5,8 @@ import type {
   ReportReadMethod,
   ReportSectionSeverity,
   ReportSectionType,
+  RroDomain,
+  RroDomainConfigV1,
   RroPillar,
   RroState,
 } from '@longeny/types';
@@ -18,12 +20,14 @@ import {
   index,
   integer,
   json,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -1044,3 +1048,88 @@ export const report_sections = pgTable(
 
 export type ReportSectionRow = typeof report_sections.$inferSelect;
 export type NewReportSectionRow = typeof report_sections.$inferInsert;
+
+// ─────────────────────────────────────────────────────────────
+// Domain-level RRO (client framework 2026-10-20): marker -> domain map and the
+// versioned scoring configuration. Reference data, not patient data.
+// ─────────────────────────────────────────────────────────────
+
+/** The eight domains of framework section 5. Literals: see the drift guard below. */
+export const rroDomainEnum = pgEnum('rro_domain', [
+  'metabolic',
+  'cardiovascular',
+  'liver',
+  'gut',
+  'muscle_function',
+  'brain_mental',
+  'sleep_recovery',
+  'nutrition_lifestyle',
+]);
+
+type _DbRroDomainsInTaxonomy = MustExtend<(typeof rroDomainEnum.enumValues)[number], RroDomain>;
+type _TaxonomyRroDomainsInDb = MustExtend<RroDomain, (typeof rroDomainEnum.enumValues)[number]>;
+
+/**
+ * Which domain(s) a dictionary marker informs. A marker may inform more than one
+ * (ApoB: cardiovascular primary, metabolic secondary) but has exactly one primary.
+ * No foreign key, like the rest of this service: the dictionary is a seed file
+ * and `marker_code` follows the same format rule as biomarker_reference.
+ * `needs_review` marks a judgement call a clinician should confirm.
+ */
+export const marker_domain = pgTable(
+  'marker_domain',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    marker_code: varchar('marker_code', { length: 64 }).notNull(),
+    domain: rroDomainEnum('domain').notNull(),
+    is_primary: boolean('is_primary').default(false).notNull(),
+    rationale: text('rationale').notNull(),
+    needs_review: boolean('needs_review').default(false).notNull(),
+    mapping_version: varchar('mapping_version', { length: 40 }).notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    marker_domain_unique: unique('marker_domain_marker_domain_unique').on(t.marker_code, t.domain),
+    one_primary: uniqueIndex('marker_domain_one_primary')
+      .on(t.marker_code)
+      .where(sql`${t.is_primary}`),
+    domain_idx: index('marker_domain_domain_idx').on(t.domain),
+    code_format: check('marker_domain_code_format', sql`${t.marker_code} ~ '^[a-z][a-z0-9_]*$'`),
+  }),
+);
+
+export type MarkerDomainRow = typeof marker_domain.$inferSelect;
+
+/**
+ * Versioned RRO scoring configuration. The shape is RroDomainConfigV1
+ * (@longeny/types); the loader validates it on every read. Exactly one row may
+ * be active. The version string is recorded on each classification.
+ */
+export const rro_domain_config = pgTable(
+  'rro_domain_config',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    version: varchar('version', { length: 40 }).notNull(),
+    status: text('status').default('draft').notNull(),
+    config: jsonb('config').$type<RroDomainConfigV1>().notNull(),
+    source: text('source').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    activated_at: timestamp('activated_at', { withTimezone: true }),
+  },
+  (t) => ({
+    version_unique: unique('rro_domain_config_version_unique').on(t.version),
+    one_active: uniqueIndex('rro_domain_config_one_active')
+      .on(t.status)
+      .where(sql`${t.status} = 'active'`),
+    status_valid: check(
+      'rro_domain_config_status_valid',
+      sql`${t.status} IN ('draft', 'active', 'retired')`,
+    ),
+    active_stamped: check(
+      'rro_domain_config_active_stamped',
+      sql`${t.status} <> 'active' OR ${t.activated_at} IS NOT NULL`,
+    ),
+  }),
+);
+
+export type RroDomainConfigRow = typeof rro_domain_config.$inferSelect;

@@ -78,6 +78,13 @@
       "when": 1791315250003,
       "tag": "0010_report_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792483576979,
+      "tag": "0011_rro_domain_config",
+      "breakpoints": true
     }
   ]
 }

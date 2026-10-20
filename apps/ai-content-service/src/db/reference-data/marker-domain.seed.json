@@ -1,0 +1,1852 @@
+{
+  "mapping_version": "v1",
+  "source": "LONGENY RRO Classification Framework (client doc 2026-10-20) section 5, applied to the biomarker dictionary; panel defaults plus explicit per-marker overrides. Mapping is ours and awaits clinician review where needs_review is true.",
+  "markers": 162,
+  "mappings": [
+    {
+      "marker_code": "anti_ccp",
+      "marker_name": "Anti CCP (ACCP)",
+      "panel_name": "Arthritis",
+      "domain": "muscle_function",
+      "is_primary": true,
+      "rationale": "Autoimmune/inflammatory joint marker; no inflammation domain exists in the framework, so mapped to muscle_function (mobility, joint function).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "anti_nuclear_antibodies",
+      "marker_name": "Anti Nuclear Antibodies (ANA)",
+      "panel_name": "Arthritis",
+      "domain": "muscle_function",
+      "is_primary": true,
+      "rationale": "Autoimmune/inflammatory joint marker; no inflammation domain exists in the framework, so mapped to muscle_function (mobility, joint function).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "apo_b_apo_a1_ratio",
+      "marker_name": "Apo B / Apo A1 Ratio (apo b/a1)",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "ApoB is a primary cardiovascular risk marker (section 5).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "apo_b_apo_a1_ratio",
+      "marker_name": "Apo B / Apo A1 Ratio (apo b/a1)",
+      "panel_name": "Cardiac Risk",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "ApoB / ApoB:A1 also reflects atherogenic metabolic dysfunction (plan 13: ApoB feeds cardiovascular and metabolic).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "apolipoprotein_a1",
+      "marker_name": "Apolipoprotein - a1 (apo-a1)",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "apolipoprotein_b",
+      "marker_name": "Apolipoprotein - b (apo-b)",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "ApoB is a primary cardiovascular risk marker (section 5).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "apolipoprotein_b",
+      "marker_name": "Apolipoprotein - b (apo-b)",
+      "panel_name": "Cardiac Risk",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "ApoB / ApoB:A1 also reflects atherogenic metabolic dysfunction (plan 13: ApoB feeds cardiovascular and metabolic).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "homocysteine",
+      "marker_name": "Homocysteine",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Homocysteine is a cardiovascular risk marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "homocysteine",
+      "marker_name": "Homocysteine",
+      "panel_name": "Cardiac Risk",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Raised by B-vitamin deficiency.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "homocysteine",
+      "marker_name": "Homocysteine",
+      "panel_name": "Cardiac Risk",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Linked to cognitive decline.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "high_sensitivity_crp",
+      "marker_name": "High Sensitivity CRP (hs-crp)",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "hs-CRP is a cardiovascular risk marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "high_sensitivity_crp",
+      "marker_name": "High Sensitivity CRP (hs-crp)",
+      "panel_name": "Cardiac Risk",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "Also the main systemic-inflammation marker; no inflammation domain, so metabolic as secondary.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "lipoprotein_a_lp_a",
+      "marker_name": "Lipoprotein (a) [Lp(a)]",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "lp_pla2",
+      "marker_name": "Lp-PLA2",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Vascular inflammation marker; cardiovascular.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "total_cholesterol",
+      "marker_name": "Total Cholesterol",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "hdl_cholesterol_direct",
+      "marker_name": "HDL Cholesterol - Direct",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "hdl_ldl_ratio",
+      "marker_name": "HDL/LDL Ratio",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "ldl_cholesterol_direct",
+      "marker_name": "LDL Cholesterol - Direct",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "ldl_hdl_ratio",
+      "marker_name": "LDL/HDL Ratio",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "non_hdl_cholesterol",
+      "marker_name": "Non-HDL Cholesterol",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "tc_hdl_cholesterol_ratio",
+      "marker_name": "TC/HDL Cholesterol Ratio",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "trig_hdl_ratio",
+      "marker_name": "Trig/HDL Ratio",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid ratio; cardiovascular.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "trig_hdl_ratio",
+      "marker_name": "Trig/HDL Ratio",
+      "panel_name": "Cardiac Risk",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "Trig/HDL is an insulin-resistance proxy.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "triglycerides",
+      "marker_name": "Triglycerides",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "High triglycerides are a section 5 cardiovascular Reverse indicator.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "triglycerides",
+      "marker_name": "Triglycerides",
+      "panel_name": "Cardiac Risk",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "Triglycerides also track insulin resistance / metabolic syndrome.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vldl_cholesterol",
+      "marker_name": "VLDL Cholesterol",
+      "panel_name": "Cardiac Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Lipid / cardiac risk marker (framework section 5 cardiovascular: high ApoB, high triglycerides, significant risk).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "troponin",
+      "marker_name": "Troponin",
+      "panel_name": "Heart Attack Risk",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Cardiac injury marker; cardiovascular.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "hemoglobin",
+      "marker_name": "Hemoglobin",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "hematocrit",
+      "marker_name": "Hematocrit(pcv)",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "total_rbc",
+      "marker_name": "Total RBC",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "mean_corpuscular_volume",
+      "marker_name": "Mean Corpuscular Volume (MCV)",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "mean_corpuscular_hemoglobin",
+      "marker_name": "Mean Corpuscular Hemoglobin (MCH)",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "mchc",
+      "marker_name": "MCHC(Mean corpuscular hemoglobin concentration)",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "red_cell_distribution_width_sd",
+      "marker_name": "Red Cell Distribution Width - SD (RDW-SD)",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "red_cell_distribution_width",
+      "marker_name": "Red Cell Distribution Width (RDW-CV)",
+      "panel_name": "Hemogram",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Red-cell indices screen for anaemia and nutritional deficiency; blood counts fit no domain, so mapped to nutrition_lifestyle (deficiencies).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "total_leukocytes_count",
+      "marker_name": "Total Leukocytes Count (WBC)",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "neutrophils",
+      "marker_name": "Neutrophils",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "lymphocytes",
+      "marker_name": "Lymphocytes",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "monocytes",
+      "marker_name": "Monocytes",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "eosinophils",
+      "marker_name": "Eosinophils",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "basophils",
+      "marker_name": "Basophils",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "immature_granulocytes_percent",
+      "marker_name": "Immature Granulocytes %",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "nucleated_rbcs_percent",
+      "marker_name": "Nucleated RBCs %",
+      "panel_name": "Differential Leukocyte Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell count with no domain of its own (immune/infection screen); catch-all nutrition_lifestyle so it is not left unmapped.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "neutrophils_absolute_count",
+      "marker_name": "Neutrophils - Absolute Count",
+      "panel_name": "Absolute Leuko Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell absolute count with no domain of its own; catch-all nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "lymphocytes_absolute_count",
+      "marker_name": "Lymphocytes - Absolute Count",
+      "panel_name": "Absolute Leuko Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell absolute count with no domain of its own; catch-all nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "monocytes_absolute_count",
+      "marker_name": "Monocytes - Absolute Count",
+      "panel_name": "Absolute Leuko Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell absolute count with no domain of its own; catch-all nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "basophils_absolute_count",
+      "marker_name": "Basophils - Absolute Count",
+      "panel_name": "Absolute Leuko Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell absolute count with no domain of its own; catch-all nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "eosinophils_absolute_count",
+      "marker_name": "Eosinophils - Absolute Count",
+      "panel_name": "Absolute Leuko Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell absolute count with no domain of its own; catch-all nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "immature_granulocytes_ig",
+      "marker_name": "Immature Granulocytes (IG)",
+      "panel_name": "Absolute Leuko Count",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "White-cell absolute count with no domain of its own; catch-all nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "platelet_count",
+      "marker_name": "Platelet Count",
+      "panel_name": "Platelet Count",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Platelet marker; haemostasis/thrombotic risk mapped to cardiovascular.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "magnesium",
+      "marker_name": "Magnesium",
+      "panel_name": "Metabolic",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Mineral status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "magnesium",
+      "marker_name": "Magnesium",
+      "panel_name": "Metabolic",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "Magnesium relates to insulin sensitivity.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "amylase",
+      "marker_name": "Amylase",
+      "panel_name": "Pancreatic",
+      "domain": "gut",
+      "is_primary": true,
+      "rationale": "Pancreatic digestive enzyme; digestive function mapped to gut.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "lipase",
+      "marker_name": "Lipase",
+      "panel_name": "Pancreatic",
+      "domain": "gut",
+      "is_primary": true,
+      "rationale": "Pancreatic digestive enzyme; digestive function mapped to gut.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "bun_sr_creatinine_ratio",
+      "marker_name": "BUN/Sr.Creatinine Ratio",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney function (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "bun_sr_creatinine_ratio",
+      "marker_name": "BUN/Sr.Creatinine Ratio",
+      "panel_name": "Renal",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects protein intake/hydration.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "blood_urea_nitrogen",
+      "marker_name": "Blood Urea Nitrogen (BUN)",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney function (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "blood_urea_nitrogen",
+      "marker_name": "Blood Urea Nitrogen (BUN)",
+      "panel_name": "Renal",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects protein intake.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "calcium",
+      "marker_name": "Calcium",
+      "panel_name": "Renal",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Mineral status; nutrition_lifestyle.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "calcium",
+      "marker_name": "Calcium",
+      "panel_name": "Renal",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Bone and muscle function.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "cystatin_c",
+      "marker_name": "Cystatin C",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney function (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "cystatin_c",
+      "marker_name": "Cystatin C",
+      "panel_name": "Renal",
+      "domain": "cardiovascular",
+      "is_primary": false,
+      "rationale": "Cardio-renal risk.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "creatinine_serum",
+      "marker_name": "Creatinine - Serum",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney function (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "creatinine_serum",
+      "marker_name": "Creatinine - Serum",
+      "panel_name": "Renal",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Creatinine also reflects muscle mass.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "creatinine_serum",
+      "marker_name": "Creatinine - Serum",
+      "panel_name": "Renal",
+      "domain": "cardiovascular",
+      "is_primary": false,
+      "rationale": "Cardio-renal risk.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urea_creatinine_ratio",
+      "marker_name": "Urea/Creatinine Ratio",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney function (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urea_creatinine_ratio",
+      "marker_name": "Urea/Creatinine Ratio",
+      "panel_name": "Renal",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects protein intake/hydration.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urea",
+      "marker_name": "Urea (calculated)",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney function (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urea",
+      "marker_name": "Urea (calculated)",
+      "panel_name": "Renal",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects protein intake.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "uric_acid",
+      "marker_name": "Uric Acid",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Uric acid is part of metabolic syndrome and gout risk.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "egfr",
+      "marker_name": "eGFR (Estimated GFR)",
+      "panel_name": "Renal",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney function (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "egfr",
+      "marker_name": "eGFR (Estimated GFR)",
+      "panel_name": "Renal",
+      "domain": "cardiovascular",
+      "is_primary": false,
+      "rationale": "Cardio-renal risk.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "androstenedione",
+      "marker_name": "Androstenedione",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Hormonal marker; no hormone domain, section 2 lists hormonal dysfunction and PCOS with metabolic dysfunction under Reverse, so mapped to metabolic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "m_17_hydroxyprogesterone",
+      "marker_name": "17-Hydroxyprogesterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Hormonal marker; no hormone domain, section 2 lists hormonal dysfunction and PCOS with metabolic dysfunction under Reverse, so mapped to metabolic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "cortisol",
+      "marker_name": "Cortisol",
+      "panel_name": "Steroid Hormone",
+      "domain": "sleep_recovery",
+      "is_primary": true,
+      "rationale": "Adrenal/stress axis; mapped to sleep_recovery (stress and recovery).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "cortisol",
+      "marker_name": "Cortisol",
+      "panel_name": "Steroid Hormone",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Stress and mood.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "cortisol",
+      "marker_name": "Cortisol",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "Cortisol affects glucose and body composition.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "corticosterone",
+      "marker_name": "Corticosterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "sleep_recovery",
+      "is_primary": true,
+      "rationale": "Adrenal/stress axis; mapped to sleep_recovery (stress and recovery).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "corticosterone",
+      "marker_name": "Corticosterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Stress and mood.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "corticosterone",
+      "marker_name": "Corticosterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "Cortisol affects glucose and body composition.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "deoxycortisol",
+      "marker_name": "Deoxycortisol",
+      "panel_name": "Steroid Hormone",
+      "domain": "sleep_recovery",
+      "is_primary": true,
+      "rationale": "Adrenal/stress axis; mapped to sleep_recovery (stress and recovery).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "deoxycortisol",
+      "marker_name": "Deoxycortisol",
+      "panel_name": "Steroid Hormone",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Stress and mood.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "deoxycortisol",
+      "marker_name": "Deoxycortisol",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": false,
+      "rationale": "Cortisol affects glucose and body composition.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "dehydroepiandrosterone",
+      "marker_name": "Dehydroepiandrosterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Adrenal androgen; no hormone domain, mapped to metabolic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "dehydroepiandrosterone",
+      "marker_name": "Dehydroepiandrosterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Supports muscle and ageing function.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "dhea_sulphate",
+      "marker_name": "Dhea - sulphate (dheas)",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Adrenal androgen; no hormone domain, mapped to metabolic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "dhea_sulphate",
+      "marker_name": "Dhea - sulphate (dheas)",
+      "panel_name": "Steroid Hormone",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Supports muscle and ageing function.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "estradiol",
+      "marker_name": "Estradiol",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Hormonal marker; no hormone domain, section 2 lists hormonal dysfunction and PCOS with metabolic dysfunction under Reverse, so mapped to metabolic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "progesterone",
+      "marker_name": "Progesterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Hormonal marker; no hormone domain, section 2 lists hormonal dysfunction and PCOS with metabolic dysfunction under Reverse, so mapped to metabolic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "testosterone",
+      "marker_name": "Testosterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Sex hormone; no hormone domain, mapped to metabolic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "testosterone",
+      "marker_name": "Testosterone",
+      "panel_name": "Steroid Hormone",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Testosterone supports muscle mass and strength.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "total_triiodothyronine_t3",
+      "marker_name": "Total Triiodothyronine (T3)",
+      "panel_name": "Thyroid",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Thyroid hormone; metabolic.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "total_thyroxine_t4",
+      "marker_name": "Total Thyroxine (T4)",
+      "panel_name": "Thyroid",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Thyroid hormone; metabolic.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "tsh_ultrasensitive",
+      "marker_name": "TSH - Ultrasensitive",
+      "panel_name": "Thyroid",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Thyroid control (section 2: poorly controlled thyroid disease).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "tsh_ultrasensitive",
+      "marker_name": "TSH - Ultrasensitive",
+      "panel_name": "Thyroid",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Thyroid state affects mood and cognition.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "vitamin_d_total",
+      "marker_name": "Vitamin D Total",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin D status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_d_total",
+      "marker_name": "Vitamin D Total",
+      "panel_name": "Vitamin",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Vitamin D supports muscle and bone function.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_d2",
+      "marker_name": "Vitamin D2",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin D status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_d2",
+      "marker_name": "Vitamin D2",
+      "panel_name": "Vitamin",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Vitamin D supports muscle and bone function.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_d3",
+      "marker_name": "Vitamin D3",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin D status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_d3",
+      "marker_name": "Vitamin D3",
+      "panel_name": "Vitamin",
+      "domain": "muscle_function",
+      "is_primary": false,
+      "rationale": "Vitamin D supports muscle and bone function.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_a",
+      "marker_name": "Vitamin A",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b_12",
+      "marker_name": "Vitamin B-12",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "B-vitamin status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b_12",
+      "marker_name": "Vitamin B-12",
+      "panel_name": "Vitamin",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Deficiency affects cognition and mood.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b1",
+      "marker_name": "Vitamin B1 (Thiamin)",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b2",
+      "marker_name": "Vitamin B2 (Riboflavin)",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b5",
+      "marker_name": "Vitamin B5 (Pantothenic)",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b6",
+      "marker_name": "Vitamin B6 (Pyridoxal 5-Phosphate)",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b7",
+      "marker_name": "Vitamin B7 (Biotin)",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b9",
+      "marker_name": "Vitamin B9 (Folic Acid)",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "B-vitamin status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b9",
+      "marker_name": "Vitamin B9 (Folic Acid)",
+      "panel_name": "Vitamin",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Deficiency affects cognition and mood.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_e",
+      "marker_name": "Vitamin E",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_k",
+      "marker_name": "Vitamin K",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "average_blood_glucose",
+      "marker_name": "Average Blood Glucose",
+      "panel_name": "Diabetes",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glycaemic marker (section 5 metabolic: diabetes, prediabetes, insulin resistance).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "blood_ketone",
+      "marker_name": "Blood Ketone (D3HB)",
+      "panel_name": "Diabetes",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glucose/ketone handling; metabolic.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "fasting_blood_sugar",
+      "marker_name": "Fasting Blood Sugar",
+      "panel_name": "Diabetes",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glycaemic marker (section 5 metabolic: diabetes, prediabetes, insulin resistance).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "fructosamine",
+      "marker_name": "Fructosamine",
+      "panel_name": "Diabetes",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glycaemic marker (section 5 metabolic: diabetes, prediabetes, insulin resistance).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "hba1c",
+      "marker_name": "HbA1c",
+      "panel_name": "Diabetes",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glycaemic marker (section 5 metabolic: diabetes, prediabetes, insulin resistance).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "insulin_fasting",
+      "marker_name": "Insulin - Fasting",
+      "panel_name": "Diabetes",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glycaemic marker (section 5 metabolic: diabetes, prediabetes, insulin resistance).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "chloride",
+      "marker_name": "Chloride",
+      "panel_name": "Electrolytes",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Electrolyte/mineral; fits no domain, mapped to nutrition_lifestyle (intake and hydration).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "sodium",
+      "marker_name": "Sodium",
+      "panel_name": "Electrolytes",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Electrolyte reflecting diet and hydration.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "sodium",
+      "marker_name": "Sodium",
+      "panel_name": "Electrolytes",
+      "domain": "cardiovascular",
+      "is_primary": false,
+      "rationale": "Sodium relates to blood pressure.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "serum_copper",
+      "marker_name": "Serum Copper",
+      "panel_name": "Electrolytes",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Essential trace element; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "serum_zinc",
+      "marker_name": "Serum Zinc",
+      "panel_name": "Electrolytes",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Essential trace element; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "percent_transferrin_saturation",
+      "marker_name": "% Transferrin Saturation",
+      "panel_name": "Iron Deficiency",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Iron status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "ferritin",
+      "marker_name": "Ferritin",
+      "panel_name": "Iron Deficiency",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Iron stores; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "ferritin",
+      "marker_name": "Ferritin",
+      "panel_name": "Iron Deficiency",
+      "domain": "liver",
+      "is_primary": false,
+      "rationale": "Ferritin rises in liver disease and iron overload.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "iron",
+      "marker_name": "Iron",
+      "panel_name": "Iron Deficiency",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Iron status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "total_iron_binding_capacity",
+      "marker_name": "Total Iron Binding Capacity (TIBC)",
+      "panel_name": "Iron Deficiency",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Iron status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "unsaturated_iron_binding_capacity",
+      "marker_name": "Unsaturated Iron Binding Capacity",
+      "panel_name": "Iron Deficiency",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Iron status; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "mean_platelet_volume",
+      "marker_name": "Mean Platelet Volume (MPV)",
+      "panel_name": "Hematology",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Platelet index; haemostasis/thrombotic risk mapped to cardiovascular.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "platelet_distribution_width",
+      "marker_name": "Platelet Distribution Width (PDW)",
+      "panel_name": "Hematology",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Platelet index; haemostasis/thrombotic risk mapped to cardiovascular.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "platelet_to_large_cell_ratio",
+      "marker_name": "Platelet to Large Cell Ratio (PLCR)",
+      "panel_name": "Hematology",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Platelet index; haemostasis/thrombotic risk mapped to cardiovascular.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "plateletcrit",
+      "marker_name": "Plateletcrit (PCT)",
+      "panel_name": "Hematology",
+      "domain": "cardiovascular",
+      "is_primary": true,
+      "rationale": "Platelet index; haemostasis/thrombotic risk mapped to cardiovascular.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urinary_microalbumin",
+      "marker_name": "Urinary Microalbumin",
+      "panel_name": "Diabetes",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Early diabetic kidney damage marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "urinary_microalbumin",
+      "marker_name": "Urinary Microalbumin",
+      "panel_name": "Diabetes",
+      "domain": "cardiovascular",
+      "is_primary": false,
+      "rationale": "Also a cardiovascular risk marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "serum_alb_globulin_ratio",
+      "marker_name": "Serum alb/globulin ratio",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver synthetic function marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "serum_alb_globulin_ratio",
+      "marker_name": "Serum alb/globulin ratio",
+      "panel_name": "Liver",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects nutritional/protein status.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "alpha_1_antitrypsin",
+      "marker_name": "Alpha-1-Antitrypsin (AAT)",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "alkaline_phosphatase",
+      "marker_name": "Alkaline Phosphatase",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "gamma_glutamyl_transferase",
+      "marker_name": "Gamma Glutamyl Transferase (GGT)",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "protein_total",
+      "marker_name": "Protein – Total",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver synthetic function marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "protein_total",
+      "marker_name": "Protein – Total",
+      "panel_name": "Liver",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects nutritional/protein status.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "albumin_serum",
+      "marker_name": "Albumin – Serum",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver synthetic function marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "albumin_serum",
+      "marker_name": "Albumin – Serum",
+      "panel_name": "Liver",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects nutritional/protein status.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "serum_globulin",
+      "marker_name": "Serum Globulin",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver synthetic function marker.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "serum_globulin",
+      "marker_name": "Serum Globulin",
+      "panel_name": "Liver",
+      "domain": "nutrition_lifestyle",
+      "is_primary": false,
+      "rationale": "Also reflects nutritional/protein status.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "aspartate_aminotransferase",
+      "marker_name": "Aspartate Aminotransferase (SGOT)",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "alanine_transaminase",
+      "marker_name": "Alanine Transaminase (SGPT)",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "vitamin_b3",
+      "marker_name": "Vitamin B3 (Nicotinic Acid)",
+      "panel_name": "Vitamin",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Vitamin level; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "colour",
+      "marker_name": "Colour",
+      "panel_name": "Urine Routine Examination",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Urine physical property; reflects hydration and diet, no domain, mapped to nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "appearance",
+      "marker_name": "Appearance",
+      "panel_name": "Urine Routine Examination",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Urine physical property; reflects hydration and diet, no domain, mapped to nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urinary_glucose",
+      "marker_name": "Urinary Glucose",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glucose/ketone handling; metabolic.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "urine_ketone",
+      "marker_name": "Urine Ketone",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Glucose/ketone handling; metabolic.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "urinary_bilirubin",
+      "marker_name": "Urinary Bilirubin",
+      "panel_name": "Urine Routine Examination",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Urinary bile finding signals liver/biliary disease.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "urobilinogen",
+      "marker_name": "Urobilinogen",
+      "panel_name": "Urine Routine Examination",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Urinary bile finding signals liver/biliary disease.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "bile_salt",
+      "marker_name": "Bile Salt",
+      "panel_name": "Urine Routine Examination",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Urinary bile finding signals liver/biliary disease.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "bile_pigment",
+      "marker_name": "Bile Pigment",
+      "panel_name": "Urine Routine Examination",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Urinary bile finding signals liver/biliary disease.",
+      "needs_review": false
+    },
+    {
+      "marker_code": "urine_blood",
+      "marker_name": "Urine Blood",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "nitrite",
+      "marker_name": "Nitrite",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "leucocyte_esterase",
+      "marker_name": "Leucocyte Esterase",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "mucus",
+      "marker_name": "Mucus",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "red_blood_cells",
+      "marker_name": "Red Blood Cells",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urinary_leucocytes",
+      "marker_name": "Urinary Leucocytes",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "epithelial_cells",
+      "marker_name": "Epithelial Cells",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "casts",
+      "marker_name": "Casts",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "crystals",
+      "marker_name": "Crystals",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "bacteria",
+      "marker_name": "Bacteria",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "yeast",
+      "marker_name": "Yeast",
+      "panel_name": "Urine Routine Examination",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "parasite",
+      "marker_name": "Parasite",
+      "panel_name": "Urine Routine Examination",
+      "domain": "gut",
+      "is_primary": true,
+      "rationale": "Parasite finding; gut.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "specific_gravity",
+      "marker_name": "Specific Gravity",
+      "panel_name": "Urine Routine Examination",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Urine physical property; reflects hydration and diet, no domain, mapped to nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "ph",
+      "marker_name": "pH",
+      "panel_name": "Urine Routine Examination",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Urine physical property; reflects hydration and diet, no domain, mapped to nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "volume",
+      "marker_name": "Volume",
+      "panel_name": "Urine Routine Examination",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Urine physical property; reflects hydration and diet, no domain, mapped to nutrition_lifestyle.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urinary_protein",
+      "marker_name": "Urinary Protein",
+      "panel_name": "Urine",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Kidney finding (renal grouped under metabolic).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urinary_protein",
+      "marker_name": "Urinary Protein",
+      "panel_name": "Urine",
+      "domain": "cardiovascular",
+      "is_primary": false,
+      "rationale": "Proteinuria raises cardiovascular risk.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "urinary_leucocytes_urine",
+      "marker_name": "URINARY LEUCOCYTES (PUS CELLS)",
+      "panel_name": "Urine",
+      "domain": "metabolic",
+      "is_primary": true,
+      "rationale": "Urinary tract / kidney finding with no domain; mapped to metabolic with the renal group.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "bilirubin_direct",
+      "marker_name": "Bilirubin - Direct",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "bilirubin_indirect",
+      "marker_name": "Bilirubin - Indirect",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "bilirubin_total",
+      "marker_name": "Bilirubin - Total",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "sgot_sgpt_ratio",
+      "marker_name": "SGOT/SGPT Ratio",
+      "panel_name": "Liver",
+      "domain": "liver",
+      "is_primary": true,
+      "rationale": "Liver marker (section 5 liver: abnormal liver markers).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "silver",
+      "marker_name": "Silver",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "aluminium",
+      "marker_name": "Aluminium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Toxic metal exposure; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "aluminium",
+      "marker_name": "Aluminium",
+      "panel_name": "Toxins",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Neurotoxic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "arsenic",
+      "marker_name": "Arsenic",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "barium",
+      "marker_name": "Barium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "beryllium",
+      "marker_name": "Beryllium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "bismuth",
+      "marker_name": "Bismuth",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "cadmium",
+      "marker_name": "Cadmium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "cobalt",
+      "marker_name": "Cobalt",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Essential trace element; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "chromium",
+      "marker_name": "Chromium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Essential trace element; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "caesium",
+      "marker_name": "Caesium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "mercury",
+      "marker_name": "Mercury",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Toxic metal exposure; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "mercury",
+      "marker_name": "Mercury",
+      "panel_name": "Toxins",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Neurotoxic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "manganese",
+      "marker_name": "Manganese",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Essential trace element; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "molybdenum",
+      "marker_name": "Molybdenum",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Essential trace element; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "nickel",
+      "marker_name": "Nickel",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "lead",
+      "marker_name": "Lead",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Toxic metal exposure; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "lead",
+      "marker_name": "Lead",
+      "panel_name": "Toxins",
+      "domain": "brain_mental",
+      "is_primary": false,
+      "rationale": "Neurotoxic.",
+      "needs_review": true
+    },
+    {
+      "marker_code": "antimony",
+      "marker_name": "Antimony",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "selenium",
+      "marker_name": "Selenium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Essential trace element; nutrition_lifestyle (deficiencies).",
+      "needs_review": false
+    },
+    {
+      "marker_code": "tin",
+      "marker_name": "Tin",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "strontium",
+      "marker_name": "Strontium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "thallium",
+      "marker_name": "Thallium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "uranium",
+      "marker_name": "Uranium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    },
+    {
+      "marker_code": "vanadium",
+      "marker_name": "Vanadium",
+      "panel_name": "Toxins",
+      "domain": "nutrition_lifestyle",
+      "is_primary": true,
+      "rationale": "Environmental toxin / heavy metal / trace element; no toxicology domain, mapped to nutrition_lifestyle (harmful exposures and habits).",
+      "needs_review": true
+    }
+  ]
+}

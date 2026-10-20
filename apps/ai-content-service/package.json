@@ -13,6 +13,7 @@
     "db:push": "bunx drizzle-kit push",
     "db:seed": "bun run src/db/seed.ts",
     "db:seed-reference": "bun run src/db/seed-reference.ts",
+    "db:seed-rro-domain": "bun run src/db/seed-rro-domain.ts",
     "db:studio": "bunx drizzle-kit studio",
     "usage:report": "bun run src/scripts/usage-report.ts",
     "gold:eval": "LOG_LEVEL=fatal bun run src/scripts/gold-eval.ts"
