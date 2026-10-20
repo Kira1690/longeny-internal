@@ -1,4 +1,4 @@
-import { NotFoundError, ServiceUnavailableError } from '@longeny/errors';
+import { BadRequestError, NotFoundError, ServiceUnavailableError } from '@longeny/errors';
 import { type RroState, UserRole } from '@longeny/types';
 import { ServiceCallError, createLogger, createServiceClient } from '@longeny/utils';
 import { config } from '../config/index.js';
@@ -60,6 +60,11 @@ export class ProfileAccessService {
     } catch (error) {
       if (error instanceof ServiceCallError && error.status === 404) {
         throw new NotFoundError('Profile');
+      }
+      // user-provider validates the ids it is given; a malformed one is the caller's mistake (400),
+      // not an outage of the profile service (503).
+      if (error instanceof ServiceCallError && error.status === 400) {
+        throw new BadRequestError('The profile id is not valid');
       }
       logger.error({ error, profileId }, 'Profile resolution failed');
       throw new ServiceUnavailableError('user-provider-service');

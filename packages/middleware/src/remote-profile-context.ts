@@ -96,6 +96,12 @@ export const remoteProfileContext = (options: RemoteProfileContextOptions) => {
           set.status = 404;
           return errorEnvelope('NOT_FOUND', 'Profile not found');
         }
+        // user-provider validates the ids it is given: a header that is not a profile id is the
+        // caller's mistake (400), not an outage of the profile service (503).
+        if (error instanceof ServiceCallError && error.status === 400) {
+          set.status = 400;
+          return errorEnvelope('VALIDATION_ERROR', `${ACTIVE_PROFILE_HEADER} must be a profile id`);
+        }
         set.status = 503;
         return errorEnvelope('SERVICE_UNAVAILABLE', 'Profile context could not be established');
       }

@@ -1,108 +1,87 @@
 /**
- * Report sections, end to end (Week 10, test plan 6.1 – 6.3).
+ * Report sections, end to end (Week 10, test plan 6.1 – 6.3) — on the testing improvement
+ * principle (prep/testing/README.md): zero mock, zero stub, zero seeding.
  *
- * Real services, real PostgreSQL, S3 on LocalStack. The narrative writer is the
- * deterministic one (RRO_AI_PROVIDER=rules, the default), so no model is called;
- * the model writer is covered in test/report-sections.test.ts.
+ * Real services, real PostgreSQL, S3 on LocalStack. Accounts, providers, the profile and the
+ * booking come from the real routes; the report goes declare → PUT to the presigned URL →
+ * complete → reader worker; readings come from POST /reports/:id/extract. The narrative writer is
+ * the deterministic one (RRO_AI_PROVIDER=rules, the default), so no model is called; the model
+ * writer is covered in test/report-sections.test.ts and, against the real model, by
+ * real-pipeline.e2e.ts.
  *
- * Needs user-provider :3002, booking :3003, ai-content :3004 (or TEST_BASE_URL), LocalStack.
+ * Needs auth, user-provider, booking, ai-content, LocalStack.
  *
  *   set -a; source .env; set +a
  *   bun run apps/ai-content-service/test/report-sections.e2e.ts
  */
-import crypto from 'node:crypto';
-import jwt from 'jsonwebtoken';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import postgres from 'postgres';
+import type { Json, Provider } from '../../../testing/real-api.js';
 
+// The shared toolkit reads TEST_BASE_URL as "the service under test" and uses it for user-provider
+// calls. Here the service under test is ai-content, so the toolkit is pointed at user-provider and
+// the ai-content base is kept aside.
 const AI = process.env.TEST_BASE_URL ?? 'http://localhost:3004';
-const USER_PROVIDER = process.env.USER_PROVIDER_SERVICE_URL ?? 'http://localhost:3002';
-const BOOKING = process.env.BOOKING_SERVICE_URL ?? 'http://localhost:3003';
+process.env.TEST_BASE_URL = process.env.USER_PROVIDER_URL ?? 'http://localhost:3002';
+const {
+  BOOKING,
+  UP,
+  check,
+  clearRateLimit,
+  createProfile,
+  db,
+  deactivateProfile,
+  expectRevoked,
+  finish,
+  http,
+  loginSuperAdmin,
+  makeProvider,
+  register,
+  requireServices,
+  section,
+  waitFor,
+  withPermissions,
+} = await import('../../../testing/real-api.js');
+const { declareReport, putBytes, waitReport } = await import('./support/real-reports.js');
+
 const S3 = process.env.AWS_ENDPOINT_URL ?? 'http://localhost:4566';
 const BUCKET = process.env.S3_DOCUMENTS_BUCKET ?? 'longeny-documents';
 
-const JWT_SECRET = process.env.JWT_ACCESS_SECRET;
-if (!JWT_SECRET) {
-  console.error('JWT_ACCESS_SECRET missing — did you `source .env`?');
+await requireServices([
+  ['user-provider', UP],
+  ['ai-content', AI],
+  ['booking', BOOKING],
+]);
+try {
+  if (!(await fetch(`${S3}/_localstack/health`)).ok) throw new Error('not ok');
+} catch (err) {
+  console.error(`S3 not reachable at ${S3}: ${err}`);
   process.exit(1);
 }
+await fetch(`${S3}/${BUCKET}`, { method: 'PUT' }); // infrastructure: the bucket exists
 
-const RUN = Date.now().toString(36);
-const OWNER = crypto.randomUUID();
-const OTHER = crypto.randomUUID();
-const PROVIDER = crypto.randomUUID();
-const UNBOOKED = crypto.randomUUID();
+const ai = db('AI_CONTENT_DATABASE_URL');
+const bookingDb = db('BOOKING_DATABASE_URL');
 
-function token(sub: string, extra: Record<string, unknown> = {}) {
-  return jwt.sign(
-    {
-      sub,
-      email: `w10sec-${sub.slice(0, 8)}-${RUN}@longeny.test`,
-      role: 'user',
-      roles: ['user'],
-      permissions: [
-        'profiles:read',
-        'profiles:write',
-        'documents:read',
-        'documents:write',
-        'bookings:read',
-        'bookings:write',
-      ],
-      jti: crypto.randomUUID(),
-      ...extra,
-    },
-    JWT_SECRET as string,
-    { expiresIn: '15m' },
-  );
-}
-const json = { 'Content-Type': 'application/json' };
-const providerPerms = ['documents:read', 'documents:write', 'profiles:read', 'bookings:read'];
-const H = {
-  owner: { Authorization: `Bearer ${token(OWNER)}`, ...json },
-  other: { Authorization: `Bearer ${token(OTHER)}`, ...json },
-  noRead: {
-    Authorization: `Bearer ${token(OWNER, { permissions: ['profiles:read'] })}`,
-    ...json,
-  },
-  provider: {
-    Authorization: `Bearer ${token(PROVIDER, { role: 'provider', roles: ['provider'], permissions: providerPerms })}`,
-    ...json,
-  },
-  unbooked: {
-    Authorization: `Bearer ${token(UNBOOKED, { role: 'provider', roles: ['provider'], permissions: providerPerms })}`,
-    ...json,
-  },
-  none: json,
+// ── actors, all through the product ─────────────────────────────────────────────
+
+const sup = await loginSuperAdmin();
+const owner = await register('owner', 'w10sec');
+const other = await register('other', 'w10sec');
+const noReadAcc = await register('noread', 'w10sec');
+const doctor: Provider = await makeProvider('doc', 'w10sec', { superToken: sup });
+const doctor2: Provider = await makeProvider('doc2', 'w10sec', { superToken: sup });
+const noReadToken = await withPermissions(sup, noReadAcc, ['profiles:read'], 'w10sec-noread');
+const T: Record<string, string | null> = {
+  owner: owner.token,
+  other: other.token,
+  noRead: noReadToken,
+  provider: doctor.token,
+  unbooked: doctor2.token,
+  none: null,
 };
-type Who = keyof typeof H;
-
-let passed = 0;
-let failed = 0;
-function check(name: string, condition: boolean, detail?: unknown) {
-  if (condition) {
-    passed++;
-    console.log(`  ✓ ${name}`);
-  } else {
-    failed++;
-    const shown = detail === undefined ? '' : ` — ${JSON.stringify(detail)?.slice(0, 700)}`;
-    console.log(`  ✗ ${name}${shown}`);
-  }
-}
-
-async function call(method: string, path: string, who: Who = 'owner', body?: unknown) {
-  const profileOnly = path.startsWith('/profiles') && !/\/reports(\?|$|\/)/.test(path);
-  const res = await fetch(`${profileOnly ? USER_PROVIDER : AI}${path}`, {
-    method,
-    headers: H[who],
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  let parsed: any = text;
-  try {
-    parsed = text ? JSON.parse(text) : null;
-  } catch {}
-  return { status: res.status, body: parsed };
-}
+type Who = keyof typeof T;
+const call = (method: string, path: string, who: Who = 'owner', body?: unknown) =>
+  http(method, path, T[who], body, AI);
 
 const LAB_LINES = [
   'City Diagnostics Laboratory',
@@ -123,87 +102,47 @@ async function pdf(lines: string[]): Promise<Uint8Array> {
   return doc.save();
 }
 
+const dadP = await createProfile(owner.token, 'Dad');
+const dad = dadP.id;
+check('fixture: the owner adds their father', Boolean(dad));
+const RUNL = owner.credentialId.slice(0, 6);
+
 async function declare(profileId: string, bytes: Uint8Array) {
-  const r = await call('POST', `/profiles/${profileId}/reports`, 'owner', {
-    title: `Sections report ${RUN}`,
+  return declareReport(AI, owner.token, profileId, bytes, 'application/pdf', {
+    title: `Sections report ${RUNL}`,
     fileName: 'panel.pdf',
-    fileSize: bytes.byteLength,
-    mimeType: 'application/pdf',
     documentType: 'lab_report',
     reportedAt: '2026-09-01',
   });
-  return {
-    id: r.body?.data?.report?.id as string,
-    url: r.body?.data?.upload?.url as string,
-    headers: r.body?.data?.upload?.headers as Record<string, string>,
-  };
 }
-
 async function uploadAndRead(profileId: string, lines: string[]) {
   const bytes = await pdf(lines);
   const rep = await declare(profileId, bytes);
-  await fetch(rep.url, { method: 'PUT', headers: rep.headers, body: bytes });
+  const put = await putBytes(rep, bytes);
   await call('POST', `/reports/${rep.id}/complete`);
-  const until = Date.now() + 20_000;
-  let last: any;
-  while (Date.now() < until) {
-    last = (await call('GET', `/reports/${rep.id}`)).body?.data;
-    if (last?.processing_status === 'read' || last?.processing_status === 'failed') break;
-    await Bun.sleep(250);
-  }
-  return { id: rep.id, status: last?.processing_status as string };
+  const last = await waitReport(AI, owner.token, rep.id);
+  return { id: rep.id, status: last?.processing_status as string, put };
 }
-
-for (const [name, url] of [
-  ['ai-content', `${AI}/health`],
-  ['user-provider', `${USER_PROVIDER}/health`],
-  ['booking', `${BOOKING}/health`],
-  ['S3', `${S3}/_localstack/health`],
-] as const) {
-  try {
-    if (!(await fetch(url)).ok) throw new Error('not ok');
-  } catch (err) {
-    console.error(`${name} not reachable at ${url} — start it first.\n  ${err}`);
-    process.exit(1);
-  }
-}
-await fetch(`${S3}/${BUCKET}`, { method: 'PUT' });
-
-const core = postgres(process.env.CORE_DATABASE_URL as string);
-const ai = postgres(process.env.AI_CONTENT_DATABASE_URL as string);
-const bookingDb = postgres(process.env.BOOKING_DATABASE_URL as string);
-
-for (const [id, label] of [
-  [OWNER, 'owner'],
-  [OTHER, 'other'],
-] as const) {
-  await core`
-    INSERT INTO users (auth_id, email, first_name, last_name)
-    VALUES (${id}::uuid, ${`w10sec-${label}-${RUN}@longeny.test`}, 'W10', ${label})
-    ON CONFLICT (auth_id) DO NOTHING
-  `;
-}
-
-let r = await call('POST', '/profiles', 'owner', { relation: 'father', firstName: `Dad-${RUN}` });
-const dad: string = r.body?.data?.id;
-check('fixture: the owner adds their father', r.status === 201 && Boolean(dad), r);
 
 const reportIds: string[] = [];
 let bookingId = '';
+let r: Json;
 
 try {
-  // ── Setup ──────────────────────────────────────────────────────────────────
+  section('Setup — the real upload path');
   const rep = await uploadAndRead(dad, LAB_LINES);
   reportIds.push(rep.id);
+  check('fixture: the bytes were accepted by storage', rep.put === 200, rep.put);
   check('fixture: the report is read', rep.status === 'read', rep);
   const early = await declare(dad, await pdf(LAB_LINES));
   reportIds.push(early.id);
+  check('fixture: a declared (not uploaded) report exists', early.status === 201);
   const empty = await uploadAndRead(dad, BLANK_LINES);
   reportIds.push(empty.id);
   check('fixture: a read report with no values', empty.status === 'read', empty);
 
-  // ── Refusals before anything is written ────────────────────────────────────
-  console.log('\n6.0 Generate — who is refused, and before what');
+  // ── Refusals before anything is written ──────────────────────────────────────
+  section('6.0 Generate — who is refused, and before what');
   const gen = (id: string, who: Who) => call('POST', `/reports/${id}/sections/generate`, who);
   r = await gen(rep.id, 'none');
   check('no token → 401', r.status === 401, r);
@@ -217,6 +156,7 @@ try {
   check('a report id that does not exist → 404', r.status === 404, r);
   r = await call('POST', '/reports/not-a-uuid/sections/generate');
   check('a malformed id → 400', r.status === 400, r);
+  await expectRevoked(owner, 'POST', `/reports/${rep.id}/sections/generate`, undefined, AI);
   r = await gen(early.id, 'owner');
   check(
     'a report that is not read yet → 409 REPORT_STATE',
@@ -236,18 +176,39 @@ try {
   r = await call('POST', `/reports/${rep.id}/extract`);
   check('fixture: readings extracted', r.status === 202 && r.body?.data?.readingsProposed >= 4, r);
 
-  // ── 6.1 One row per section, with order and type ───────────────────────────
-  console.log('\n6.1 The narrative run writes one row per section, with order and type');
+  // ── 6.1 One row per section, with order and type ─────────────────────────────
+  section('6.1 The narrative run writes one row per section, with order and type');
   r = await gen(rep.id, 'owner');
-  const made: any[] = r.body?.data ?? [];
+  const made: Json[] = r.body?.data ?? [];
   check('200 with the sections', r.status === 200 && made.length >= 4, r);
   const rows = await ai`
-    SELECT id, section_type, sort_order, marker_code, title, body, severity, model, prompt_version, profile_id
-      FROM report_sections WHERE document_id = ${rep.id}::uuid ORDER BY sort_order`;
+    SELECT * FROM report_sections WHERE document_id = ${rep.id}::uuid ORDER BY sort_order`;
   check('one row per returned section', rows.length === made.length, {
     rows: rows.length,
     made: made.length,
   });
+  check(
+    'every returned section equals its database row, field for field',
+    made.length === rows.length &&
+      made.every((m, i) => {
+        const d = rows[i];
+        return (
+          m.id === d?.id &&
+          m.report_id === d?.document_id &&
+          m.profile_id === d?.profile_id &&
+          m.section_type === d?.section_type &&
+          m.sort_order === d?.sort_order &&
+          (m.marker_code ?? null) === (d?.marker_code ?? null) &&
+          m.title === d?.title &&
+          m.body === d?.body &&
+          (m.severity ?? null) === (d?.severity ?? null) &&
+          m.model === d?.model &&
+          m.prompt_version === d?.prompt_version &&
+          new Date(m.created_at).getTime() === new Date(d?.created_at).getTime()
+        );
+      }),
+    { made: made[0], row: rows[0] },
+  );
   check(
     'sort_order runs 0..n-1 with no gaps',
     rows.every((x, i) => x.sort_order === i),
@@ -282,13 +243,31 @@ try {
     hba?.severity === 'attention' && /not been confirmed/.test(hba?.body ?? ''),
     hba,
   );
+  const [hbaReading] =
+    await ai`SELECT value, status FROM biomarker_readings WHERE document_id = ${rep.id}::uuid AND marker_code = 'hba1c'`;
+  check(
+    'the HbA1c section matches the proposed reading in the database (6.2, unconfirmed)',
+    Number(hbaReading?.value) === 6.2 &&
+      hbaReading?.status === 'proposed' &&
+      /6\.2/.test(hba?.body ?? ''),
+    { hbaReading, body: hba?.body },
+  );
   check(
     'a marker card exists for HbA1c',
     rows.some((x) => x.section_type === 'marker_card' && x.marker_code === 'hba1c'),
   );
   check('no red flag is written by rules', !rows.some((x) => x.section_type === 'red_flag'));
+  const usageForSections =
+    await ai`SELECT 1 FROM ai_usage WHERE document_id = ${rep.id}::uuid AND purpose = 'report_sections'`;
+  check(
+    'the deterministic writer calls no model, so no model usage row exists',
+    usageForSections.length === 0,
+  );
 
   const firstIds = new Set(rows.map((x) => x.id));
+  const siblingBefore = (
+    await ai`SELECT count(*)::int AS n FROM report_sections WHERE document_id IN (${early.id}::uuid, ${empty.id}::uuid)`
+  )[0]?.n;
   r = await gen(rep.id, 'owner');
   const again = await ai`SELECT id FROM report_sections WHERE document_id = ${rep.id}::uuid`;
   check(
@@ -296,16 +275,32 @@ try {
     r.status === 200 && again.length === rows.length && again.every((x) => !firstIds.has(x.id)),
     { before: rows.length, after: again.length },
   );
+  check(
+    'and touches no other report’s sections',
+    siblingBefore === 0 &&
+      (
+        await ai`SELECT count(*)::int AS n FROM report_sections WHERE document_id IN (${early.id}::uuid, ${empty.id}::uuid)`
+      )[0]?.n === 0,
+  );
 
-  // ── 6.2 Filter by type, data only ──────────────────────────────────────────
-  console.log('\n6.2 GET /reports/:id/sections?type= returns that type only, data only');
+  // ── 6.2 Filter by type, data only ────────────────────────────────────────────
+  section('6.2 GET /reports/:id/sections?type= returns that type only, data only');
+  const dbNow =
+    await ai`SELECT * FROM report_sections WHERE document_id = ${rep.id}::uuid ORDER BY sort_order`;
   r = await call('GET', `/reports/${rep.id}/sections?type=flag`);
-  const flags: any[] = r.body?.data ?? [];
+  const flags: Json[] = r.body?.data ?? [];
   check('200, an array', r.status === 200 && Array.isArray(r.body?.data), r);
   check(
     'only flags, and at least one',
     flags.length > 0 && flags.every((x) => x.section_type === 'flag'),
     flags,
+  );
+  check(
+    'the flags are exactly the flag rows in the database',
+    flags.length === dbNow.filter((x) => x.section_type === 'flag').length &&
+      flags.every((f) =>
+        dbNow.some((d) => d.id === f.id && d.title === f.title && d.body === f.body),
+      ),
   );
   check(
     'data only: no layout, no template, no extra keys on the envelope',
@@ -317,10 +312,10 @@ try {
     flags.every((x, i) => i === 0 || (flags[i - 1]?.sort_order ?? 0) < x.sort_order),
   );
   r = await call('GET', `/reports/${rep.id}/sections`);
-  const all: any[] = r.body?.data ?? [];
+  const all: Json[] = r.body?.data ?? [];
   check(
-    'no filter: everything, in order',
-    all.length === rows.length && all.every((x, i) => x.sort_order === i),
+    'no filter: everything, in order, equal to the database',
+    all.length === dbNow.length && all.every((x, i) => x.sort_order === i && x.id === dbNow[i]?.id),
     all.map((x) => x.sort_order),
   );
   r = await call('GET', `/reports/${rep.id}/sections?type=summary`);
@@ -335,9 +330,14 @@ try {
     r.status === 200 && r.body?.data?.length === 0,
     r,
   );
+  r = await call('GET', '/reports/not-a-uuid/sections');
+  check('a malformed id → 400', r.status === 400, r);
+  r = await call('GET', `/reports/${crypto.randomUUID()}/sections`);
+  check('a report that does not exist → 404', r.status === 404, r);
+  await expectRevoked(owner, 'GET', `/reports/${rep.id}/sections`, undefined, AI);
 
-  // ── 6.3 Cross-account 404; provider access via the resolver ────────────────
-  console.log('\n6.3 Cross-account 404; provider access through the resolver');
+  // ── 6.3 Cross-account 404; provider access via the resolver ──────────────────
+  section('6.3 Cross-account 404; provider access through the resolver');
   const path = `/reports/${rep.id}/sections`;
   r = await call('GET', path, 'other');
   const otherBody = JSON.stringify(r.body).replace(/"timestamp":"[^"]+"/, '');
@@ -354,20 +354,42 @@ try {
   check('no token: GET → 401', r.status === 401, r);
   r = await call('GET', path, 'noRead');
   check('a token without documents:read: GET → 403', r.status === 403, r);
+  check(
+    'none of the refusals changed the rows',
+    JSON.stringify(
+      (
+        await ai`SELECT id, body FROM report_sections WHERE document_id = ${rep.id}::uuid ORDER BY sort_order`
+      ).map((x) => x.id),
+    ) === JSON.stringify(dbNow.map((x) => x.id)),
+  );
 
-  const booked = await fetch(`${BOOKING}/bookings`, {
-    method: 'POST',
-    headers: { ...H.owner, 'X-Active-Profile-Id': dad },
-    body: JSON.stringify({
-      providerId: PROVIDER,
+  const booked = await http(
+    'POST',
+    '/bookings',
+    owner.token,
+    {
+      providerId: doctor.credentialId,
       sessionType: 'consultation',
       startTime: new Date(Date.now() + 86_400_000).toISOString(),
       endTime: new Date(Date.now() + 90_000_000).toISOString(),
       timezone: 'Asia/Kolkata',
-    }),
-  });
-  bookingId = ((await booked.json()) as any)?.data?.id ?? '';
-  check('fixture: the family books the provider for the father', booked.status === 201, bookingId);
+    },
+    BOOKING,
+    { 'X-Active-Profile-Id': dad },
+  );
+  bookingId = booked.body?.data?.id ?? '';
+  check(
+    'fixture: the family books the provider for the father',
+    booked.status === 201,
+    booked.body,
+  );
+  const [bk] =
+    await bookingDb`SELECT profile_id, provider_id FROM bookings WHERE id = ${bookingId}::uuid`;
+  check(
+    'the booking row names the father and the provider',
+    bk?.profile_id === dad && bk?.provider_id === doctor.credentialId,
+    bk,
+  );
 
   r = await call('GET', path, 'provider');
   check(
@@ -380,23 +402,84 @@ try {
   r = await call('GET', path, 'unbooked');
   check('an unbooked provider is still refused', r.status === 404, r);
 
-  // ── PHI audit ──────────────────────────────────────────────────────────────
-  console.log('\nAudit — every read and generate leaves a row');
-  await Bun.sleep(500);
-  const audit = await ai`
-    SELECT action, actor_id, success, status_code, profile_id FROM phi_access_log
-     WHERE resource_id = ${rep.id} AND action LIKE 'report_sections.%'`;
+  // ── Rate limit ───────────────────────────────────────────────────────────────
+  section('Limiter — generate is 10 per minute per account');
+  await clearRateLimit('report_sections.generate', owner.credentialId);
+  let okCount = 0;
+  for (let i = 0; i < 10; i++) if ((await gen(rep.id, 'owner')).status === 200) okCount++;
+  check('ten generates are answered normally', okCount === 10, okCount);
+  const idsBefore429 = (
+    await ai`SELECT id FROM report_sections WHERE document_id = ${rep.id}::uuid ORDER BY sort_order`
+  )
+    .map((x) => x.id)
+    .join();
+  r = await gen(rep.id, 'owner');
+  check('the eleventh within the minute → 429', r.status === 429, r);
+  check(
+    'and it did not rewrite the sections',
+    (
+      await ai`SELECT id FROM report_sections WHERE document_id = ${rep.id}::uuid ORDER BY sort_order`
+    )
+      .map((x) => x.id)
+      .join() === idsBefore429,
+  );
+  await clearRateLimit('report_sections.generate', owner.credentialId);
+
+  // ── PHI audit ────────────────────────────────────────────────────────────────
+  section('Audit — every read and generate leaves a row');
+  const audit = await waitFor(
+    () =>
+      ai`SELECT action, actor_id, success, status_code, profile_id FROM phi_access_log WHERE resource_id = ${rep.id} AND action LIKE 'report_sections.%'`,
+    (a) =>
+      a.some(
+        (x) =>
+          x.action === 'report_sections.list' &&
+          x.actor_id === other.credentialId &&
+          x.status_code === 404,
+      ) && a.some((x) => x.status_code === 429),
+  );
   const has = (action: string, actor: string, status: number) =>
     audit.some((a) => a.action === action && a.actor_id === actor && a.status_code === status);
-  check('owner read audited', has('report_sections.list', OWNER, 200), audit.length);
-  check('owner generate audited', has('report_sections.generate', OWNER, 200));
-  check('provider read audited', has('report_sections.list', PROVIDER, 200));
-  check('a refused stranger is audited too', has('report_sections.list', OTHER, 404));
+  check('owner read audited', has('report_sections.list', owner.credentialId, 200), audit.length);
+  check('owner generate audited', has('report_sections.generate', owner.credentialId, 200));
+  check('provider read audited', has('report_sections.list', doctor.credentialId, 200));
+  check('provider generate audited', has('report_sections.generate', doctor.credentialId, 200));
+  check('a refused stranger is audited too', has('report_sections.list', other.credentialId, 404));
+  check(
+    'a refused unbooked provider is audited too',
+    has('report_sections.list', doctor2.credentialId, 404),
+  );
+  check(
+    'the stranger’s refused generate is audited',
+    has('report_sections.generate', other.credentialId, 404),
+  );
+  check(
+    'the 429 is audited as a refusal',
+    audit.some((a) => a.status_code === 429 && a.success === false),
+  );
   check(
     'audit rows name the father’s profile',
     audit.filter((a) => a.status_code === 200).every((a) => a.profile_id === dad),
   );
+
+  // ── Inactive profile ─────────────────────────────────────────────────────────
+  section('A deactivated profile’s report has no sections route');
+  const del = await deactivateProfile(owner.token, dad);
+  check('the profile is deactivated through DELETE /profiles/:id', del.status === 200, del);
+  r = await call('GET', path, 'owner');
+  check('GET sections → 404', r.status === 404, r);
+  r = await gen(rep.id, 'owner');
+  check('POST generate → 404', r.status === 404, r);
+  r = await call('GET', path, 'provider');
+  check('and for the booked provider too → 404', r.status === 404, r);
+  check(
+    'the stored sections were left alone',
+    (
+      await ai`SELECT count(*)::int AS n FROM report_sections WHERE document_id = ${rep.id}::uuid`
+    )[0]?.n === rows.length,
+  );
 } finally {
+  // ── Teardown: this run's own rows ──
   if (reportIds.length > 0) {
     const ids = reportIds.filter(Boolean);
     await ai`DELETE FROM report_sections WHERE document_id IN ${ai(ids)}`;
@@ -405,11 +488,5 @@ try {
     await ai`DELETE FROM documents WHERE id IN ${ai(ids)}`;
   }
   if (bookingId) await bookingDb`DELETE FROM bookings WHERE id = ${bookingId}::uuid`;
-  if (dad) await fetch(`${USER_PROVIDER}/profiles/${dad}`, { method: 'DELETE', headers: H.owner });
-  await core.end();
-  await ai.end();
-  await bookingDb.end();
 }
-
-console.log(`\n=== RESULT: ${passed} passed, ${failed} failed ===\n`);
-process.exit(failed === 0 ? 0 : 1);
+await finish();

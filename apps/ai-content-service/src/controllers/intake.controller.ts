@@ -11,7 +11,7 @@ interface SubmitCtx {
 
 interface ReadCtx {
   params: { profileId: string };
-  query: { version?: string };
+  query: { version?: number | string };
   store: RequestContext;
 }
 

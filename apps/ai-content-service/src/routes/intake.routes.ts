@@ -166,8 +166,15 @@ export function createIntakeRoutes(controller: IntakeController) {
 
       .get('/:profileId', controller.get, {
         beforeHandle: permissionGuard('intake:read'),
+        params: t.Object({ profileId: t.String({ format: 'uuid' }) }),
         query: t.Object({
-          version: t.Optional(t.String({ description: 'Specific version; omit for the latest' })),
+          version: t.Optional(
+            t.Numeric({
+              minimum: 1,
+              multipleOf: 1,
+              description: 'Specific version; omit for the latest',
+            }),
+          ),
         }),
         detail: {
           tags: TAGS,
@@ -184,6 +191,7 @@ export function createIntakeRoutes(controller: IntakeController) {
 
       .get('/:profileId/history', controller.history, {
         beforeHandle: permissionGuard('intake:read'),
+        params: t.Object({ profileId: t.String({ format: 'uuid' }) }),
         detail: {
           tags: TAGS,
           summary: 'List intake versions for a profile',
