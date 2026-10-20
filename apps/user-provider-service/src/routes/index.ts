@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import type { AdminController } from '../controllers/admin.controller.js';
 import type { CarePlanController } from '../controllers/care-plan.controller.js';
 import type { CareTeamController } from '../controllers/care-team.controller.js';
+import type { CareTrackingController } from '../controllers/care-tracking.controller.js';
 import type { InternalController } from '../controllers/internal.controller.js';
 import type { MarketplaceController } from '../controllers/marketplace.controller.js';
 import type { OnboardingController } from '../controllers/onboarding.controller.js';
@@ -14,6 +15,10 @@ import type { ProfileService } from '../services/profile.service.js';
 import { createAdminRoutes } from './admin.routes.js';
 import { createCarePlanInternalRoutes, createCarePlanRoutes } from './care-plan.routes.js';
 import { createCareTeamInternalRoutes, createCareTeamRoutes } from './care-team.routes.js';
+import {
+  createCareTrackingInternalRoutes,
+  createCareTrackingRoutes,
+} from './care-tracking.routes.js';
 import { createInternalRoutes } from './internal.routes.js';
 import { createMarketplaceRoutes } from './marketplace.routes.js';
 import { createOnboardingRoutes } from './onboarding.routes.js';
@@ -34,6 +39,7 @@ interface Controllers {
   profile: ProfileController;
   carePlan: CarePlanController;
   careTeam: CareTeamController;
+  careTracking: CareTrackingController;
   rroConfirm: RroConfirmController;
   /** The service itself, for middleware that must re-check ownership. */
   profileService: ProfileService;
@@ -53,5 +59,7 @@ export function buildRoutes(controllers: Controllers) {
     .use(createCareTeamInternalRoutes(controllers.careTeam))
     .use(createCarePlanRoutes(controllers.carePlan))
     .use(createCarePlanInternalRoutes(controllers.carePlan))
+    .use(createCareTrackingRoutes(controllers.careTracking))
+    .use(createCareTrackingInternalRoutes(controllers.careTracking))
     .use(createOnboardingRoutes(controllers.onboarding));
 }

@@ -35,3 +35,13 @@ DROP TRIGGER IF EXISTS caregiver_consent_audit_append_only ON caregiver_consent_
 CREATE TRIGGER caregiver_consent_audit_append_only
   BEFORE UPDATE OR DELETE ON caregiver_consent_audit
   FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();
+
+DROP TRIGGER IF EXISTS clinician_note_append_only ON clinician_note;
+CREATE TRIGGER clinician_note_append_only
+  BEFORE UPDATE OR DELETE ON clinician_note
+  FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();
+
+DROP TRIGGER IF EXISTS care_plan_check_in_append_only ON care_plan_check_in;
+CREATE TRIGGER care_plan_check_in_append_only
+  BEFORE UPDATE OR DELETE ON care_plan_check_in
+  FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();

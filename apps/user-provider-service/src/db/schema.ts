@@ -1448,3 +1448,145 @@ export const care_plan_versions = pgTable(
     index('care_plan_versions_plan_idx').on(table.care_plan_id, table.status),
   ],
 );
+
+// ─────────────────────────────────────────────────────────────
+// CARE PLAN TASKS, CLINICIAN NOTES, CHECK-INS, OUTCOMES (Week 11)
+// ─────────────────────────────────────────────────────────────
+// Framework section 12 steps 7-8 (Intervention, Continuous measurement).
+// Like the Week 10 tables these hold plain uuids rather than foreign keys: the
+// services own the integrity rules, and every row is kept for audit when a
+// profile is deactivated.
+// ─────────────────────────────────────────────────────────────
+
+export const carePlanTaskStatusEnum = pgEnum('care_plan_task_status', ['active', 'superseded']);
+export const checkInSourceEnum = pgEnum('check_in_source', ['patient', 'caregiver', 'clinician']);
+
+/**
+ * One trackable line of an APPROVED care plan version, copied out of the
+ * version's `items` jsonb in the same transaction that approves it. The copy is
+ * what a check-in refers to: `item_key` is the join, and a task is never
+ * edited, only superseded by the next approval, archive or profile deactivation.
+ */
+export const care_plan_task = pgTable(
+  'care_plan_task',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    care_plan_id: uuid('care_plan_id').notNull(),
+    plan_version_id: uuid('plan_version_id').notNull(),
+    version: integer('version').notNull(),
+    item_key: varchar('item_key', { length: 120 }).notNull(),
+    label: varchar('label', { length: 200 }).notNull(),
+    category: varchar('category', { length: 60 }),
+    frequency: varchar('frequency', { length: 20 }).notNull(),
+    target_count: integer('target_count').notNull(),
+    instructions: text('instructions'),
+    status: carePlanTaskStatusEnum('status').default('active').notNull(),
+    active_from: timestamp('active_from', { withTimezone: true }).defaultNow().notNull(),
+    superseded_at: timestamp('superseded_at', { withTimezone: true }),
+  },
+  (table) => [
+    unique('care_plan_task_plan_version_item_unique').on(
+      table.care_plan_id,
+      table.version,
+      table.item_key,
+    ),
+    index('care_plan_task_profile_status_idx').on(table.profile_id, table.status),
+  ],
+);
+
+/** Append-only (trigger in migration 0008): a clinical note is never edited or deleted. */
+export const clinician_note = pgTable(
+  'clinician_note',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    /** users.id of the author. */
+    author_user_id: uuid('author_user_id').notNull(),
+    /** The author's care team role at the time of writing. */
+    author_role: careTeamRoleEnum('author_role').notNull(),
+    body: text('body').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('clinician_note_profile_idx').on(table.profile_id, table.created_at),
+    check('clinician_note_body_length', sql`char_length(${table.body}) BETWEEN 1 AND 5000`),
+  ],
+);
+
+/** Append-only (trigger in migration 0008). One check-in per profile per calendar day. */
+export const care_plan_check_in = pgTable(
+  'care_plan_check_in',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    care_plan_id: uuid('care_plan_id').notNull(),
+    /** users.id of the person who submitted it. */
+    checked_in_by_user_id: uuid('checked_in_by_user_id').notNull(),
+    check_in_date: date('check_in_date').notNull(),
+    /** Array of { item_key, done_count }. */
+    entries: jsonb('entries').default([]).notNull(),
+    wellbeing_score: smallint('wellbeing_score'),
+    note: text('note'),
+    /** Derived from who called, never from the request body. */
+    source: checkInSourceEnum('source').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique('care_plan_check_in_profile_date_unique').on(table.profile_id, table.check_in_date),
+    check(
+      'care_plan_check_in_wellbeing_range',
+      sql`${table.wellbeing_score} IS NULL OR ${table.wellbeing_score} BETWEEN 1 AND 5`,
+    ),
+    check(
+      'care_plan_check_in_note_length',
+      sql`${table.note} IS NULL OR char_length(${table.note}) <= 2000`,
+    ),
+  ],
+);
+
+/** One reminder per profile per day, whoever runs the job: the unique key is the claim. */
+export const check_in_reminder_log = pgTable(
+  'check_in_reminder_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    reminder_date: date('reminder_date').notNull(),
+    /** pending while the send is in flight, then sent or failed. */
+    notification_status: varchar('notification_status', { length: 20 }).notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique('check_in_reminder_log_profile_date_unique').on(table.profile_id, table.reminder_date),
+  ],
+);
+
+/**
+ * A measured period for one profile. Computed once and never replaced: the
+ * Week 13 outcomes report reads these rows rather than recomputing history.
+ */
+export const profile_outcome = pgTable(
+  'profile_outcome',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    period_start: date('period_start').notNull(),
+    period_end: date('period_end').notNull(),
+    /** 0-100, null when the period had no tasks to measure. */
+    adherence_pct: decimal('adherence_pct', { precision: 5, scale: 2 }),
+    check_in_count: integer('check_in_count').notNull(),
+    rro_state: rroStateEnum('rro_state').notNull(),
+    /** { domain: status } at compute time; empty before any domain classification. */
+    domain_statuses: jsonb('domain_statuses').default({}).notNull(),
+    plan_version: integer('plan_version'),
+    computed_at: timestamp('computed_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique('profile_outcome_profile_period_unique').on(
+      table.profile_id,
+      table.period_start,
+      table.period_end,
+    ),
+    index('profile_outcome_profile_idx').on(table.profile_id, table.period_end),
+  ],
+);

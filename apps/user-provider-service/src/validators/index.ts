@@ -453,3 +453,92 @@ export const updateCareTeamMemberSchema = z
 
 /** Query of GET /internal/profiles/:profileId/provider-access. */
 export const providerAccessQuerySchema = z.object({ providerId: z.string().uuid() });
+
+// ── Week 11: tasks, notes, check-ins, adherence, outcomes ──
+
+/** A real calendar date, YYYY-MM-DD. `2026-02-31` is refused. */
+export const isoDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a date as YYYY-MM-DD')
+  .refine((v) => {
+    const ms = Date.parse(`${v}T00:00:00Z`);
+    return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v;
+  }, 'must be a real calendar date');
+
+const pageQuery = {
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+};
+
+/** GET /profiles/:id/care-plan/tasks */
+export const carePlanTaskQuerySchema = z.object({
+  status: z.enum(['active', 'all']).default('active'),
+});
+
+/** POST /profiles/:id/clinician-notes — append-only; the author and role come from the token. */
+export const clinicianNoteSchema = z.object({ body: z.string().trim().min(1).max(5000) }).strict();
+
+/** GET list routes that are only paged. */
+export const pagedQuerySchema = z.object(pageQuery);
+
+/**
+ * POST /profiles/:id/check-ins. `source` is deliberately not accepted (strict): who the
+ * caller is decides it, never what the caller says about themselves.
+ */
+export const checkInSchema = z
+  .object({
+    check_in_date: isoDateSchema.optional(),
+    entries: z
+      .array(
+        z
+          .object({
+            item_key: carePlanItemSchema.shape.item_key,
+            done_count: z.number().int().min(0).max(1000),
+          })
+          .strict(),
+      )
+      .max(100)
+      .default([]),
+    wellbeing_score: z.number().int().min(1).max(5).optional(),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.entries.forEach((entry, index) => {
+      if (seen.has(entry.item_key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['entries', index, 'item_key'],
+          message: `item_key '${entry.item_key}' appears more than once`,
+        });
+      }
+      seen.add(entry.item_key);
+    });
+  });
+export type CheckInInput = z.infer<typeof checkInSchema>;
+
+/** GET /profiles/:id/check-ins */
+export const checkInListQuerySchema = z.object({
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+  ...pageQuery,
+});
+
+/** GET /profiles/:id/adherence */
+export const adherenceQuerySchema = z.object({
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+});
+
+/** POST /internal/check-ins/run-reminders — `now` evaluates the job as of another instant. */
+export const runRemindersSchema = z.object({ now: z.string().datetime().optional() }).strict();
+
+/** POST /internal/outcomes/compute */
+export const computeOutcomesSchema = z
+  .object({
+    periodStart: isoDateSchema,
+    periodEnd: isoDateSchema,
+    profileId: z.string().uuid().optional(),
+  })
+  .strict();

@@ -22,6 +22,7 @@ import {
   rro_transition,
   users,
 } from '../db/schema.js';
+import { supersedeProfileTasks } from './care-plan-task.service.js';
 import { lookupHash } from './lookup-hash.js';
 import type { MailerService } from './mailer.service.js';
 
@@ -358,6 +359,8 @@ export class ProfileService {
         .update(care_plans)
         .set({ status: 'archived', updated_at: now })
         .where(and(eq(care_plans.profile_id, profileId), eq(care_plans.status, 'active')));
+      // The plan's tasks end with it: nothing is left to check in against.
+      await supersedeProfileTasks(tx, profileId, now);
     });
     return { id: profileId, status: 'inactive' as const };
   }

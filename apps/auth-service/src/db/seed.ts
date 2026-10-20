@@ -198,6 +198,45 @@ const permissionDefs = [
     action: 'approve',
     description: "Approve a care plan version (the profile's lead only)",
   },
+  // ── Tasks, notes, check-ins, adherence (Week 11) ──
+  // Coarse gates again. Who may touch which profile (owner, active team member) and
+  // what each may do is decided from the profile and the membership row in the service.
+  {
+    name: 'care_plan_task:read',
+    resource: 'care_plan_task',
+    action: 'read',
+    description: 'View the tasks of the active care plan for a profile',
+  },
+  {
+    name: 'clinician_note:read',
+    resource: 'clinician_note',
+    action: 'read',
+    description: "Read a patient's clinician notes (care team only)",
+  },
+  {
+    name: 'clinician_note:write',
+    resource: 'clinician_note',
+    action: 'write',
+    description: "Add a clinician note to a patient's record (care team only, append-only)",
+  },
+  {
+    name: 'check_in:read',
+    resource: 'check_in',
+    action: 'read',
+    description: 'View the care plan check-ins of a profile',
+  },
+  {
+    name: 'check_in:write',
+    resource: 'check_in',
+    action: 'write',
+    description: 'Record a care plan check-in for a profile',
+  },
+  {
+    name: 'adherence:read',
+    resource: 'adherence',
+    action: 'read',
+    description: 'View adherence and stored outcomes for a profile',
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -227,6 +266,12 @@ const rolePermissionMap: Record<string, string[]> = {
     // needs no permission at all, it is their family member's data.
     'care_team:read',
     'care_plan:read',
+    // The account holder reads the tasks and records check-ins for themselves and
+    // their dependents. Clinician notes are the team's, so they get none.
+    'care_plan_task:read',
+    'check_in:read',
+    'check_in:write',
+    'adherence:read',
   ],
   provider: [
     'users:read',
@@ -256,6 +301,13 @@ const rolePermissionMap: Record<string, string[]> = {
     'care_plan:read',
     'care_plan:write',
     'care_plan:approve',
+    // Narrowed in the service to the active members of the profile's care team.
+    'care_plan_task:read',
+    'clinician_note:read',
+    'clinician_note:write',
+    'check_in:read',
+    'check_in:write',
+    'adherence:read',
   ],
   admin: permissionDefs.map((p) => p.name),
   super_admin: permissionDefs.map((p) => p.name),

@@ -158,7 +158,9 @@ export function createCarePlanRoutes(controller: CarePlanController) {
       // Elysia requires one parameter name per path position, and the profile
       // routes call it `id`; the audit row still needs the profile, not the plan.
       .onBeforeHandle({ as: 'scoped' }, ({ request, params }) => {
-        requestCtx(request).auditProfileId = (params as { id: string }).id;
+        // `params` is undefined on a parameterless route this scoped hook also reaches.
+        const profileId = (params as { id: string } | undefined)?.id;
+        if (profileId) requestCtx(request).auditProfileId = profileId;
       })
       .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
       // Every request, including each refusal, lands in phi_access_log under the profile.

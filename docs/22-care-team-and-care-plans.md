@@ -320,3 +320,244 @@ Every request to these routes, refusals included, is written to the PHI access l
 ### Service-to-service
 
 `GET /internal/profiles/{profileId}/care-plan/active` (HMAC-signed, not reachable through the gateway) returns the approved, in-effect version of the profile's active plan: `care_plan_id`, `profile_id`, `version`, `title`, `summary`, `items`, `notes_for_patient`, `approved_by`, `approved_at`. It answers 404 when the profile is missing or deactivated, or has no active plan.
+
+---
+
+# Week 11 — tasks, clinician notes, check-ins, adherence, outcomes
+
+Frontend-facing reference for what happens **after** a care plan is approved: the plan becomes a checklist (tasks), the care team keeps notes, the patient or a family member checks in daily, and the platform turns check-ins into an adherence number. Same base path (`/api/v1`), same envelope, same JWT. Paged lists answer `{ "success": true, "data": [...], "pagination": { "page", "limit", "total", "totalPages" } }` and take `?page=` (default 1) and `?limit=` (1 to 100, default 20).
+
+All dates in this section are **UTC calendar dates** written `YYYY-MM-DD`. "Today" is today in UTC; a patient in India checking in before 05:30 local time is still on the previous UTC date, so send `check_in_date` explicitly if your app knows the patient's local date and it differs.
+
+## Who can do what
+
+| Caller | Tasks | Clinician notes | Check-ins | Adherence and outcomes |
+|---|---|---|---|---|
+| Account holder (owner of the profile) | Read active | **No access (403)** | Read, record | Read |
+| Active care team member (any role) | Read, incl. superseded | Read, write | Read, record | Read |
+| Admin | Read, incl. superseded | **403** | **403** | **403** |
+| Anyone else, a pending or removed member, another account | **404** | **404** | **404** | **404** |
+
+"Account holder" means the account that owns the profile, whether the profile is their own or a dependent (a parent, a child). A caller with the permission but no relationship to the profile gets **404**, never 403. A deactivated or unknown profile is 404 for everyone.
+
+Permissions (the token must carry the permission **and** have the relationship above):
+
+| Route | Permission | Roles that hold it |
+|---|---|---|
+| `GET /profiles/{id}/care-plan/tasks` | `care_plan_task:read` | user, provider, admin |
+| `POST /profiles/{id}/clinician-notes` | `clinician_note:write` | provider, admin |
+| `GET /profiles/{id}/clinician-notes` | `clinician_note:read` | provider, admin |
+| `POST /profiles/{id}/check-ins` | `check_in:write` | user, provider, admin |
+| `GET /profiles/{id}/check-ins` | `check_in:read` | user, provider, admin |
+| `GET /profiles/{id}/adherence`, `GET /profiles/{id}/outcomes` | `adherence:read` | user, provider, admin |
+
+These permissions are seeded data (`bun run db:seed` in `auth-service`, idempotent). A token minted before the seed ran does not carry them: log in again.
+
+Every request to these routes, refusals included, is written to the PHI access log under the profile (`care_plan_task.access`, `clinician_note.access`, `check_in.access`, `adherence.access`, `profile_outcome.access`). Each route allows 120 requests a minute per account and then answers **429 `RATE_LIMITED`**.
+
+## Tasks
+
+A task is one line of an **approved** care plan version. They are created in the same transaction that approves the version, copied from the version's `items`, and are what check-ins and adherence refer to through `item_key`. Drafts create nothing.
+
+- Approving version *n+1* supersedes every task of version *n*; the new version's items become the active tasks.
+- Archiving the plan, or deactivating the profile, supersedes all active tasks.
+- A task is never edited. A superseded task keeps its row for history.
+
+### `GET /profiles/{id}/care-plan/tasks`
+
+Query: `status=active` (default) or `status=all`. `all` also returns superseded tasks and is for the care team and admins; the account holder gets **403**. Any other value is 400. Not paged (a version has at most 100 items). Order: newest version first, then `item_key`.
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "3f6b1c1e-8a52-4b9a-9d4e-0a1c2b3d4e5f",
+      "profile_id": "66de1c77-160a-4ca4-b674-53275dc0b66e",
+      "care_plan_id": "5b1f3c52-7d0e-4a1b-9a53-0c1c9f6a2e11",
+      "plan_version_id": "0c7b3f43-6a1e-4d0b-8a52-6f7a9a4f3d10",
+      "version": 2,
+      "item_key": "morning_walk",
+      "label": "Morning walk",
+      "category": "movement",
+      "frequency": "daily",
+      "target_count": 1,
+      "instructions": "20 minutes, flat ground.",
+      "status": "active",
+      "active_from": "2026-10-20T09:00:00.000Z",
+      "superseded_at": null
+    }
+  ]
+}
+```
+
+`frequency` is `daily`, `weekly` or `custom` (as in the care plan). `category` and `instructions` may be `null`. A profile with no approved plan gets `[]`.
+
+## Clinician notes
+
+Free-text notes the care team keeps on a patient. **Append-only**: there is no edit and no delete, in the API or in the database. Notes are never shown to the account holder or to admins.
+
+### `POST /profiles/{id}/clinician-notes`
+
+Body: `{ "body": "…" }`, 1 to 5000 characters after trimming; anything else in the body is rejected (400). The author and the `author_role` come from the token and the caller's seat, never from the body. `author_role` is the care team role **at the time of writing**; changing the member's role later does not rewrite old notes.
+
+```json
+{ "success": true, "data": {
+  "id": "9d2c7e10-4b8a-4c3f-8e21-5a6b7c8d9e0f",
+  "profile_id": "66de1c77-160a-4ca4-b674-53275dc0b66e",
+  "author_user_id": "8a3a0d0e-5d2b-4c44-8d7e-0f4a7c4b1d22",
+  "author_role": "doctor",
+  "body": "Knee swelling reduced since last week. Continue phase 1; review in two weeks.",
+  "created_at": "2026-10-21T10:15:00.000Z"
+} }
+```
+
+Answers **201**. `author_user_id` is a user id; it is not resolved to a name yet.
+
+### `GET /profiles/{id}/clinician-notes`
+
+Paged, newest first. Same note shape.
+
+## Check-ins
+
+One record per profile per day of what was done against the active plan. Once saved a check-in is never changed.
+
+### `POST /profiles/{id}/check-ins`
+
+```json
+{
+  "check_in_date": "2026-10-21",
+  "entries": [
+    { "item_key": "morning_walk", "done_count": 1 },
+    { "item_key": "quad_strength_set", "done_count": 2 }
+  ],
+  "wellbeing_score": 4,
+  "note": "Knee felt stiff in the morning, fine by noon."
+}
+```
+
+| Field | Rule |
+|---|---|
+| `check_in_date` | Optional, default today (UTC). Not in the future and not more than **14 days** ago |
+| `entries` | Optional (default `[]`), at most 100. Each `item_key` must be an **active** task of the profile and appear once. `done_count` is an integer from 0 to 1000 |
+| `wellbeing_score` | Optional integer 1 (worst) to 5 (best) |
+| `note` | Optional, up to 2000 characters. A blank note is stored as `null` |
+
+Unknown fields are rejected with 400. In particular **`source` cannot be sent**: the server sets it from who is calling, `patient` for the owner of their own profile, `caregiver` for the owner of a dependent, `clinician` for a care team member.
+
+Answers **201** with the stored check-in:
+
+```json
+{ "success": true, "data": {
+  "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "profile_id": "66de1c77-160a-4ca4-b674-53275dc0b66e",
+  "care_plan_id": "5b1f3c52-7d0e-4a1b-9a53-0c1c9f6a2e11",
+  "checked_in_by_user_id": "8a3a0d0e-5d2b-4c44-8d7e-0f4a7c4b1d22",
+  "check_in_date": "2026-10-21",
+  "entries": [ { "item_key": "morning_walk", "done_count": 1 } ],
+  "wellbeing_score": 4,
+  "note": "Knee felt stiff in the morning, fine by noon.",
+  "source": "patient",
+  "created_at": "2026-10-21T18:00:00.000Z"
+} }
+```
+
+### `GET /profiles/{id}/check-ins`
+
+Query: optional `from` and `to` (inclusive dates), `page`, `limit`. Newest date first. `from` after `to` is 400 `INVALID_RANGE`.
+
+## Adherence
+
+### `GET /profiles/{id}/adherence`
+
+Query: optional `from` and `to` (inclusive). Default window: the **28 days ending today**. Given only `to`, `from` is 27 days earlier; given only `from`, `to` is today. The window may be at most **366 days**, `to` may not be in the future and `from` may not be after `to` (400 `INVALID_RANGE`).
+
+**How the number is worked out.** Over the plan's **active tasks** and the whole window of *D* days:
+
+| Task frequency | Expected |
+|---|---|
+| `daily` | `target_count` × *D* |
+| `weekly` | `target_count` × ceil(*D* / 7) |
+| `custom` | `target_count` (a total for the window) |
+
+*Done* is the sum of `done_count` for that item across the window's check-ins, **capped at expected** (doing extra never hides a missed item). Per item: `pct = done / expected × 100`. Overall: `overall_pct = total done / total expected × 100`, two decimals. If nothing was expected (no plan, no tasks) `overall_pct` is **`null`, not 0**; show "no plan" rather than "0%". A task with a frequency this maths does not know is left out and listed under `excluded`. The window is not shortened to the day the plan started, so a plan approved yesterday shows a low number over 28 days; show `check_in_count` beside it.
+
+```json
+{ "success": true, "data": {
+  "profile_id": "66de1c77-160a-4ca4-b674-53275dc0b66e",
+  "from": "2026-09-24", "to": "2026-10-21", "days": 28,
+  "check_in_count": 20,
+  "overall_pct": 71.43,
+  "expected_total": 28, "done_total": 20,
+  "items": [
+    { "item_key": "morning_walk", "label": "Morning walk", "frequency": "daily",
+      "target_count": 1, "expected": 28, "done": 20, "pct": 71.43 }
+  ],
+  "excluded": []
+} }
+```
+
+Only the active plan's items appear: when a new version drops an item, its history stops counting.
+
+## Outcomes
+
+A stored measurement per profile per period, for reporting. Rows are written by the platform (see below), never by a client, and a stored row is never recomputed.
+
+### `GET /profiles/{id}/outcomes`
+
+Paged, newest period first.
+
+```json
+{ "success": true, "data": [ {
+  "id": "7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b",
+  "profile_id": "66de1c77-160a-4ca4-b674-53275dc0b66e",
+  "period_start": "2026-10-01", "period_end": "2026-10-28",
+  "adherence_pct": 71.43,
+  "check_in_count": 20,
+  "rro_state": "reverse",
+  "domain_statuses": { "liver": "reverse", "metabolic": "restore" },
+  "plan_version": 2,
+  "computed_at": "2026-10-29T02:00:00.000Z"
+} ], "pagination": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 } }
+```
+
+`adherence_pct` is `null` when the profile had no tasks. `rro_state` and `domain_statuses` are the profile's state **when the row was computed** (`domain_statuses` is `{}` before any domain classification). `plan_version` is the version in effect then, or `null`.
+
+## Errors
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Body or query failed the rules above (the response lists the failing fields, never the values) |
+| 400 | `BAD_REQUEST` | A path id is not a UUID |
+| 400 | `INVALID_CHECK_IN_DATE` | `check_in_date` in the future or more than 14 days ago |
+| 400 | `UNKNOWN_ITEM_KEYS` | An entry names an item that is not an active task (including one from an older plan version). `error.details.unknown_item_keys` lists them; nothing is saved |
+| 400 | `INVALID_RANGE` | `from` after `to`, `to` in the future, or a window over 366 days |
+| 401 | `UNAUTHORIZED` | Missing, invalid, expired or logged-out token |
+| 403 | `FORBIDDEN` | Missing permission, or the relationship does not allow it (see the table at the top) |
+| 404 | `NOT_FOUND` | Profile missing, deactivated, or the caller has no relationship to it |
+| 409 | `CHECK_IN_EXISTS` | A check-in already exists for that profile and date. Nothing is overwritten |
+| 409 | `NO_ACTIVE_CARE_PLAN` | Check-in for a profile that has no active tasks |
+| 429 | `RATE_LIMITED` | More than 120 requests a minute per account |
+
+## Service-to-service routes (HMAC-signed, not reachable through the gateway)
+
+These use the same HMAC scheme as the other `/internal` routes (`X-Service-Name`, `X-Timestamp`, `X-Signature`). A user JWT is not accepted.
+
+### `POST /internal/check-ins/run-reminders`
+
+Sends the missed check-in reminder. Every **active** profile that has at least one active task and has had no check-in for `CHECKIN_REMINDER_AFTER_DAYS` days (counted from the day the plan took effect when there has never been one) gets **one plain email** through its notification targets: it greets the profile by first name and carries no clinical detail. A profile is reminded at most once per UTC day, so a second run the same day sends nothing; deactivated profiles are skipped. A profile with no notification target gets a `failed` row in the reminder log and is tried again the next day. Optional body `{ "now": "<ISO-8601 instant>" }` evaluates the job as of another instant. Returns counts: `evaluated`, `due`, `sent`, `failed`, `already_reminded`, `not_due`, `skipped_inactive`, plus `as_of`, `reminder_date`, `after_days`.
+
+The same job also runs inside `user-provider-service` on a timer.
+
+### `POST /internal/outcomes/compute`
+
+Body `{ "periodStart", "periodEnd", "profileId"? }` (dates `YYYY-MM-DD`, at most 366 days, not in the future). With `profileId`: computes that profile's row (404 if it is missing or deactivated) and returns it as `outcome`. Without: computes a row for every active profile that has an active task or a check-in in the period. **Idempotent**: an existing row for `(profile, periodStart, periodEnd)` is returned exactly as stored and counted under `existing`. Returns `profiles_considered`, `created`, `existing` (and `skipped_inactive` for the batch). The Week 13 outcomes report reads these rows; nothing schedules this route yet.
+
+## Environment variables (backend)
+
+| Variable | Default | Notes |
+|---|---|---|
+| `CHECKIN_REMINDER_AFTER_DAYS` | `2` | Days without a check-in before the reminder is sent (1 to 60) |
+| `CHECKIN_REMINDER_POLL_MS` | `3600000` | How often the in-process reminder job runs. `0` turns it off. It never runs when `NODE_ENV=test` |
+
+Email goes out through the existing `SMTP_*` settings. The frontend needs no new variable.

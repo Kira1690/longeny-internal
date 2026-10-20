@@ -9,6 +9,10 @@
 # Usage:
 #   ./scripts/run-e2e.sh              # start what is needed, run everything, stop what it started
 #   ./scripts/run-e2e.sh --keep       # leave the services running afterwards
+#   ./scripts/run-e2e.sh --real       # DRY RUN of the paid real-pipeline acceptance: prints the cost estimate, exits 0
+#   ./scripts/run-e2e.sh --real --yes-spend
+#                                     # runs ONLY test/real-pipeline.e2e.ts against real Textract + Bedrock (paid);
+#                                     # never part of the default run
 #
 # It never stops a service it did not start, so a dev server you already have on
 # :3002 survives the run.
@@ -19,9 +23,46 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
 KEEP=0
-[[ "${1:-}" == "--keep" ]] && KEEP=1
+REAL=0
+YES_SPEND=0
+for arg in "$@"; do
+  case "$arg" in
+    --keep) KEEP=1 ;;
+    --real) REAL=1 ;;
+    --yes-spend) YES_SPEND=1 ;;
+    *) ;;  # anything else is ignored, as before
+  esac
+done
 
 RED=$'\033[31m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; BOLD=$'\033[1m'; OFF=$'\033[0m'
+
+# ── --real: guards and the cost banner (before anything else is touched) ────────────────────
+
+# internal-notes/ lives next to the repo (BraveLabs/internal-notes), never inside it.
+REAL_ENV_FILE="../internal-notes/aws/env.sh"
+[[ -f "$REAL_ENV_FILE" ]] || REAL_ENV_FILE="internal-notes/aws/env.sh"
+if [[ $YES_SPEND -eq 1 && $REAL -ne 1 ]]; then
+  echo "${RED}--yes-spend only makes sense together with --real${OFF}"
+  exit 2
+fi
+if [[ $REAL -eq 1 ]]; then
+  if [[ ! -f "$REAL_ENV_FILE" ]]; then
+    echo "${RED}${BOLD}--real refused: internal-notes/aws/env.sh not found (the project AWS credentials)${OFF}"
+    exit 1
+  fi
+  echo "${RED}${BOLD}REAL PIPELINE RUN: this makes PAID calls to AWS Textract and Bedrock (Sonnet 4.5).${OFF}"
+  # The estimate is printed by the suite itself so the numbers have one source (no services, no AWS).
+  bun run apps/ai-content-service/test/real-pipeline.e2e.ts --estimate | while IFS= read -r line; do
+    echo "${RED}${BOLD}${line}${OFF}"
+  done
+  echo "${RED}${BOLD}Hard ceiling: the suite aborts above \$${PIPELINE_COST_CEILING_USD:-3.00} of metered cost (PIPELINE_COST_CEILING_USD).${OFF}"
+  if [[ $YES_SPEND -ne 1 ]]; then
+    echo
+    echo "${YELLOW}Dry run: nothing was started, no AWS credentials were loaded, no AWS call was made.${OFF}"
+    echo "To spend this money:  ./scripts/run-e2e.sh --real --yes-spend"
+    exit 0
+  fi
+fi
 
 STARTED_PIDS=()
 LOG_DIR="$(mktemp -d)"
@@ -165,6 +206,12 @@ echo "${BOLD}Phase 1 — schema${OFF}"
   && echo "  payment: migrations applied" \
   || echo "${YELLOW}  payment: migrate reported an issue — continuing${OFF}"
 
+# Roles and permissions are seeded data, not migrated (CARRY-FORWARD D11). A fresh database
+# has none of the Week 11 permissions until this runs; it is idempotent.
+( cd apps/auth-service && bun run db:seed >/dev/null 2>&1 ) \
+  && echo "  auth: roles and permissions seeded (idempotent)" \
+  || echo "${YELLOW}  auth: seed reported an issue — continuing${OFF}"
+
 docker exec -i w7pg psql -U longeny -d longeny_core \
   < apps/user-provider-service/src/db/enforce-append-only.sql >/dev/null 2>&1 \
   && echo "  audit tables (core): append-only triggers installed"
@@ -172,6 +219,79 @@ docker exec -i w7pg psql -U longeny -d longeny_core \
 docker exec -i w7pg psql -U longeny -d longeny_ai_content \
   < apps/ai-content-service/src/db/enforce-append-only.sql >/dev/null 2>&1 \
   && echo "  audit tables (ai-content): append-only triggers installed"
+
+# ── --real: the paid acceptance run, nothing else ────────────────────────────────────────────
+#
+# Only reached with --real --yes-spend. It starts fresh services (ai-content with the PAID
+# providers), runs ONLY test/real-pipeline.e2e.ts in real mode, prints its summary and cost,
+# and stops what it started. Report storage stays on LocalStack (S3_ENDPOINT_URL); no AWS
+# resource is created. The project profile comes from env.sh, loaded in subshells for the
+# ai-content service and the suite only, so no other service ever sees AWS credentials.
+
+BEDROCK_SONNET="global.anthropic.claude-sonnet-4-5-20250929-v1:0"
+
+# Runs "$@" with the real-AWS environment. AWS_ENDPOINT_URL is unset because the SDK sends
+# every client (Textract, Bedrock, STS) to it when set; the LocalStack placeholder keys are
+# unset because they would shadow the profile.
+with_real_aws() {
+  (
+    # shellcheck disable=SC1090
+    source "$REAL_ENV_FILE"
+    unset AWS_ENDPOINT_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+    export RRO_AI_PROVIDER=bedrock REPORT_OCR_PROVIDER=textract
+    export BEDROCK_MODEL_ID_RRO="$BEDROCK_SONNET" BEDROCK_MODEL_ID_EXTRACTION="$BEDROCK_SONNET"
+    export TEXTRACT_REGION=ap-south-1 AWS_ACCOUNT_ID=836533914754
+    export S3_ENDPOINT_URL="${S3_ENDPOINT_URL:-http://localhost:4566}"
+    "$@"
+  )
+}
+
+start_ai_content_real() {
+  if already_listening 3004; then
+    echo "${RED}  ai-content: :3004 is already in use. A real run needs its own ai-content with the paid providers; stop it and re-run.${OFF}"
+    return 1
+  fi
+  with_real_aws env AI_CONTENT_SERVICE_PORT=3004 \
+    bash -c 'cd apps/ai-content-service && exec bun run src/index.ts' > "$LOG_DIR/ai-content.log" 2>&1 &
+  for _ in $(seq 1 20); do
+    sleep 2
+    if healthy_service 3004 ai-content-service; then
+      local pid
+      pid=$(ss -lptnH "sport = :3004" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
+      STARTED_PIDS+=("$pid")
+      echo "  ai-content (Textract + Bedrock, report storage on LocalStack): started on :3004 (pid $pid)"
+      return 0
+    fi
+  done
+  echo "${RED}  ai-content: failed to become healthy (an AWS account guard failure also ends here)${OFF}"
+  tail -8 "$LOG_DIR/ai-content.log"
+  return 1
+}
+
+if [[ $REAL -eq 1 ]]; then
+  echo
+  echo "${BOLD}Real pipeline — services${OFF}"
+  export LOGIN_RATE_LIMIT_MAX="${E2E_LOGIN_RATE_LIMIT_MAX:-1000}"
+  start_service auth-service          AUTH_SERVICE_PORT          3001 auth          || exit 1
+  start_service user-provider-service USER_PROVIDER_SERVICE_PORT 3002 user-provider || exit 1
+  start_ai_content_real || exit 1
+  unset LOGIN_RATE_LIMIT_MAX
+
+  echo
+  echo "${BOLD}Real pipeline — suite (this is the paid part)${OFF}"
+  with_real_aws env PIPELINE_MODE=real \
+    AUTH_URL=http://localhost:3001 USER_PROVIDER_URL=http://localhost:3002 TEST_BASE_URL=http://localhost:3004 \
+    PIPELINE_COST_CEILING_USD="${PIPELINE_COST_CEILING_USD:-3.00}" \
+    bun run apps/ai-content-service/test/real-pipeline.e2e.ts
+  REAL_STATUS=$?
+  echo
+  if [[ $REAL_STATUS -eq 0 ]]; then
+    echo "${GREEN}Real pipeline passed.${OFF}"
+  else
+    echo "${RED}Real pipeline FAILED (exit $REAL_STATUS). Service logs: $LOG_DIR${OFF}"
+  fi
+  exit $REAL_STATUS
+fi
 
 # ── Phase 2 — services ───────────────────────────────────────────────────────
 
@@ -214,6 +334,9 @@ for suite in \
   "care plans|http://localhost:3002|apps/user-provider-service/test/care-plan.e2e.ts" \
   "rro domain schema|http://localhost:3002|apps/user-provider-service/test/rro-domain-schema.e2e.ts" \
   "rro confirm gate|http://localhost:3002|apps/user-provider-service/test/rro-confirm.e2e.ts" \
+  "care plan tasks+notes|http://localhost:3002|apps/user-provider-service/test/care-plan-tasks.e2e.ts" \
+  "check-ins+reminders|http://localhost:3002|apps/user-provider-service/test/check-ins.e2e.ts" \
+  "adherence+outcomes|http://localhost:3002|apps/user-provider-service/test/adherence.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
   "reports timeline|http://localhost:3004|apps/ai-content-service/test/reports-timeline.e2e.ts" \
@@ -255,6 +378,10 @@ done
 [[ -f apps/ai-content-service/test/functional-intake.test.ts ]] && \
   run_suite "functional intake" "http://localhost:3004" \
     bun test apps/ai-content-service/test/functional-intake.test.ts
+
+[[ -f apps/user-provider-service/test/adherence.test.ts ]] && \
+  run_suite "adherence unit" "http://localhost:3002" \
+    bun test apps/user-provider-service/test/adherence.test.ts
 
 [[ -f apps/booking-service/test/calendar-oauth-state.test.ts ]] && \
   run_suite "calendar oauth state" "http://localhost:3003" \

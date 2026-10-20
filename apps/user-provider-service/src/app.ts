@@ -17,6 +17,7 @@ import { UserService } from './services/user.service.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { CarePlanController } from './controllers/care-plan.controller.js';
 import { CareTeamController } from './controllers/care-team.controller.js';
+import { CareTrackingController } from './controllers/care-tracking.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
 import { MarketplaceController } from './controllers/marketplace.controller.js';
 import { OnboardingController } from './controllers/onboarding.controller.js';
@@ -26,8 +27,13 @@ import { ProviderController } from './controllers/provider.controller.js';
 import { RroConfirmController } from './controllers/rro-confirm.controller.js';
 // Controllers
 import { UserController } from './controllers/user.controller.js';
+import { AdherenceService } from './services/adherence.service.js';
+import { CarePlanTaskService } from './services/care-plan-task.service.js';
 import { CarePlanService } from './services/care-plan.service.js';
 import { CareTeamService } from './services/care-team.service.js';
+import { CheckInReminderService } from './services/check-in-reminder.service.js';
+import { CheckInService } from './services/check-in.service.js';
+import { ClinicianNoteService } from './services/clinician-note.service.js';
 import { RroConfirmService } from './services/rro-confirm.service.js';
 import { RroDomainService } from './services/rro-domain.service.js';
 
@@ -62,6 +68,15 @@ export function createApp() {
   const careTeamController = new CareTeamController(careTeam, profileService);
   const rroConfirmController = new RroConfirmController(
     new RroConfirmService(careTeam, profileService, new RroDomainService(profileService)),
+  );
+
+  const checkInReminders = new CheckInReminderService(profileService);
+  const careTrackingController = new CareTrackingController(
+    new CarePlanTaskService(),
+    new ClinicianNoteService(),
+    new CheckInService(),
+    new AdherenceService(profileService),
+    checkInReminders,
   );
 
   // ── Elysia app ──
@@ -99,6 +114,22 @@ export function createApp() {
             {
               name: 'Care Plans',
               description: 'Versioned care plans per profile — draft, approve, archive',
+            },
+            {
+              name: 'Care Plan Tasks',
+              description: 'The trackable lines of the approved care plan',
+            },
+            {
+              name: 'Clinician Notes',
+              description: 'Append-only clinical notes, care team only',
+            },
+            {
+              name: 'Check-ins',
+              description: 'Daily record of what was done against the care plan',
+            },
+            {
+              name: 'Adherence',
+              description: 'Adherence over a window, and stored per-period outcomes',
             },
             { name: 'Providers', description: 'Public provider listings, categories, slots' },
             {
@@ -156,10 +187,11 @@ export function createApp() {
         profile: profileController,
         carePlan: carePlanController,
         careTeam: careTeamController,
+        careTracking: careTrackingController,
         rroConfirm: rroConfirmController,
         profileService,
       }),
     );
 
-  return { app, publisher, userService, profileService };
+  return { app, publisher, userService, profileService, checkInReminders };
 }

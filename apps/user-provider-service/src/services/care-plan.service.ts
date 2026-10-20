@@ -11,6 +11,7 @@ import {
   users,
 } from '../db/schema.js';
 import type { CarePlanContent } from '../validators/index.js';
+import { createTasksForVersion, supersedePlanTasks } from './care-plan-task.service.js';
 import type { ProfileService } from './profile.service.js';
 
 type PlanRow = typeof care_plans.$inferSelect;
@@ -461,6 +462,12 @@ export class CarePlanService {
           .where(eq(care_plans.id, planId))
           .returning();
 
+        // Tasks follow the approval in the same transaction: the previous version's
+        // tasks end and the approved items become the tasks check-ins refer to.
+        const taskTime = new Date();
+        await supersedePlanTasks(tx, planId, taskTime);
+        await createTasksForVersion(tx, profileId, planId, latest, taskTime);
+
         await tx.insert(care_team_audit).values({
           membership_id: lead.id,
           profile_id: profileId,
@@ -513,6 +520,7 @@ export class CarePlanService {
         .set({ status: 'archived', updated_at: new Date() })
         .where(eq(care_plans.id, planId))
         .returning();
+      await supersedePlanTasks(tx, planId, new Date());
 
       // The audit table is keyed on a membership; an admin has none, so the
       // plan id stands in and the actor column still names who acted.

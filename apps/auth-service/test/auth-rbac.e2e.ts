@@ -413,7 +413,9 @@ const unionRows = await sql<{ name: string }[]>`
   WHERE ur.credential_id = ${bravo.id}::uuid
   ORDER BY p.name
 `;
-const expectedUnion = unionRows.map((r) => r.name);
+// Sorted here, with the same comparator as the token side: the database's ORDER BY follows the
+// locale collation, which orders `care_plan:read` and `care_plan_task:read` differently from JS.
+const expectedUnion = unionRows.map((r) => r.name).sort();
 const tokenPermissions = [...(bravoClaims.permissions ?? [])].sort();
 check(
   'permissions are the union of both roles, exactly as the database has them',
