@@ -177,7 +177,7 @@ export class RroBedrockProvider implements RroAiProvider {
  * not — anything that does not parse is a 502, and the schema check that follows
  * decides whether the contents are acceptable.
  */
-function parseJsonObject(text: string): unknown {
+export function parseJsonObject(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const candidate = (fenced?.[1] ?? text).trim();
   const start = candidate.indexOf('{');

@@ -12,14 +12,24 @@ import type {
   RroDomainConfigV1,
   RroRedFlagCode,
 } from '@longeny/types';
+import { createLogger } from '@longeny/utils';
 import { desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../../../db/index.js';
 import { intake_submissions, marker_domain, rro_classifications } from '../../../db/schema.js';
 import { getDictionary } from '../../biomarkers/dictionary.js';
 import { ReadingsService } from '../../readings.service.js';
 import { getActiveDomainConfig } from '../../rro-domain-config.service.js';
+import type { UsageContext } from '../../usage/recorder.js';
+import {
+  type DomainAssessmentProvider,
+  type DomainProviderName,
+  RulesDomainProvider,
+  selectDomainProvider,
+} from './providers/index.js';
 import { RRO_EVIDENCE_RULES_V1, type RroEvidenceRules } from './rules/rro-evidence-rules.v1.js';
 import { scoreDomains } from './score-domains.js';
+
+const logger = createLogger('rro-domain');
 
 export interface ClassifyOptions {
   /** Passed to the benchmark engine (sex- and age-specific reference rows) and to function cut-offs. */
@@ -30,6 +40,17 @@ export interface ClassifyOptions {
   rules?: RroEvidenceRules;
   /** Override the config (tests). Defaults to the active config row. */
   config?: RroDomainConfigV1;
+  /** Override the provider (tests, the eval). Defaults to the one `RRO_AI_PROVIDER` selects. */
+  provider?: DomainAssessmentProvider;
+  /** Who and what the model call is for, for usage metering. Ids only. */
+  usage?: UsageContext;
+}
+
+/** The raw evidence for a profile, plus the config it is assessed under. */
+export interface GatheredEvidence {
+  evidence: DomainEvidenceInput;
+  config: RroDomainConfigV1;
+  intake: { id: string; version: number } | null;
 }
 
 export interface DomainClassificationResult extends DomainClassification {
@@ -37,12 +58,11 @@ export interface DomainClassificationResult extends DomainClassification {
   intake: { id: string; version: number } | null;
 }
 
-export async function classifyDomains(
+export async function gatherEvidence(
   profileId: string,
   options: ClassifyOptions = {},
-): Promise<DomainClassificationResult> {
+): Promise<GatheredEvidence> {
   const config = options.config ?? (await getActiveDomainConfig()).config;
-  const rules = options.rules ?? RRO_EVIDENCE_RULES_V1;
 
   const [intakeRow] = await db
     .select()
@@ -94,22 +114,52 @@ export async function classifyDomains(
     clinicianRedFlags: options.clinicianRedFlags,
   };
 
-  const result = scoreDomains(input, config, rules);
-  return { ...result, intake: intakeRow ? { id: intakeRow.id, version: intakeRow.version } : null };
+  return {
+    evidence: input,
+    config,
+    intake: intakeRow ? { id: intakeRow.id, version: intakeRow.version } : null,
+  };
 }
 
-/** `contract_version` written on rows from this engine; distinguishes them from the legacy classifier's. */
+/** The deterministic engine over a profile's evidence. Writes nothing. */
+export async function classifyDomains(
+  profileId: string,
+  options: ClassifyOptions = {},
+): Promise<DomainClassificationResult> {
+  const { evidence, config, intake } = await gatherEvidence(profileId, options);
+  const rules = options.rules ?? RRO_EVIDENCE_RULES_V1;
+  return { ...scoreDomains(evidence, config, rules), intake };
+}
+
+/** Human name for a marker code, for the model prompt. */
+const markerName = (code: string): string | undefined => getDictionary().get(code)?.name;
+
+/** `contract_version` written on rows from this route; distinguishes them from the legacy classifier's. */
 export const DOMAIN_CONTRACT_VERSION = 'domain-1';
 
+/** Who produced the stored scores, and what happened on the way. */
+export interface DomainRowMeta {
+  provider: DomainProviderName;
+  /** The model that answered; null for the engine. */
+  modelId?: string | null;
+  /** The prompt version for a model result. The engine's rows carry its rules version here (the column is required). */
+  promptVersion?: string | null;
+  /** The provider that was asked first and did not deliver, when the engine answered instead. */
+  fallbackFrom?: DomainProviderName | null;
+  fallbackReason?: string | null;
+  latencyMs?: number | null;
+}
+
 /**
- * Store a classification as an audit row. Called by the physician-gate card, not by
- * `classifyDomains`. The row is a suggestion: `state` stays null (the legacy classifier's
- * column), `suggested_state` carries the engine's overall state, `transitioned` is false.
+ * Store a classification as an audit row. The row is a suggestion: `state` stays null (the
+ * legacy classifier's column), `suggested_state` carries the overall state, `transitioned`
+ * is false. The scores are stored as given: whoever produced them, they were validated first.
  */
 export async function recordDomainClassification(
   profileId: string,
   result: DomainClassification,
   link: { intakeId?: string | null; intakeVersion?: number | null } = {},
+  meta: DomainRowMeta = { provider: 'rules' },
 ) {
   // Store the scores only: a caller may hand in the wrapper's result, which also names the intake.
   const scores: DomainClassification = {
@@ -128,16 +178,17 @@ export async function recordDomainClassification(
   const insufficient = Object.entries(scores.domains)
     .filter(([, d]) => d.status === 'insufficient_data')
     .map(([domain]) => domain);
+  const isModel = meta.provider !== 'rules';
   const [row] = await db
     .insert(rro_classifications)
     .values({
       profile_id: profileId,
       intake_id: link.intakeId ?? null,
       intake_version: link.intakeVersion ?? null,
-      provider: 'rules',
-      model_id: null,
+      provider: meta.provider,
+      model_id: meta.modelId ?? null,
       contract_version: DOMAIN_CONTRACT_VERSION,
-      prompt_version: scores.rulesVersion,
+      prompt_version: meta.promptVersion ?? scores.rulesVersion,
       state: null,
       confidence: null,
       rationale: scores.overall.reasons.join('\n'),
@@ -148,10 +199,14 @@ export async function recordDomainClassification(
       refused_detail: refused ? scores.overall.reasons.join('; ') : null,
       transitioned: false,
       not_transitioned_reason: refused ? 'refused' : 'suggestion_only',
+      latency_ms: meta.latencyMs ?? null,
       domain_scores: scores,
       suggested_state: scores.overall.state,
       config_version: scores.configVersion,
-      rules_version: scores.rulesVersion,
+      // A model result carries its prompt version in `rulesVersion`; the column is the engine's.
+      rules_version: isModel ? null : scores.rulesVersion,
+      fallback_from: meta.fallbackFrom ?? null,
+      fallback_reason: meta.fallbackReason ?? null,
     })
     .returning();
   return row;
@@ -163,47 +218,94 @@ export interface StoredDomainClassification {
   profile_id: string;
   intake_id: string | null;
   intake_version: number | null;
-  provider: 'rules';
+  provider: DomainProviderName;
   contract_version: string;
   config_version: string;
-  rules_version: string;
+  /** The engine's rules version; null when a model produced the scores. */
+  rules_version: string | null;
   suggested_state: 'reverse' | 'restore' | 'optimise' | null;
   refused_reason: string | null;
   refused_detail: string | null;
   transitioned: false;
   created_at: Date;
+  /** The model that answered; null for the engine. */
+  modelId: string | null;
+  /** The prompt version for a model result; the engine's rules version otherwise. */
+  promptVersion: string;
+  /** Present only when the engine answered because the configured model could not. */
+  fallbackFrom?: DomainProviderName;
+  fallbackReason?: string;
   classification: DomainClassification;
 }
 
 /**
- * Score a profile and store the suggestion (one `rro_classifications` row per call).
- * Writes nothing to rro_state or rro_domain_state: the lead physician confirms (framework 13).
- * When no domain can be scored the row is stored as a refusal (`insufficient_data`).
+ * Assess a profile with the configured provider and store the suggestion (one
+ * `rro_classifications` row per call). Writes nothing to rro_state or rro_domain_state: the
+ * lead physician confirms (framework 13). When no domain can be scored the row is stored as
+ * a refusal (`insufficient_data`).
+ *
+ * When the model is the provider and it cannot deliver (unreachable, throttled, refused,
+ * malformed or invalid output) the engine's result is stored with provider `rules`, and the
+ * row records which provider was asked and why it did not answer. Nothing is fabricated: the
+ * fallback is the real engine over the same evidence, labelled as such.
  */
 export async function classifyAndRecord(
   profileId: string,
   options: ClassifyOptions = {},
 ): Promise<StoredDomainClassification> {
-  const { intake, ...classification } = await classifyDomains(profileId, options);
-  const row = await recordDomainClassification(profileId, classification, {
-    intakeId: intake?.id,
-    intakeVersion: intake?.version,
-  });
+  const { evidence, config, intake } = await gatherEvidence(profileId, options);
+  const provider = options.provider ?? selectDomainProvider();
+  const started = Date.now();
+
+  let outcome = await provider.assess(evidence, config, options.usage ?? {}, { markerName });
+  let fallbackFrom: DomainProviderName | undefined;
+  let fallbackReason: string | undefined;
+  let used: DomainAssessmentProvider = provider;
+  if (outcome.refused) {
+    fallbackFrom = provider.name;
+    fallbackReason = `${outcome.reason}: ${outcome.detail}`.slice(0, 200);
+    logger.warn(
+      { profileId, provider: provider.name, reason: outcome.reason },
+      'domain assessment fell back to the rules engine',
+    );
+    used = new RulesDomainProvider(options.rules);
+    outcome = await used.assess(evidence, config);
+  }
+  if (outcome.refused) throw new Error('the rules engine refused; it never should');
+  const classification = outcome.classification;
+  const latencyMs = Date.now() - started;
+
+  const row = await recordDomainClassification(
+    profileId,
+    classification,
+    { intakeId: intake?.id, intakeVersion: intake?.version },
+    {
+      provider: used.name,
+      modelId: used.modelId,
+      promptVersion: used.promptVersion,
+      fallbackFrom,
+      fallbackReason,
+      latencyMs,
+    },
+  );
   if (!row) throw new Error('rro_classifications insert returned no row');
   return {
     id: row.id,
     profile_id: row.profile_id,
     intake_id: row.intake_id,
     intake_version: row.intake_version,
-    provider: 'rules',
+    provider: used.name,
     contract_version: row.contract_version,
     config_version: classification.configVersion,
-    rules_version: classification.rulesVersion,
+    rules_version: row.rules_version,
     suggested_state: classification.overall.state,
     refused_reason: row.refused_reason,
     refused_detail: row.refused_detail,
     transitioned: false,
     created_at: row.created_at,
+    modelId: row.model_id,
+    promptVersion: row.prompt_version,
+    ...(fallbackFrom ? { fallbackFrom, fallbackReason } : {}),
     classification,
   };
 }

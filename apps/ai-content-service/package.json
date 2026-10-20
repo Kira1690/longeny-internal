@@ -17,6 +17,7 @@
     "db:studio": "bunx drizzle-kit studio",
     "usage:report": "bun run src/scripts/usage-report.ts",
     "eval:domains": "bun run eval/run-domain-eval.ts",
+    "eval:domains:model": "bun run eval/run-domain-model-eval.ts",
     "gold:eval": "LOG_LEVEL=fatal bun run src/scripts/gold-eval.ts"
   },
   "dependencies": {

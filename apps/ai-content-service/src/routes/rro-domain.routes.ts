@@ -105,10 +105,43 @@ const STORED_SHAPE: OpenApiFragment = {
     profile_id: { type: 'string', format: 'uuid' },
     intake_id: { type: 'string', format: 'uuid', nullable: true },
     intake_version: { type: 'integer', nullable: true },
-    provider: { type: 'string', enum: ['rules'] },
+    provider: {
+      type: 'string',
+      enum: ['rules', 'bedrock'],
+      description:
+        'Who produced the scores. `bedrock` = the AI assessor; `rules` = the deterministic engine (the configured provider, or the fallback: see `fallbackFrom`).',
+    },
+    modelId: {
+      type: 'string',
+      nullable: true,
+      description: 'The model that produced the scores; null when the engine did.',
+    },
+    promptVersion: {
+      type: 'string',
+      example: 'domain-assess-1',
+      description:
+        'The AI assessor’s prompt version; for an engine result, the engine’s rules version.',
+    },
+    fallbackFrom: {
+      type: 'string',
+      enum: ['bedrock'],
+      description:
+        'Present only when the engine answered because the configured AI assessor could not (unreachable, throttled, refused, malformed or invalid output, or nothing to assess). The stored row has provider `rules`.',
+    },
+    fallbackReason: {
+      type: 'string',
+      example: 'model_unreachable: model call failed: ThrottlingException',
+      description:
+        'Present with `fallbackFrom`: a reason code and a short detail. Never patient text.',
+    },
     contract_version: { type: 'string', example: 'domain-1' },
     config_version: { type: 'string', example: 'v1' },
-    rules_version: { type: 'string', example: 'rules-1' },
+    rules_version: {
+      type: 'string',
+      nullable: true,
+      example: 'rules-1',
+      description: 'The engine’s rules version; null when the AI assessor produced the scores.',
+    },
     suggested_state: {
       type: 'string',
       enum: ['reverse', 'restore', 'optimise'],
@@ -141,6 +174,8 @@ const EXAMPLE = {
   intake_id: '7c2a4d61-2f2e-4a09-8f3f-9d1a1c6c1f11',
   intake_version: 2,
   provider: 'rules',
+  modelId: null,
+  promptVersion: 'rules-1',
   contract_version: 'domain-1',
   config_version: 'v1',
   rules_version: 'rules-1',
@@ -217,9 +252,9 @@ export function createRroDomainRoutes(controller: RroDomainController) {
       params: t.Object({ profileId: t.String({ format: 'uuid' }) }),
       detail: {
         tags: TAGS,
-        summary: 'Score a profile on the eight RRO domains (deterministic)',
+        summary: 'Score a profile on the eight RRO domains',
         description:
-          'Reads the latest intake, the confirmed biomarker readings (with their benchmark tiers) and the marker-to-domain map, scores every domain 0-4 by its highest-severity evidence, and derives the overall suggestion by the active config gating rule. Stores one `rro_classifications` row and returns it with the full classification.\n\nThe result is a **suggestion** for the lead physician. This route never writes the profile’s RRO state or domain state. A domain with no evidence is `insufficient_data` and excluded from gating. A marker mapping awaiting clinical review does not feed a score. When no domain can be scored (and no red flag exists) the attempt is stored and returned as a refusal: `refused_reason: insufficient_data`, `suggested_state: null`.\n\nA red flag or an acute score sets `classification.reviewRequired`.',
+          'Reads the latest intake, the confirmed biomarker readings (with their benchmark tiers) and the marker-to-domain map, and has the configured provider assess them: the AI assessor (`RRO_AI_PROVIDER=bedrock`) works from the raw evidence and the client framework, the deterministic engine (`rules`) scores every domain 0-4 by its highest-severity evidence and derives the overall suggestion by the active config gating rule. If the AI assessor cannot deliver a valid answer, the engine answers instead and the response says so (`fallbackFrom`, `fallbackReason`). Stores one `rro_classifications` row and returns it with the full classification.\n\nThe result is a **suggestion** for the lead physician. This route never writes the profile’s RRO state or domain state. A domain with no evidence is `insufficient_data` and excluded from gating. A marker mapping awaiting clinical review does not feed a score. When no domain can be scored (and no red flag exists) the attempt is stored and returned as a refusal: `refused_reason: insufficient_data`, `suggested_state: null`.\n\nA red flag or an acute score sets `classification.reviewRequired`.',
         ...bearer,
         responses: {
           200: okDoc('Classification stored', STORED_SHAPE, EXAMPLE),

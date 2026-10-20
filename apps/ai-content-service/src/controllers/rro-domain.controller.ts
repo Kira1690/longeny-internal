@@ -24,7 +24,9 @@ export class RroDomainController {
       { userId: store.userId, userRole: store.userRole, userRoles: store.userRoles },
       params.profileId,
     );
-    const stored = await classifyAndRecord(params.profileId);
+    const stored = await classifyAndRecord(params.profileId, {
+      usage: { profileId: params.profileId, actorAuthId: store.userId },
+    });
     // The engine only suggests (framework section 13). Best effort: the classification is already
     // stored, so an undelivered suggestion is reported, never raised.
     let suggestionDelivered = false;
@@ -32,7 +34,7 @@ export class RroDomainController {
       const outcome = await deliverSuggestion({
         profileId: params.profileId,
         suggestedState: stored.suggested_state,
-        suggestedBy: 'rules',
+        suggestedBy: stored.provider === 'bedrock' ? 'ai_classifier' : 'rules',
         classificationId: stored.id,
         rationale: stored.classification.overall.reasons.join('\n'),
       });

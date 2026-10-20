@@ -9,6 +9,7 @@ export type UsagePurpose =
   | 'report_extraction'
   | 'rro_classify'
   | 'rro_summarise'
+  | 'rro_domain_assessment'
   | 'report_sections'
   | 'report_ocr';
 

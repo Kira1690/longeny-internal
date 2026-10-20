@@ -623,6 +623,10 @@ export const rro_classifications = pgTable(
     config_version: varchar('config_version', { length: 40 }),
     /** Version of the evidence rules the scores were derived under. */
     rules_version: varchar('rules_version', { length: 40 }),
+    /** Domain classification only: the provider that was asked and failed, when the engine answered instead (P-W11-3). */
+    fallback_from: varchar('fallback_from', { length: 20 }),
+    /** Why the model's result was not used: a reason code and a short detail, never patient text. */
+    fallback_reason: varchar('fallback_reason', { length: 200 }),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({

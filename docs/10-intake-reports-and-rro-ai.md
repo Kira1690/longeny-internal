@@ -273,13 +273,32 @@ The person's actual current state comes from
 `GET /api/v1/profiles/{id}/rro-state`, not from the classification. A classification
 is an opinion; the state is the record.
 
-### Domain classification (rules engine)
+### Domain classification
 
 `POST /api/v1/profiles/{profileId}/rro/domain-classification` (owner or care-team access)
-stores a domain-level classification and returns it unchanged from before, plus
-`suggestionDelivered` (boolean): true when the engine's `suggested_state` reached the lead
-physician's review queue (`rro_state.suggested_*`). The classification is stored either way;
-delivery is best effort. The stage is never changed by this call.
+stores a domain-level classification: eight domain scores 0-4 with a status and a basis per
+domain, a suggested overall state, red flags and risk flags. The producer is the configured
+provider (`RRO_AI_PROVIDER`): `rules` is the deterministic engine, `bedrock` is the AI
+assessor, which assesses the raw evidence itself against the client framework. Both return
+the same `classification` shape and are checked by the same validator.
+
+Response additions (alongside the stored-row fields and `suggestionDelivered`):
+
+| Field | Meaning |
+|---|---|
+| `provider` | `rules` or `bedrock`: who produced the scores |
+| `modelId` | the model that produced them; `null` for the engine |
+| `promptVersion` | the assessor's prompt version (`domain-assess-1`); for an engine result, its rules version |
+| `fallbackFrom` | present only when the engine answered because the configured AI assessor could not: `bedrock` |
+| `fallbackReason` | present with `fallbackFrom`: `<code>: <detail>`; codes `model_unreachable`, `model_refused`, `malformed_output`, `invalid_output`, `no_evidence` |
+| `rules_version` | the engine's rules version; `null` when the AI assessor produced the scores |
+
+When the AI assessor cannot deliver a valid answer the call still succeeds: the engine's result
+is returned and stored with `provider: "rules"`, and `fallbackFrom` / `fallbackReason` say what
+happened. Show it as the engine's result, not the model's. `suggestionDelivered` is true when the
+suggested state reached the lead physician's review queue (`rro_state.suggested_*`); the
+classification is stored either way and delivery is best effort. The stage is never changed by
+this call.
 
 ### Pre-consult summary
 

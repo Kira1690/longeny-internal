@@ -124,6 +124,19 @@ export {
   rroDomainConfigSchema,
 } from './rro-domain-config.js';
 
+// Domain classification: the one validator for the engine's and the model's output
+export {
+  checkDomainClassification,
+  domainClassificationSchema,
+  domainEvidenceSchema,
+  domainResultSchema,
+  statusForScore,
+} from './rro-domain-classification.js';
+export type {
+  DomainClassificationCheck,
+  DomainClassificationParsed,
+} from './rro-domain-classification.js';
+
 // Physician-confirm gate (framework section 13)
 export { rroConfirmDomainSchema, rroConfirmSchema, rroSuggestionSchema } from './rro-gate.js';
 export type { RroConfirmInput, RroSuggestionInput } from './rro-gate.js';

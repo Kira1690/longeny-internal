@@ -13,3 +13,4 @@ infrastructure/terraform/.terraform/
 infrastructure/terraform/*.tfstate*
 prisma/*.db
 apps/ai-content-service/data/
+apps/ai-content-service/eval/results/

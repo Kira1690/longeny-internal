@@ -223,6 +223,7 @@ for suite in \
   "report sections|http://localhost:3004|apps/ai-content-service/test/report-sections.e2e.ts" \
   "marker domain+config|http://localhost:3004|apps/ai-content-service/test/marker-domain.e2e.ts" \
   "domain engine|http://localhost:3004|apps/ai-content-service/test/domain-engine.e2e.ts" \
+  "domain provider fallback|http://localhost:3004|apps/ai-content-service/test/domain-provider-fallback.e2e.ts" \
   "usage metering|http://localhost:3004|apps/ai-content-service/test/usage.e2e.ts" \
   "booking profiles+invite|http://localhost:3003|apps/booking-service/test/booking-profile.e2e.ts" \
   "payments rbac|http://localhost:3005|apps/payment-service/test/payments-rbac.e2e.ts" \
@@ -242,6 +243,10 @@ done
 [[ -f apps/ai-content-service/test/domain-engine.test.ts ]] && \
   run_suite "domain engine unit" "http://localhost:3004" \
     bun test apps/ai-content-service/test/domain-engine.test.ts
+
+[[ -f apps/ai-content-service/test/domain-assessment.test.ts ]] && \
+  run_suite "domain assessment unit" "http://localhost:3004" \
+    bun test apps/ai-content-service/test/domain-assessment.test.ts
 
 [[ -f apps/ai-content-service/test/domain-eval.test.ts ]] && \
   run_suite "domain eval fixtures" "http://localhost:3004" \

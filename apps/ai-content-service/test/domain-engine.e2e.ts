@@ -52,6 +52,7 @@ function check(name: string, ok: boolean, detail?: unknown) {
 
 // biome-ignore lint/suspicious/noExplicitAny: parsed JSON of unknown shape in a test helper
 type Json = any;
+const cls0 = (d: Json): Json => d.classification;
 async function http(
   base: string,
   method: string,
@@ -355,6 +356,31 @@ try {
   check('owner -> 200', r.status === 200, r);
   d = r.body.data;
   [row] = await ai`SELECT * FROM rro_classifications WHERE id = ${d.id}::uuid`;
+  // P-W11-3: RRO_AI_PROVIDER=rules (the instance under test): the engine answered, as itself.
+  check(
+    'response names the engine: provider rules, modelId null, promptVersion = rules version, no fallback',
+    d.provider === 'rules' &&
+      d.modelId === null &&
+      d.promptVersion === cls0(d).rulesVersion &&
+      d.fallbackFrom === undefined &&
+      d.fallbackReason === undefined,
+    { provider: d.provider, modelId: d.modelId, promptVersion: d.promptVersion },
+  );
+  check(
+    'stored row: provider rules, model_id null, prompt_version = rules version, config+rules version set, no fallback columns',
+    row?.provider === 'rules' &&
+      row?.model_id === null &&
+      row?.prompt_version === d.classification.rulesVersion &&
+      row?.config_version === d.classification.configVersion &&
+      row?.rules_version === d.classification.rulesVersion &&
+      row?.fallback_from === null &&
+      row?.fallback_reason === null &&
+      typeof row?.latency_ms === 'number',
+    row,
+  );
+  const modelUsage =
+    await ai`SELECT count(*)::int AS n FROM ai_usage WHERE profile_id = ${dadId}::uuid AND purpose = 'rro_domain_assessment'`;
+  check('the engine run meters no model usage', (modelUsage[0] as Json).n === 0, modelUsage);
   const cls = d.classification;
   check(
     'metabolic 3 (condition + drug, input A)',

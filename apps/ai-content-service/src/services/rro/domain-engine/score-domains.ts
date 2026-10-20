@@ -223,12 +223,12 @@ function detectRedFlags(
 
 // ── Gating ───────────────────────────────────────────────────────────────────
 
-interface Scored {
+export interface Scored {
   domain: RroDomain;
   score: number;
 }
 
-function gate(
+export function gate(
   cond: RroGatingCondition,
   scored: Scored[],
   config: RroDomainConfigV1,
