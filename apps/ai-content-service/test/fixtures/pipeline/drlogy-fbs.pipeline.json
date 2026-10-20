@@ -1,0 +1,172 @@
+{
+  "name": "drlogy-fbs",
+  "source": {
+    "readingsGold": "../gold/drlogy-fbs.expected.json",
+    "referenceSheet": "src/db/reference-data/biomarker-reference.seed.json (client-reference-sheet-2025-10-24)",
+    "tierRules": [
+      "prep/planning/11-week9-benchmark-and-extraction.md section 5: 'Source order: lab-printed range on the report first; client sheet as fallback.' A value outside the printed range is low/high (decided by the lab).",
+      "prep/planning/11 section 3 (overlapping tiers) and D5: a sheet row with overlapping tiers loads needs_review and the benchmark returns no tier until a clinician resolves it.",
+      "Sheet rows for this marker are sex-specific (sex male / female, none 'any'); with no sex supplied the benchmark returns needs_demographics (prep/planning/11 section 5)."
+    ],
+    "framework": "prep/client-documents/rro-framework/LONGENY_RRO_Classification_Framework.docx"
+  },
+  "patient": {
+    "sex": "male",
+    "age": 21,
+    "printed": "Age : 21 Years"
+  },
+  "tiers": [
+    {
+      "markerCode": "fasting_blood_sugar",
+      "value": 245,
+      "unit": "mg/dL",
+      "labRange": "70.00 - 100.00",
+      "labVerdict": "high",
+      "tier": "high",
+      "reason": null,
+      "decidedBy": "lab_printed",
+      "derivation": "245 mg/dL is above the printed upper bound 100 -> lab verdict high. The sheet row 132 (review ok) agrees independently: high is > 105 ('High' range '>105'; tier min 105.0001).",
+      "sheetRows": [
+        {
+          "sourceRowId": 132,
+          "sex": "any",
+          "unit": "mg/dL",
+          "rawRanges": ["<75", "75–85", "86–95", "96–105", ">105"],
+          "tiers": {
+            "low": {
+              "min": null,
+              "max": 74.9999
+            },
+            "sub_optimal": {
+              "min": 75,
+              "max": 85
+            },
+            "optimal": {
+              "min": 86,
+              "max": 95
+            },
+            "above_optimal": {
+              "min": 96,
+              "max": 105
+            },
+            "high": {
+              "min": 105.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "ok",
+          "reviewNote": null
+        }
+      ]
+    }
+  ],
+  "modelCall": {
+    "expected": true,
+    "reason": "The glucose / HbA1c reading carries tier high, so there is usable evidence."
+  },
+  "domains": {
+    "pinned": [
+      {
+        "domain": "metabolic",
+        "scores": [3],
+        "statuses": ["reverse"],
+        "quote": "Printed: 'GLUCOSE, FASTING ... 245.00 Very High 70.00 - 100.00 mg/dL' and 'Probable causes : Early Type II Diabetes / Glucose intolerance.' Framework section 2: 'materially abnormal biomarkers' and 'Typical examples: diabetes, prediabetes'; section 5 Metabolic Reverse indicators: 'Diabetes, prediabetes, insulin resistance, obesity'."
+      },
+      {
+        "domain": "cardiovascular",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "liver",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "gut",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "muscle_function",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "brain_mental",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "sleep_recovery",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "nutrition_lifestyle",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      }
+    ],
+    "any": [],
+    "overall": {
+      "states": ["reverse"],
+      "quote": "Framework section 7: 'Overall Reverse: any critical domain scores 3, or a clinician-defined red flag is triggered.' Metabolic is a critical domain in config v1; section 1: 'A person with excellent fitness but uncontrolled diabetes remains primarily in Reverse.'"
+    },
+    "reviewRequired": "any",
+    "openItems": [
+      "reviewRequired / red flag: section 8 'very abnormal glucose' has no number in the framework, so the document cannot pin whether clinical review is required."
+    ]
+  },
+  "provisional": {
+    "provisional": true,
+    "provider": "rules",
+    "rulesVersion": "rules-1",
+    "configVersion": "v1",
+    "recordedAt": "2026-10-20T09:33:16.012Z",
+    "domains": {
+      "metabolic": {
+        "score": 3,
+        "status": "reverse"
+      },
+      "cardiovascular": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "liver": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "gut": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "muscle_function": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "brain_mental": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "sleep_recovery": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "nutrition_lifestyle": {
+        "score": null,
+        "status": "insufficient_data"
+      }
+    },
+    "overall": {
+      "state": "reverse"
+    }
+  }
+}

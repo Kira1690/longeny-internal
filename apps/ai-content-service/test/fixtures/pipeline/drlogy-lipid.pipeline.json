@@ -1,0 +1,413 @@
+{
+  "name": "drlogy-lipid",
+  "source": {
+    "readingsGold": "../gold/drlogy-lipid.expected.json",
+    "referenceSheet": "src/db/reference-data/biomarker-reference.seed.json (client-reference-sheet-2025-10-24)",
+    "tierRules": [
+      "prep/planning/11-week9-benchmark-and-extraction.md section 5: 'Source order: lab-printed range on the report first; client sheet as fallback.' A value outside the printed range is low/high (decided by the lab).",
+      "prep/planning/11 section 3 (overlapping tiers) and D5: a sheet row with overlapping tiers loads needs_review and the benchmark returns no tier until a clinician resolves it.",
+      "Sheet rows for this marker are sex-specific (sex male / female, none 'any'); with no sex supplied the benchmark returns needs_demographics (prep/planning/11 section 5)."
+    ],
+    "framework": "prep/client-documents/rro-framework/LONGENY_RRO_Classification_Framework.docx"
+  },
+  "patient": {
+    "sex": "female",
+    "age": 21,
+    "printed": "Age : 21 Years"
+  },
+  "tiers": [
+    {
+      "markerCode": "total_cholesterol",
+      "value": 250,
+      "unit": "mg/dL",
+      "labRange": "< 200.00",
+      "labVerdict": "high",
+      "tier": "high",
+      "reason": null,
+      "decidedBy": "lab_printed",
+      "derivation": "250 mg/dL is above the printed upper bound 200.00 -> lab verdict high. (The sheet row is needs_review so it cannot decide, but its High boundary is consistent: total_cholesterol > 220, ldl_cholesterol_direct > 110.)",
+      "sheetRows": [
+        {
+          "sourceRowId": 52,
+          "sex": "any",
+          "unit": "mg/dL",
+          "rawRanges": ["<150", "150–170", "160–200", "200–220", ">220"],
+          "tiers": {
+            "low": {
+              "min": null,
+              "max": 149.9999
+            },
+            "sub_optimal": {
+              "min": 150,
+              "max": 170
+            },
+            "optimal": {
+              "min": 160,
+              "max": 200
+            },
+            "above_optimal": {
+              "min": 200,
+              "max": 220
+            },
+            "high": {
+              "min": 220.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "needs_review",
+          "reviewNote": "sub_optimal (…170) overlaps optimal (160…); optimal (…200) overlaps above_optimal (200…). As received: Low <150 | Sub-Optimal 150–170 | Optimal 160–200 | Above Optimal 200–220 | High >220"
+        }
+      ]
+    },
+    {
+      "markerCode": "triglycerides",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": "< 150.00",
+      "labVerdict": "inside",
+      "tier": null,
+      "reason": "needs_review",
+      "decidedBy": null,
+      "derivation": "100 mg/dL is inside the printed range < 150.00 so the lab does not decide; prep/planning/11 section 3 (overlapping tiers) and D5: a sheet row with overlapping tiers loads needs_review and the benchmark returns no tier until a clinician resolves it.",
+      "sheetRows": [
+        {
+          "sourceRowId": 61,
+          "sex": "any",
+          "unit": "mg/dL",
+          "rawRanges": ["<60", "60–75", "<75", "75–100", ">100"],
+          "tiers": {
+            "low": {
+              "min": null,
+              "max": 59.9999
+            },
+            "sub_optimal": {
+              "min": 60,
+              "max": 75
+            },
+            "optimal": {
+              "min": null,
+              "max": 74.9999
+            },
+            "above_optimal": {
+              "min": 75,
+              "max": 100
+            },
+            "high": {
+              "min": 100.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "needs_review",
+          "reviewNote": "optimal is open below but not lowest; optimal (…74.9999) overlaps sub_optimal (60…); sub_optimal (…75) overlaps above_optimal (75…). As received: Low <60 | Sub-Optimal 60–75 | Optimal <75 | Above Optimal 75–100 | High >100"
+        }
+      ]
+    },
+    {
+      "markerCode": "hdl_cholesterol_direct",
+      "value": 50,
+      "unit": "mg/dL",
+      "labRange": "> 40.00",
+      "labVerdict": "inside",
+      "tier": null,
+      "reason": "needs_demographics",
+      "decidedBy": null,
+      "derivation": "50 mg/dL is inside the printed range > 40.00 so the lab does not decide; Sheet rows for this marker are sex-specific (sex male / female, none 'any'); with no sex supplied the benchmark returns needs_demographics (prep/planning/11 section 5).",
+      "sheetRows": [
+        {
+          "sourceRowId": 53,
+          "sex": "male",
+          "unit": "mg/dL",
+          "rawRanges": ["<40", "40–60", "60-90", "90–100", ">100"],
+          "tiers": {
+            "low": {
+              "min": null,
+              "max": 39.9999
+            },
+            "sub_optimal": {
+              "min": 40,
+              "max": 60
+            },
+            "optimal": {
+              "min": 60,
+              "max": 90
+            },
+            "above_optimal": {
+              "min": 90,
+              "max": 100
+            },
+            "high": {
+              "min": 100.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "needs_review",
+          "reviewNote": "sub_optimal (…60) overlaps optimal (60…); optimal (…90) overlaps above_optimal (90…). As received: Low <40 | Sub-Optimal 40–60 | Optimal 60-90 | Above Optimal 90–100 | High >100"
+        },
+        {
+          "sourceRowId": 54,
+          "sex": "female",
+          "unit": "mg/dL",
+          "rawRanges": ["<50", "50–60", "60-90", "90–100", ">100"],
+          "tiers": {
+            "low": {
+              "min": null,
+              "max": 49.9999
+            },
+            "sub_optimal": {
+              "min": 50,
+              "max": 60
+            },
+            "optimal": {
+              "min": 60,
+              "max": 90
+            },
+            "above_optimal": {
+              "min": 90,
+              "max": 100
+            },
+            "high": {
+              "min": 100.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "needs_review",
+          "reviewNote": "sub_optimal (…60) overlaps optimal (60…); optimal (…90) overlaps above_optimal (90…). As received: Low <50 | Sub-Optimal 50–60 | Optimal 60-90 | Above Optimal 90–100 | High >100"
+        }
+      ],
+      "withPrintedDemographics": {
+        "sex": "female",
+        "age": 21,
+        "tier": null,
+        "reason": "needs_review",
+        "derivation": "Printed patient: Sex Female, Age 21. The female sheet row (sourceRowId 54) is needs_review (sub_optimal 50-60 overlaps optimal 60-90), so no tier."
+      }
+    },
+    {
+      "markerCode": "ldl_cholesterol_direct",
+      "value": 190,
+      "unit": "mg/dL",
+      "labRange": "< 100.00",
+      "labVerdict": "high",
+      "tier": "high",
+      "reason": null,
+      "decidedBy": "lab_printed",
+      "derivation": "190 mg/dL is above the printed upper bound 100.00 -> lab verdict high. (The sheet row is needs_review so it cannot decide, but its High boundary is consistent: total_cholesterol > 220, ldl_cholesterol_direct > 110.)",
+      "sheetRows": [
+        {
+          "sourceRowId": 56,
+          "sex": "any",
+          "unit": "mg/dL",
+          "rawRanges": ["70–90", "<90", "90–110", ">110"],
+          "tiers": {
+            "sub_optimal": {
+              "min": 70,
+              "max": 90
+            },
+            "optimal": {
+              "min": null,
+              "max": 89.9999
+            },
+            "above_optimal": {
+              "min": 90,
+              "max": 110
+            },
+            "high": {
+              "min": 110.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "needs_review",
+          "reviewNote": "optimal (…89.9999) overlaps sub_optimal (70…); sub_optimal (…90) overlaps above_optimal (90…). As received: Sub-Optimal 70–90 | Optimal <90 | Above Optimal 90–110 | High >110"
+        }
+      ]
+    },
+    {
+      "markerCode": "vldl_cholesterol",
+      "value": 10,
+      "unit": "mg/dL",
+      "labRange": "< 30.00",
+      "labVerdict": "inside",
+      "tier": null,
+      "reason": "needs_review",
+      "decidedBy": null,
+      "derivation": "10 mg/dL is inside the printed range < 30.00 so the lab does not decide; prep/planning/11 section 3 (overlapping tiers) and D5: a sheet row with overlapping tiers loads needs_review and the benchmark returns no tier until a clinician resolves it.",
+      "sheetRows": [
+        {
+          "sourceRowId": 62,
+          "sex": "any",
+          "unit": "mg/dL",
+          "rawRanges": ["<10", "10–15", "<15", "15–20", ">20"],
+          "tiers": {
+            "low": {
+              "min": null,
+              "max": 9.9999
+            },
+            "sub_optimal": {
+              "min": 10,
+              "max": 15
+            },
+            "optimal": {
+              "min": null,
+              "max": 14.9999
+            },
+            "above_optimal": {
+              "min": 15,
+              "max": 20
+            },
+            "high": {
+              "min": 20.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "needs_review",
+          "reviewNote": "optimal is open below but not lowest; optimal (…14.9999) overlaps sub_optimal (10…); sub_optimal (…15) overlaps above_optimal (15…). As received: Low <10 | Sub-Optimal 10–15 | Optimal <15 | Above Optimal 15–20 | High >20"
+        }
+      ]
+    },
+    {
+      "markerCode": "non_hdl_cholesterol",
+      "value": 100,
+      "unit": "mg/dL",
+      "labRange": "< 130.00",
+      "labVerdict": "inside",
+      "tier": null,
+      "reason": "needs_review",
+      "decidedBy": null,
+      "derivation": "100 mg/dL is inside the printed range < 130.00 so the lab does not decide; prep/planning/11 section 3 (overlapping tiers) and D5: a sheet row with overlapping tiers loads needs_review and the benchmark returns no tier until a clinician resolves it.",
+      "sheetRows": [
+        {
+          "sourceRowId": 58,
+          "sex": "any",
+          "unit": "mg/dL",
+          "rawRanges": ["80–110", "<110", "110–130", ">130"],
+          "tiers": {
+            "sub_optimal": {
+              "min": 80,
+              "max": 110
+            },
+            "optimal": {
+              "min": null,
+              "max": 109.9999
+            },
+            "above_optimal": {
+              "min": 110,
+              "max": 130
+            },
+            "high": {
+              "min": 130.0001,
+              "max": null
+            }
+          },
+          "reviewStatus": "needs_review",
+          "reviewNote": "optimal (…109.9999) overlaps sub_optimal (80…); sub_optimal (…110) overlaps above_optimal (110…). As received: Sub-Optimal 80–110 | Optimal <110 | Above Optimal 110–130 | High >130"
+        }
+      ]
+    }
+  ],
+  "modelCall": {
+    "expected": true,
+    "reason": "Two readings (total_cholesterol, ldl_cholesterol_direct) carry the tier high decided by the lab-printed range, so there is usable evidence."
+  },
+  "domains": {
+    "pinned": [
+      {
+        "domain": "cardiovascular",
+        "scores": [3],
+        "statuses": ["reverse"],
+        "quote": "Printed: 'Cholesterol Total 250.00 High < 200.00 mg/dL' and 'LDL Cholesterol 190.00 High < 100.00 mg/dL'. Framework section 2 typical examples: 'high ApoB or significant dyslipidaemia'; section 5 Cardiovascular Reverse indicators: 'high ApoB, high triglycerides, significant risk'; section 2 'materially abnormal biomarkers'. LDL 190 is the lab's own 'Very High' grid band (> 190 / 160-189 'High')."
+      },
+      {
+        "domain": "liver",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "gut",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "muscle_function",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "brain_mental",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "sleep_recovery",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "nutrition_lifestyle",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      }
+    ],
+    "any": [
+      {
+        "domain": "metabolic",
+        "why": "Triglycerides 100 mg/dL (inside the printed range) map to metabolic as a secondary domain; there is no glucose result, so the document neither supports nor excludes a metabolic score."
+      }
+    ],
+    "overall": {
+      "states": ["reverse"],
+      "quote": "Framework section 7: 'Overall Reverse: any critical domain scores 3'; cardiovascular is a critical domain in config v1."
+    },
+    "reviewRequired": "any",
+    "openItems": ["reviewRequired: LDL 190 is not a section 8 red flag; not pinned."]
+  },
+  "provisional": {
+    "provisional": true,
+    "provider": "rules",
+    "rulesVersion": "rules-1",
+    "configVersion": "v1",
+    "recordedAt": "2026-10-20T09:33:28.297Z",
+    "domains": {
+      "metabolic": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "cardiovascular": {
+        "score": 3,
+        "status": "reverse"
+      },
+      "liver": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "gut": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "muscle_function": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "brain_mental": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "sleep_recovery": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "nutrition_lifestyle": {
+        "score": null,
+        "status": "insufficient_data"
+      }
+    },
+    "overall": {
+      "state": "reverse"
+    }
+  }
+}

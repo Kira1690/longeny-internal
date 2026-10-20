@@ -252,6 +252,13 @@ export const aiContentConfigSchema = requireDeployedSecrets(
     AWS_ACCESS_KEY_ID: z.string().default('test'),
     AWS_SECRET_ACCESS_KEY: z.string().default('test'),
     AWS_ENDPOINT_URL: z.string().default('http://localhost:4566'),
+    /**
+     * S3 only. When set, the report-storage client uses this endpoint (with path-style
+     * addressing and the LocalStack placeholder keys) instead of the shared AWS_ENDPOINT_URL,
+     * so a run can keep report files on LocalStack while Textract and Bedrock — which the SDK
+     * points at AWS_ENDPOINT_URL when it is exported — go to real AWS. Unset: no change.
+     */
+    S3_ENDPOINT_URL: z.string().url().optional(),
     S3_UPLOADS_BUCKET: z.string().default('longeny-uploads'),
     S3_DOCUMENTS_BUCKET: z.string().default(LOCAL_DOCUMENTS_BUCKET),
     /**

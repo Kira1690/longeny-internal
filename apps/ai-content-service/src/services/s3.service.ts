@@ -27,6 +27,14 @@ const s3Client = new S3Client({
     endpoint: config.AWS_ENDPOINT_URL,
     forcePathStyle: true,
   }),
+  // A dedicated S3 endpoint wins over the shared one (and over the NODE_ENV rule): it is how a
+  // run keeps report storage on LocalStack while Textract and Bedrock use real AWS. LocalStack
+  // validates signatures against its own placeholder keys, so real keys must not sign here.
+  ...(config.S3_ENDPOINT_URL && {
+    endpoint: config.S3_ENDPOINT_URL,
+    forcePathStyle: true,
+    credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+  }),
 });
 
 export class S3Service {

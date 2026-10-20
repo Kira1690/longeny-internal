@@ -1,0 +1,170 @@
+{
+  "name": "drlogy-hba1c",
+  "source": {
+    "readingsGold": "../gold/drlogy-hba1c.expected.json",
+    "referenceSheet": "src/db/reference-data/biomarker-reference.seed.json (client-reference-sheet-2025-10-24)",
+    "tierRules": [
+      "prep/planning/11-week9-benchmark-and-extraction.md section 5: 'Source order: lab-printed range on the report first; client sheet as fallback.' A value outside the printed range is low/high (decided by the lab).",
+      "prep/planning/11 section 3 (overlapping tiers) and D5: a sheet row with overlapping tiers loads needs_review and the benchmark returns no tier until a clinician resolves it.",
+      "Sheet rows for this marker are sex-specific (sex male / female, none 'any'); with no sex supplied the benchmark returns needs_demographics (prep/planning/11 section 5)."
+    ],
+    "framework": "prep/client-documents/rro-framework/LONGENY_RRO_Classification_Framework.docx"
+  },
+  "patient": {
+    "sex": "female",
+    "age": 21,
+    "printed": "Age : 21 Years"
+  },
+  "tiers": [
+    {
+      "markerCode": "hba1c",
+      "value": 8.9,
+      "unit": "%",
+      "labRange": "< 5.70",
+      "labVerdict": "high",
+      "tier": "high",
+      "reason": null,
+      "decidedBy": "lab_printed",
+      "derivation": "8.9 % is above the printed upper bound 5.7 -> lab verdict high. The sheet row 134 (review ok) agrees independently: high is > 5.6 (tier min 5.6001).",
+      "sheetRows": [
+        {
+          "sourceRowId": 134,
+          "sex": "any",
+          "unit": "%",
+          "rawRanges": ["<4.7", "4.7–5.1", "5.2–5.4", "5.5–5.6", ">5.6"],
+          "tiers": {
+            "low": {
+              "min": null,
+              "max": 4.6999
+            },
+            "sub_optimal": {
+              "min": 4.7,
+              "max": 5.1
+            },
+            "optimal": {
+              "min": 5.2,
+              "max": 5.4
+            },
+            "above_optimal": {
+              "min": 5.5,
+              "max": 5.6
+            },
+            "high": {
+              "min": 5.6001,
+              "max": null
+            }
+          },
+          "reviewStatus": "ok",
+          "reviewNote": null
+        }
+      ]
+    }
+  ],
+  "modelCall": {
+    "expected": true,
+    "reason": "The glucose / HbA1c reading carries tier high, so there is usable evidence."
+  },
+  "domains": {
+    "pinned": [
+      {
+        "domain": "metabolic",
+        "scores": [3],
+        "statuses": ["reverse"],
+        "quote": "Printed: 'GLYCOSYLATED HEMOGLOBIN, HbA1c 8.90 High < 5.70 %' and the ADA table 'Diabetes >= 6.5'. Framework section 2: 'materially abnormal biomarkers', 'Typical examples: diabetes'; section 9: 'a person begins in Reverse because of high HbA1c'."
+      },
+      {
+        "domain": "cardiovascular",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "liver",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "gut",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "muscle_function",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "brain_mental",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "sleep_recovery",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      },
+      {
+        "domain": "nutrition_lifestyle",
+        "scores": [null],
+        "statuses": ["insufficient_data"],
+        "quote": "No result, symptom, condition or medication in this document belongs to this domain (framework section 5 lists what each domain is judged on); with no evidence the domain is insufficient_data (test plan week-11 2.6, plan 13 section 3)."
+      }
+    ],
+    "any": [],
+    "overall": {
+      "states": ["reverse"],
+      "quote": "Framework section 7: 'Overall Reverse: any critical domain scores 3'; section 11: 'Optimise -> Reverse if HbA1c deteriorates or disease develops'."
+    },
+    "reviewRequired": "any",
+    "openItems": ["reviewRequired: HbA1c 8.9 % is not named in section 8 (red flags); not pinned."]
+  },
+  "provisional": {
+    "provisional": true,
+    "provider": "rules",
+    "rulesVersion": "rules-1",
+    "configVersion": "v1",
+    "recordedAt": "2026-10-20T09:33:21.908Z",
+    "domains": {
+      "metabolic": {
+        "score": 3,
+        "status": "reverse"
+      },
+      "cardiovascular": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "liver": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "gut": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "muscle_function": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "brain_mental": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "sleep_recovery": {
+        "score": null,
+        "status": "insufficient_data"
+      },
+      "nutrition_lifestyle": {
+        "score": null,
+        "status": "insufficient_data"
+      }
+    },
+    "overall": {
+      "state": "reverse"
+    }
+  }
+}
