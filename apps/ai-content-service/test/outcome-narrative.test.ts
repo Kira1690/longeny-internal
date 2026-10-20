@@ -320,6 +320,32 @@ describe('validator', () => {
     expect(verdict(goodReply())).toMatchObject({ ok: true });
   });
 
+  test('shared diagnosis-claim patterns apply both ways (benign passes, claims refused)', () => {
+    const benign = [
+      'Bring any questions you have to the review.',
+      'Tell the team any concerns you have.',
+      'If you have questions, ask the clinician.',
+    ];
+    for (const text of benign) {
+      const r = verdict(goodReply({ discussion_points: [text] }));
+      expect(r).toMatchObject({ ok: true });
+    }
+    const claims = [
+      'You have diabetes.',
+      'You have prediabetes and need to act.',
+      'You have a metabolic condition.',
+      'Your results show you have fatty liver.',
+      'You were diagnosed with hypertension.',
+      'You have a thyroid disorder.',
+    ];
+    for (const text of claims) {
+      const r = verdict(goodReply({ discussion_points: [text] }));
+      expect(r).toMatchObject({ ok: false });
+    }
+    // the summary and a domain note are checked the same way
+    expect(verdict(goodReply({ summary: 'You have diabetes.' }))).toMatchObject({ ok: false });
+  });
+
   test('domain notes may be fewer than the domains, never more or unknown', () => {
     expect(verdict(goodReply({ domain_notes: [] })).ok).toBe(true);
     const liver = { domain: 'liver', change: 'improved', text: 'Liver looks better.' };
