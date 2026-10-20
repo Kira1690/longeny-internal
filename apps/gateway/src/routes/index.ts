@@ -120,10 +120,30 @@ export function createRoutes(): any {
   // check; the gateway only decides that the path is reachable at all.
   // /internal/* is deliberately absent: those routes are HMAC-only and must not
   // be reachable from outside.
+  //
+  // The care team (`/profiles/:pid/care-team`, `.../care-team/:mid`,
+  // `.../care-team/:mid/consent`) and the care plans (`/profiles/:pid/care-plans`,
+  // `.../care-plans/:id`, `.../versions/:v`, `.../approve`, `.../archive`) are
+  // user-provider's and already fall under the wildcard below, so they need no
+  // route of their own. The gateway does not narrow them by role: who may add a
+  // member, approve a plan or read a draft depends on the caller's membership of
+  // that profile, which only the service can see.
   const profilesProxy = new Elysia()
     .use(requireAuth())
     .all('/api/v1/profiles', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL))
     .all('/api/v1/profiles/*', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
+
+  // ── Care team: the provider's own patient list (require auth + provider role) ──
+  //
+  // The one care-team path that is not nested under a profile, so the profiles
+  // proxy does not cover it. Only this exact path is routed: anything else under
+  // /care-team stays unreachable until it is added here on purpose. Admins are
+  // not let through; the list is the caller's own memberships, and an admin has
+  // none. The service still resolves the caller's memberships itself.
+  const careTeamProxy = new Elysia()
+    .use(requireAuth())
+    .use(requireRole(UserRole.PROVIDER))
+    .all('/api/v1/care-team/my-patients', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
 
   // ── Progress routes (require auth) ──
   const progressProxy = new Elysia()
@@ -163,6 +183,7 @@ export function createRoutes(): any {
     .use(intakeProxy)
     .use(reportsProxy)
     .use(profilesProxy)
+    .use(careTeamProxy)
     .use(progressProxy)
     .use(bookingProxy)
     .use(aiProxy)

@@ -158,6 +158,12 @@ const VICTIM_AUTH_ID = crypto.randomUUID();
 const callerToken = mintToken(CALLER_AUTH_ID);
 const adminToken = mintToken(crypto.randomUUID(), { role: 'admin', roles: ['admin'] });
 
+const providerToken = mintToken(crypto.randomUUID(), {
+  role: 'provider',
+  roles: ['provider'],
+  permissions: [...USER_PERMISSIONS, 'care_team:read'],
+});
+
 const sql = postgres(CORE_DATABASE_URL);
 
 for (const [authId, name] of [
@@ -519,6 +525,28 @@ check(
 r = await call(await fetch(`${GATEWAY}/api/v1/admin/users`, { headers: json(adminToken) }));
 check('an admin token is not refused by the gateway guard', r.status !== 403, r.status);
 
+// ── 5b. Care team: the provider-only patient list ────────────────────────────
+
+console.log('\n5b. /api/v1/care-team/my-patients is provider-only at the gateway');
+
+const MY_PATIENTS = `${GATEWAY}/api/v1/care-team/my-patients`;
+r = await call(await fetch(MY_PATIENTS));
+check('401 with no token', r.status === 401, r.status);
+r = await call(await fetch(MY_PATIENTS, { headers: json(callerToken) }));
+check('403 for a patient token', r.status === 403, r.status);
+r = await call(await fetch(MY_PATIENTS, { headers: json(adminToken) }));
+check('403 for an admin token (provider-only)', r.status === 403, r.status);
+r = await call(await fetch(MY_PATIENTS, { headers: json(providerToken) }));
+check(
+  'a provider token is not refused by the gateway guard',
+  r.status !== 401 && r.status !== 403,
+  r.status,
+);
+r = await call(
+  await fetch(`${GATEWAY}/api/v1/care-team/anything-else`, { headers: json(providerToken) }),
+);
+check('any other /care-team path is not routed (404)', r.status === 404, r.status);
+
 // ── 6. The aggregated Swagger spec ───────────────────────────────────────────
 
 console.log('\n6. /docs/json merges the downstream specs under /api/v1');
@@ -561,6 +589,21 @@ check(
   specPaths.some((p) => p.startsWith('/api/v1/users/')) &&
     specPaths.some((p) => p.startsWith('/api/v1/providers')),
   specPaths.slice(0, 5),
+);
+
+// The parameter is named differently per service, so match on the shape.
+const specHas = (shape: RegExp) => specPaths.some((p) => shape.test(p));
+check(
+  'the care team and care plan paths are in the merged spec (user-provider)',
+  specHas(/^\/api\/v1\/profiles\/\{[^}]+\}\/care-team$/) &&
+    specHas(/^\/api\/v1\/profiles\/\{[^}]+\}\/care-plans$/) &&
+    specPaths.includes('/api/v1/care-team/my-patients'),
+  specPaths.filter((p) => p.includes('care-')),
+);
+check(
+  'the report sections path is in the merged spec (ai-content)',
+  specPaths.some((p) => /^\/api\/v1\/reports\/\{[^}]+\}\/sections$/.test(p)),
+  specPaths.filter((p) => p.includes('/reports/')),
 );
 
 /**
