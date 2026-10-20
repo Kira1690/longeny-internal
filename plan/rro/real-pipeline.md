@@ -166,3 +166,19 @@ document: score and status per domain, overall state, red-flag decision) is need
 numbers of this suite can be quoted as accuracy. Open items already visible: whether 315 mg/dL fasting
 glucose is a section 8 "very abnormal glucose" red flag, and whether LDL 190 with otherwise normal
 markers sets `review_required`.
+
+## Recording the real OCR pages (`PIPELINE_RECORD_OCR_DIR`, P-W11-5)
+
+Real mode only. When set, after each scan document's reader finishes the suite writes the stored
+`report_pages` rows for that document (page number, method, `text`, `tables`, mean confidence, exactly
+what the parser sees) to `<dir>/<doc>.ocr-pages.json`. Nothing else in the suite changes. Setting it
+in fake mode stops the run (fake OCR is not Textract output).
+
+```
+PIPELINE_RECORD_OCR_DIR=/tmp/textract-record ./scripts/run-e2e.sh --real --yes-spend
+```
+
+Use: copy the five files into `apps/ai-content-service/test/fixtures/ocr-tables/real/` and add a test
+that runs `parsePages` on each recorded page against `test/fixtures/gold`. Those, not the
+SYNTHETIC-FROM-REAL-GEOMETRY block lists, are the offline evidence for G19. The files carry the
+fictitious-patient vendor template text only.

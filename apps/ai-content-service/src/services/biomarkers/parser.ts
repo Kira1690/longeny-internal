@@ -1,4 +1,5 @@
 import type { ExtractedReading } from '@longeny/validators';
+import { snippetInPage } from './shared-checks.js';
 import {
   DEFAULT_EXTRACTION_POLICY,
   type ExtractionPolicy,
@@ -275,6 +276,8 @@ interface Row {
   value: ParsedValue;
   unit: string;
   tail: string;
+  /** Set by the table path when the range cell is judged on its own; wins over parsing `tail`. */
+  labRange?: ExtractedReading['labRange'];
 }
 
 /**
@@ -441,7 +444,7 @@ function makeReading(
   wrapped: boolean,
 ): ExtractedReading {
   const def = resolveName(dictionary, name);
-  const labRange = parseRange(row.tail);
+  const labRange = row.labRange !== undefined ? row.labRange : parseRange(row.tail);
   const confidence = confidenceOf({
     mapped: def !== null,
     range: labRange !== null && (labRange.low !== null || labRange.high !== null),
@@ -552,9 +555,375 @@ function rowFromCells(
   return { name, row: { ...row, nameTokens: tokensOf(name) } };
 }
 
-// ── A page ──────────────────────────────────────────────────────────────────
+// ── Tables, read by column ──────────────────────────────────────────────────
+//
+// An OCR table arrives as rows of cells. Scanned lab reports break the older
+// reading of it in four ways: the header row has fewer (or differently placed)
+// cells than the data rows because the flag column has no heading; the method a
+// lab prints under a test name ("Hexokinase", "Calculated") sits in the name
+// cell; the heading may be missing from the table altogether; and a range cell
+// may be garbled. So the columns are found from the header text AND the cell
+// contents, each header guess is checked against what is actually in that
+// column, and the name is taken from the name column only.
 
 const rowText = (cells: string[]) => cells.map(collapse).filter(Boolean).join(' ');
+
+/** What a header cell calls a column. Method is only recognised so it can be ignored. */
+const HEADER_ROLES: [Column | 'method', RegExp][] = [
+  ...COLUMN_WORDS,
+  ['method', /^method(?:ology)?$/i],
+];
+
+function headerRoles(row: string[]): Map<Column | 'method', number> {
+  const roles = new Map<Column | 'method', number>();
+  row.forEach((cell, i) => {
+    const c = collapse(cell);
+    if (!c) return;
+    for (const [role, re] of HEADER_ROLES) {
+      if (!roles.has(role) && re.test(c)) {
+        roles.set(role, i);
+        break;
+      }
+    }
+  });
+  return roles;
+}
+
+export interface TablePlan {
+  /** Index of the first row that can hold a result (after the header row, when there is one). */
+  first: number;
+  hasHeader: boolean;
+  name: number;
+  value: number;
+  /** Null when the unit is printed inside the result cell. */
+  unit: number | null;
+  range: number | null;
+}
+
+const RANGE_CELL = /(?:<=|>=|≤|≥|<|>)\s*\d|\d\s*(?:-|–|—|to)\s*\d/i;
+
+interface CellKind {
+  plain: boolean;
+  plainWithUnit: boolean;
+  unit: boolean;
+  range: boolean;
+  alpha: boolean;
+  digit: boolean;
+}
+
+function kindOf(cell: string): CellKind {
+  const toks = tokensOf(cell);
+  const first = toks[0] === undefined ? null : parseValueToken(toks[0]);
+  const rangeLike = RANGE_CELL.test(cell);
+  const rest = toks.slice(1).filter((t) => !isFlagToken(t));
+  const unitAfter = rest.length > 0 && readUnit(rest, 0, new Set())?.used === rest.length;
+  const plain =
+    first !== null && first.comparator === '=' && !rangeLike && (rest.length === 0 || unitAfter);
+  const unit = toks.length > 0 && readUnit(toks, 0, new Set())?.used === toks.length;
+  return {
+    plain,
+    plainWithUnit: plain && unitAfter,
+    unit,
+    range: rangeLike,
+    digit: /\d/.test(cell),
+    alpha: /[a-zA-Z]{3}/.test(cell) && !unit && !toks.every(isFlagToken),
+  };
+}
+
+/**
+ * Decide which column is which. Null when the table does not look like a
+ * results table (an interpretation grid, a letterhead, a layout this does not
+ * recognise): the caller then reads it the way it always did.
+ */
+export function planTable(rows: readonly string[][]): TablePlan | null {
+  const grid = rows.map((r) => r.map(collapse));
+  const width = Math.max(0, ...grid.map((r) => r.length));
+  if (width < 2) return null;
+
+  let headerAt = -1;
+  let header = new Map<Column | 'method', number>();
+  for (let i = 0; i < Math.min(grid.length, 4); i++) {
+    const roles = headerRoles(grid[i] as string[]);
+    if (roles.has('name') && roles.size >= 2) {
+      headerAt = i;
+      header = roles;
+      break;
+    }
+  }
+  const first = headerAt + 1;
+
+  // Column profiles over the rows after the header.
+  const kinds = grid.slice(first).map((r) => r.map(kindOf));
+  const cells = grid.slice(first);
+  const share = (col: number, pick: (k: CellKind) => boolean) => {
+    let filled = 0;
+    let hit = 0;
+    cells.forEach((r, ri) => {
+      if (!(r[col] ?? '')) return;
+      filled++;
+      if (pick((kinds[ri] as CellKind[])[col] as CellKind)) hit++;
+    });
+    return filled === 0 ? 0 : hit / filled;
+  };
+  const cols = Array.from({ length: width }, (_, i) => i);
+  const fits = (col: number | undefined, pick: (k: CellKind) => boolean) =>
+    col !== undefined && col < width && share(col, pick) >= 0.5;
+
+  const isAlpha = (k: CellKind) => k.alpha;
+  const isPlain = (k: CellKind) => k.plain;
+  const isUnitCell = (k: CellKind) => k.unit;
+  const isRange = (k: CellKind) => k.range;
+  const hasDigit = (k: CellKind) => k.digit;
+
+  const name = fits(header.get('name'), isAlpha)
+    ? (header.get('name') as number)
+    : cols.find((c) => share(c, isAlpha) >= 0.5);
+  if (name === undefined) return null;
+
+  const value = fits(header.get('value'), (k) => k.plain || k.range)
+    ? (header.get('value') as number)
+    : cols.find((c) => c !== name && share(c, isPlain) >= 0.5);
+  if (value === undefined || value === name) return null;
+
+  let unit: number | null = fits(header.get('unit'), isUnitCell)
+    ? (header.get('unit') as number)
+    : (cols
+        .filter((c) => c !== name && c !== value && share(c, isUnitCell) >= 0.5)
+        .sort((a, b) => share(b, isUnitCell) - share(a, isUnitCell) || b - a)[0] ?? null);
+  if (unit === null && share(value, (k) => k.plainWithUnit) < 0.5) return null;
+  if (unit === value) unit = null;
+
+  const rangeHeader = header.get('range');
+  const range: number | null =
+    rangeHeader !== undefined &&
+    rangeHeader !== name &&
+    rangeHeader !== value &&
+    rangeHeader !== unit &&
+    (share(rangeHeader, isRange) >= 0.3 || share(rangeHeader, hasDigit) >= 0.5)
+      ? rangeHeader
+      : (cols
+          .filter((c) => c !== name && c !== value && c !== unit && share(c, isRange) >= 0.5)
+          .sort((a, b) => share(b, isRange) - share(a, isRange) || a - b)[0] ?? null);
+
+  return { first, hasHeader: headerAt >= 0, name, value, unit, range };
+}
+
+/**
+ * The name cell without the analytical method a lab prints under the test
+ * ("GLUCOSE, FASTING, PLASMA Hexokinase" → "GLUCOSE, FASTING, PLASMA"). A name
+ * the dictionary knows is kept as printed. Otherwise the name is cut at the
+ * first method word; if text sits between the name and the method (a watermark
+ * that landed in the cell) the longest leading run the dictionary knows wins.
+ */
+export function stripMethod(name: string, dictionary: MarkerDictionary): string {
+  const clean = (t: string[]) => cleanName(t);
+  const tokens = tokensOf(name);
+  if (resolveName(dictionary, clean(tokens)) !== null) return clean(tokens);
+  for (let k = 1; k < tokens.length; k++) {
+    if (!METHOD_NAME.test(tokens.slice(k).join(' '))) continue;
+    for (let j = k; j >= 1; j--) {
+      const head = clean(tokens.slice(0, j));
+      if (head && resolveName(dictionary, head) !== null) return head;
+    }
+    return clean(tokens.slice(0, k));
+  }
+  return clean(tokens);
+}
+
+/** Words that may stand in a range cell besides numbers, comparators and the unit. */
+const RANGE_WORD =
+  /^(?:to|up|upto|less|than|below|above|more|and|male|females?|males?|adults?|children|child|m|f)[:,]?$/i;
+
+/**
+ * A printed range read from its own cell. Stricter than `parseRange`: a cell
+ * with anything in it besides a range (`130.00 borat`, a dropped `<` leaving
+ * `200.00`) is kept as printed text with no bounds, so no limit is guessed.
+ */
+function rangeFromCell(cell: string, unit: string): ExtractedReading['labRange'] {
+  const text = collapse(cell);
+  if (!text) return null;
+  const toks = tokensOf(text).filter((t) => !isFlagToken(t));
+  const body = toks.filter((t) => t.toLowerCase() !== unit.toLowerCase() && !isUnit(t));
+  const parsed = parseRange(body.join(' '));
+  if (!parsed) return null;
+  // Anything in the cell besides a range — noise words, a number the range does not account for.
+  const numbers = (t: string) => t.match(/\d+(?:\.\d+)?/g)?.length ?? 0;
+  const garbled =
+    body.some((t) => /[a-zA-Z]/.test(t) && !RANGE_WORD.test(t) && !isUnit(t)) ||
+    numbers(body.join(' ')) > numbers(parsed.text);
+  if (garbled) return { low: null, high: null, text: text.slice(0, 120) };
+  return parsed;
+}
+
+/** A row's value cell: `245.00`, `104 H`, `< 0.5`, `245.00 Very High`, `212 mg/dL`. */
+function readValueCell(
+  cell: string,
+  dictionary: MarkerDictionary,
+  name: string,
+  unitCell: string,
+): { value: ParsedValue; unit: string } | null {
+  const toks = tokensOf(cell);
+  const at = toks.findIndex((t) => parseValueToken(t) !== null || /^(?:<=|>=|≤|≥|<|>)$/.test(t));
+  if (at === -1) return null;
+  let parsed = parseValueToken(toks[at] as string);
+  let next = at + 1;
+  if (!parsed) {
+    const cmp = toks[at] as string;
+    const n = toks[next] ? parseValueToken(toks[next] as string) : null;
+    if (!n || n.comparator !== '=') return null;
+    parsed = { ...n, comparator: cmp.startsWith('<') || cmp === '≤' ? '<' : '>' };
+    next += 1;
+  }
+  const known = knownUnits(dictionary, tokensOf(name));
+  const rest = toks.slice(next).filter((t) => !isFlagToken(t));
+  const unit =
+    readUnit(tokensOf(unitCell), 0, known)?.unit ??
+    (unitCell ? '' : readUnit(rest, 0, known)?.unit);
+  return unit ? { value: parsed, unit } : null;
+}
+
+/** Candidates for a reading's snippet, best first; the first one found on the page text is used. */
+function provenSnippet(pageText: string, candidates: string[]): string {
+  for (const c of candidates) if (c && snippetInPage(pageText, c)) return c;
+  return candidates[0] as string;
+}
+
+interface TableRead {
+  readings: ExtractedReading[];
+  unassigned: string[];
+}
+
+function readTableByPlan(
+  rows: readonly string[][],
+  plan: TablePlan,
+  page: ReportPageInput,
+  dictionary: MarkerDictionary,
+): TableRead {
+  const out: TableRead = { readings: [], unassigned: [] };
+  let pendingName: string | null = null;
+  // A row that has its name, unit and range but whose result is drawn in a row below.
+  let partial: { cells: string[]; text: string } | null = null;
+
+  const flushPartial = () => {
+    if (partial && !onlyBounds(tokensOf(partial.text))) out.unassigned.push(partial.text);
+    partial = null;
+  };
+
+  const emit = (cells: string[], text: string, wrapped: boolean): boolean => {
+    const cell = (i: number | null) => (i === null ? '' : (cells[i] ?? ''));
+    const own = stripMethod(cell(plan.name), dictionary);
+    let name = own;
+    let isWrapped = wrapped;
+    if (pendingName) {
+      const combined = `${pendingName} ${own}`.trim();
+      if (
+        own === '' ||
+        (resolveName(dictionary, own) === null && resolveName(dictionary, combined) !== null)
+      ) {
+        name = combined;
+        isWrapped = true;
+      }
+    }
+    const got = readValueCell(cell(plan.value), dictionary, name, cell(plan.unit));
+    if (!got || !name) return false;
+    if (!plausibleName(name, resolveName(dictionary, name) !== null) || name.length < 3)
+      return false;
+    const row: Row = {
+      nameTokens: tokensOf(name),
+      value: got.value,
+      unit: got.unit,
+      tail: cell(plan.range),
+      labRange: plan.range === null ? null : rangeFromCell(cell(plan.range), got.unit),
+    };
+    const nameCell = collapse(cell(plan.name));
+    const snippet = provenSnippet(page.text, [
+      text,
+      [name, collapse(cell(plan.value)), got.unit].filter(Boolean).join(' '),
+      [nameCell, collapse(cell(plan.value))].filter(Boolean).join(' '),
+      [name, collapse(cell(plan.value))].filter(Boolean).join(' '),
+    ]);
+    out.readings.push(makeReading(row, name, snippet, page, dictionary, isWrapped));
+    pendingName = null;
+    return true;
+  };
+
+  for (const raw of rows.slice(plan.first)) {
+    const cells = raw.map(collapse);
+    const text = rowText(cells);
+    if (!text) continue;
+    const nameCell = collapse(cells[plan.name] ?? '');
+    const valueCell = collapse(cells[plan.value] ?? '');
+    const numeric = hasNumericToken(tokensOf(text));
+
+    // A result drawn in the row below its name: complete the held row.
+    if (
+      partial &&
+      valueCell &&
+      !collapse(cells[plan.unit ?? -1] ?? '') &&
+      (nameCell === '' || METHOD_NAME.test(nameCell))
+    ) {
+      const merged = [...partial.cells];
+      merged[plan.value] = valueCell;
+      const both = `${partial.text} ${text}`;
+      const held = partial;
+      partial = null;
+      if (emit(merged, both, true)) continue;
+      out.unassigned.push(held.text);
+      continue;
+    }
+    flushPartial();
+
+    // A method sitting in a row of its own, or a heading: never a test, never a reading.
+    if (!numeric) {
+      const own = stripMethod(nameCell, dictionary);
+      pendingName =
+        nameCell &&
+        !METHOD_NAME.test(nameCell) &&
+        !isNoise(text) &&
+        !QUALITATIVE.test(text) &&
+        /[a-zA-Z]{3}/.test(own)
+          ? own
+          : null;
+      continue;
+    }
+    if (isNoise(text) || QUALITATIVE.test(text)) {
+      pendingName = null;
+      continue;
+    }
+
+    if (!valueCell) {
+      // Name and unit present, result missing from its cell: wait for the row below.
+      if (nameCell && collapse(cells[plan.unit ?? -1] ?? '')) {
+        partial = { cells, text };
+        continue;
+      }
+      if (onlyBounds(tokensOf(text))) continue;
+      if (!isRangeFragment(tokensOf(text))) out.unassigned.push(text);
+      continue;
+    }
+
+    if (!emit(cells, text, false)) {
+      // A ragged row the column plan does not fit: read it by shape, as an unplanned table is.
+      const shaped = rowFromCells(cells, null, dictionary);
+      if (shaped) {
+        const name = stripMethod(shaped.name, dictionary);
+        if (name && plausibleName(name, resolveName(dictionary, name) !== null)) {
+          out.readings.push(makeReading(shaped.row, name, text, page, dictionary, false));
+          pendingName = null;
+          continue;
+        }
+      }
+      pendingName = null;
+      // An interpretation grid row (`Optimal < 40 < 100`) is understood and carries no result.
+      if (!isRangeFragment(tokensOf(text)) && !onlyBounds(tokensOf(text)))
+        out.unassigned.push(text);
+    }
+  }
+  flushPartial();
+  return out;
+}
+
+// ── A page ──────────────────────────────────────────────────────────────────
 
 function parsePage(
   page: ReportPageInput,
@@ -565,10 +934,23 @@ function parsePage(
   const unassigned: string[] = [];
   let understood = 0;
 
-  // Table rows first. Lines of text that are just a table's cells are then not
+  // Table rows first. A table whose columns can be identified is read by column
+  // (name cell, result cell, unit cell, range cell); any other table is read row
+  // by row as before. Lines of text that are just a table's cells are then not
   // read a second time.
   const covered = new Set<string>();
+  const coveredTokens = new Set<string>();
   for (const table of page.tables) {
+    const plan = planTable(table.rows);
+    if (plan) {
+      const read = readTableByPlan(table.rows, plan, page, dictionary);
+      readings.push(...read.readings);
+      unassigned.push(...read.unassigned);
+      understood += read.readings.length;
+      for (const cells of table.rows)
+        for (const c of cells) for (const t of tokensOf(collapse(c))) coveredTokens.add(t);
+      continue;
+    }
     let map: Map<Column, number> | null = null;
     for (const cells of table.rows) {
       const nonEmpty = cells.map(collapse).filter(Boolean);
@@ -587,7 +969,7 @@ function parsePage(
       if (got && plausibleName(got.name, resolveName(dictionary, got.name) !== null)) {
         readings.push(makeReading(got.row, got.name, text, page, dictionary, false));
         understood++;
-      } else if (!isRangeFragment(tokensOf(text))) {
+      } else if (!isRangeFragment(tokensOf(text)) && !onlyBounds(tokensOf(text))) {
         unassigned.push(text);
       }
     }
@@ -603,6 +985,9 @@ function parsePage(
 
     const tokens = tokensOf(line);
     const numeric = hasNumericToken(tokens);
+    // A numeric line made only of words that sit in a table read by column is that
+    // table's cell (Textract prints every cell as a line of its own): already read.
+    if (numeric && coveredTokens.size > 0 && tokens.every((t) => coveredTokens.has(t))) continue;
 
     if (!numeric) {
       // Candidate first half of a wrapped name; qualitative results are understood and not readings.

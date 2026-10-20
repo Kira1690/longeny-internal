@@ -93,7 +93,11 @@ function tablesOf(blocks: Block[]): OcrTable[] {
     .filter((t) => t.rows.length > 0);
 }
 
-export function pageFromBlocks(blocks: Block[]): OcrPage {
+/**
+ * Textract AnalyzeDocument blocks → the page the rest of the pipeline stores.
+ * Pure: no AWS call, so recorded or synthetic block lists go through the same code.
+ */
+export function ocrPageFromBlocks(blocks: Block[]): OcrPage {
   const lines = linesOf(blocks);
   const confidences = lines.map((l) => l.Confidence ?? 0);
   return {
@@ -105,6 +109,9 @@ export function pageFromBlocks(blocks: Block[]): OcrPage {
         : Math.round((confidences.reduce((a, b) => a + b, 0) / confidences.length) * 100) / 100,
   };
 }
+
+/** Kept for callers written before the pure conversion got its descriptive name. */
+export const pageFromBlocks = ocrPageFromBlocks;
 
 class TextractOcr implements OcrProvider {
   readonly name = 'textract' as const;
@@ -125,7 +132,7 @@ class TextractOcr implements OcrProvider {
         const result = await this.client.send(
           new AnalyzeDocumentCommand({ Document: { Bytes: bytes }, FeatureTypes: ['TABLES'] }),
         );
-        return pageFromBlocks(result.Blocks ?? []);
+        return ocrPageFromBlocks(result.Blocks ?? []);
       } catch (error) {
         const name = (error as TextractServiceException).name;
         if (BAD_INPUT[name]) throw new OcrInputError(BAD_INPUT[name], error);

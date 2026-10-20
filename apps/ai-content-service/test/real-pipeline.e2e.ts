@@ -37,7 +37,7 @@
  *   TEST_BASE_URL=http://localhost:3014 bun run apps/ai-content-service/test/real-pipeline.e2e.ts
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import postgres from 'postgres';
@@ -109,6 +109,9 @@ const EXPECTED_ACCOUNT = '836533914754';
 const CEILING = Number(process.env.PIPELINE_COST_CEILING_USD ?? '3.00');
 const RECORD_PROVISIONAL = process.env.PIPELINE_RECORD_PROVISIONAL === '1';
 const ONLY = (process.env.PIPELINE_ONLY ?? '').split(',').filter(Boolean);
+// Real mode only: write each scan's stored OCR page (text, tables, confidence) here, to turn the
+// run into an offline fixture for test/ocr-tables.test.ts. Read-only on the pipeline; see plan/rro/real-pipeline.md.
+const RECORD_OCR_DIR = process.env.PIPELINE_RECORD_OCR_DIR ?? '';
 
 function fatal(message: string): never {
   console.error(`\x1b[31m${message}\x1b[0m`);
@@ -116,6 +119,8 @@ function fatal(message: string): never {
 }
 if (!Number.isFinite(CEILING) || CEILING <= 0)
   fatal('PIPELINE_COST_CEILING_USD must be a positive number');
+if (RECORD_OCR_DIR && !REAL)
+  fatal('PIPELINE_RECORD_OCR_DIR is for real mode only: the fake OCR is not Textract output');
 if (RECORD_PROVISIONAL && REAL)
   fatal(
     'PIPELINE_RECORD_PROVISIONAL is for fake mode only: provisional gold is the engine, not the model',
@@ -697,6 +702,33 @@ try {
         (pages[0]?.text as string).length > 40,
       pages.map((p) => ({ m: p.method, len: (p.text as string).length })),
     );
+    if (RECORD_OCR_DIR && REAL && variant === 'scan') {
+      mkdirSync(RECORD_OCR_DIR, { recursive: true });
+      const recorded = path.join(RECORD_OCR_DIR, `${docName}.ocr-pages.json`);
+      writeFileSync(
+        recorded,
+        `${JSON.stringify(
+          {
+            _label:
+              'REAL TEXTRACT OUTPUT (stored report_pages rows) recorded by real-pipeline.e2e.ts. Fictitious-patient vendor template.',
+            document: docName,
+            recordedAt: new Date().toISOString(),
+            pages: [...pages]
+              .sort((a, b) => Number(a.page_number) - Number(b.page_number))
+              .map((p) => ({
+                pageNumber: Number(p.page_number),
+                method: p.method,
+                text: p.text,
+                tables: p.tables,
+                confidence: p.ocr_confidence === null ? null : Number(p.ocr_confidence),
+              })),
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      console.log(`  recorded OCR page(s) -> ${recorded}`);
+    }
     if (variant === 'scan') {
       check(
         `${tag}: the page came from Textract, not the fake reader (no "FAKE OCR", confidence recorded)`,

@@ -1,0 +1,6762 @@
+{
+  "_label": "SYNTHETIC-FROM-REAL-GEOMETRY. Not Textract output. Word positions from pdftotext -bbox of test/fixtures/real-layouts; table/cell/line structure and the quirks below are assumptions taken from infrastructure/ops/textract-real-scan-check.md. Built by build-blocks.ts. Does not satisfy the real-pipeline acceptance.",
+  "source": "drlogy-fpg-abnormal.pdf",
+  "variant": "B",
+  "quirks": [
+    "header: not part of the table (read only as page lines)",
+    "method under the test name: a row of its own",
+    "flag word: its own column",
+    "second TABLE: interpretation grid (5 rows x 2 columns)"
+  ],
+  "blocks": [
+    {
+      "BlockType": "PAGE",
+      "Id": "page-00599",
+      "Geometry": { "BoundingBox": { "Left": 0, "Top": 0, "Width": 1, "Height": 1 } },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "line-00523",
+            "line-00524",
+            "line-00525",
+            "line-00526",
+            "line-00527",
+            "line-00528",
+            "line-00529",
+            "line-00530",
+            "line-00531",
+            "line-00532",
+            "line-00533",
+            "line-00534",
+            "line-00535",
+            "line-00536",
+            "line-00537",
+            "line-00538",
+            "line-00539",
+            "line-00540",
+            "line-00541",
+            "line-00542",
+            "line-00543",
+            "line-00544",
+            "line-00545",
+            "line-00546",
+            "line-00547",
+            "line-00548",
+            "line-00549",
+            "line-00550",
+            "line-00551",
+            "line-00552",
+            "line-00553",
+            "line-00554",
+            "line-00555",
+            "line-00556",
+            "line-00557",
+            "line-00558",
+            "line-00559",
+            "line-00560",
+            "line-00561",
+            "line-00562",
+            "line-00563",
+            "line-00564",
+            "line-00565",
+            "line-00566",
+            "line-00567",
+            "line-00568",
+            "line-00569",
+            "line-00570",
+            "line-00571",
+            "line-00572",
+            "line-00573",
+            "line-00574",
+            "line-00575",
+            "line-00576",
+            "line-00577",
+            "line-00578",
+            "line-00579",
+            "line-00580",
+            "line-00581",
+            "line-00582",
+            "line-00583",
+            "line-00584",
+            "line-00585",
+            "line-00586",
+            "line-00587",
+            "line-00588",
+            "line-00589",
+            "line-00590",
+            "line-00591",
+            "line-00592",
+            "line-00593",
+            "line-00594",
+            "line-00595",
+            "line-00596",
+            "line-00597",
+            "line-00598"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00001",
+      "Text": "Sample",
+      "TextType": "PRINTED",
+      "Confidence": 95.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.31118, "Width": 0.0568, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00002",
+      "Text": "Type",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09914, "Top": 0.31118, "Width": 0.03733, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00003",
+      "Text": "Plasma",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44735, "Top": 0.31118, "Width": 0.05626, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00004",
+      "Text": "(2",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.50776, "Top": 0.31118, "Width": 0.01517, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00005",
+      "Text": "ml)",
+      "TextType": "PRINTED",
+      "Confidence": 99.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.52706, "Top": 0.31118, "Width": 0.02462, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00006",
+      "Text": "GLUCOSE,",
+      "TextType": "PRINTED",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.33802, "Width": 0.07795, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00007",
+      "Text": "FASTING",
+      "TextType": "PRINTED",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12031, "Top": 0.33802, "Width": 0.06934, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00008",
+      "Text": "315.00",
+      "TextType": "PRINTED",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44735, "Top": 0.34374, "Width": 0.05301, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00009",
+      "Text": "Hexokinase",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.35493, "Width": 0.06114, "Height": 0.01102 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00010",
+      "Text": "TAT",
+      "TextType": "PRINTED",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.60234, "Top": 0.31118, "Width": 0.03206, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00011",
+      "Text": ":",
+      "TextType": "PRINTED",
+      "Confidence": 96.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.63856, "Top": 0.31118, "Width": 0.00473, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00012",
+      "Text": "1",
+      "TextType": "PRINTED",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.65339, "Top": 0.31118, "Width": 0.00944, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00013",
+      "Text": "hr",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.66697, "Top": 0.31118, "Width": 0.01491, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00014",
+      "Text": "(Normal:",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6902, "Top": 0.31118, "Width": 0.0649, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00015",
+      "Text": "1",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.75925, "Top": 0.31118, "Width": 0.00944, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00016",
+      "Text": "-",
+      "TextType": "PRINTED",
+      "Confidence": 96.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77282, "Top": 0.31118, "Width": 0.00463, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00017",
+      "Text": "4",
+      "TextType": "PRINTED",
+      "Confidence": 91.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.7816, "Top": 0.31118, "Width": 0.00944, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00018",
+      "Text": "hrs)",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.79518, "Top": 0.31118, "Width": 0.02941, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00019",
+      "Text": "Diabetes",
+      "TextType": "PRINTED",
+      "Confidence": 98.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.57286, "Top": 0.34374, "Width": 0.06622, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00020",
+      "Text": "70.00",
+      "TextType": "PRINTED",
+      "Confidence": 99.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.65339, "Top": 0.34374, "Width": 0.04211, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00021",
+      "Text": "-",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.69964, "Top": 0.34374, "Width": 0.00463, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00022",
+      "Text": "100.00",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.70842, "Top": 0.34374, "Width": 0.05153, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00023",
+      "Text": "mg/dL",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.84282, "Top": 0.34374, "Width": 0.04952, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00024",
+      "RowIndex": 1,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.31118, "Width": 0.09829, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00001", "word-00002"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00025",
+      "RowIndex": 1,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44735, "Top": 0.31118, "Width": 0.10433, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00003", "word-00004", "word-00005"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00026",
+      "RowIndex": 1,
+      "ColumnIndex": 3,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.60234, "Top": 0.31118, "Width": 0.03206, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00010"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00027",
+      "RowIndex": 1,
+      "ColumnIndex": 4,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.63856, "Top": 0.31118, "Width": 0.18603, "Height": 0.01574 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00011",
+            "word-00012",
+            "word-00013",
+            "word-00014",
+            "word-00015",
+            "word-00016",
+            "word-00017",
+            "word-00018"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00028",
+      "RowIndex": 1,
+      "ColumnIndex": 5,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": { "BoundingBox": { "Left": 0, "Top": 0, "Width": 0, "Height": 0 } }
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00029",
+      "RowIndex": 2,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.33802, "Width": 0.15147, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00006", "word-00007"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00030",
+      "RowIndex": 2,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44735, "Top": 0.34374, "Width": 0.05301, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00008"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00031",
+      "RowIndex": 2,
+      "ColumnIndex": 3,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.57286, "Top": 0.34374, "Width": 0.06622, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00019"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00032",
+      "RowIndex": 2,
+      "ColumnIndex": 4,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.65339, "Top": 0.34374, "Width": 0.10655, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00020", "word-00021", "word-00022"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00033",
+      "RowIndex": 2,
+      "ColumnIndex": 5,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.84282, "Top": 0.34374, "Width": 0.04952, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00023"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00034",
+      "RowIndex": 3,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.35493, "Width": 0.06114, "Height": 0.01102 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00009"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00035",
+      "RowIndex": 3,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": { "BoundingBox": { "Left": 0, "Top": 0, "Width": 0, "Height": 0 } }
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00036",
+      "RowIndex": 3,
+      "ColumnIndex": 3,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": { "BoundingBox": { "Left": 0, "Top": 0, "Width": 0, "Height": 0 } }
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00037",
+      "RowIndex": 3,
+      "ColumnIndex": 4,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": { "BoundingBox": { "Left": 0, "Top": 0, "Width": 0, "Height": 0 } }
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00038",
+      "RowIndex": 3,
+      "ColumnIndex": 5,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": { "BoundingBox": { "Left": 0, "Top": 0, "Width": 0, "Height": 0 } }
+    },
+    {
+      "BlockType": "TABLE",
+      "Id": "table-00039",
+      "Confidence": 99,
+      "EntityTypes": ["STRUCTURED_TABLE"],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.31118, "Width": 0.85417, "Height": 0.05477 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "cell-00024",
+            "cell-00025",
+            "cell-00026",
+            "cell-00027",
+            "cell-00028",
+            "cell-00029",
+            "cell-00030",
+            "cell-00031",
+            "cell-00032",
+            "cell-00033",
+            "cell-00034",
+            "cell-00035",
+            "cell-00036",
+            "cell-00037",
+            "cell-00038"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00040",
+      "Text": "RESULT",
+      "TextType": "PRINTED",
+      "Confidence": 95.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.04712, "Top": 0.416, "Width": 0.04883, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00041",
+      "Text": "(mg/dL)",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.0993, "Top": 0.416, "Width": 0.04863, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00042",
+      "Text": "REMARK",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26489, "Top": 0.416, "Width": 0.05405, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00043",
+      "Text": "70.00",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.43826, "Width": 0.03373, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00044",
+      "Text": "-",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07644, "Top": 0.43826, "Width": 0.00371, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00045",
+      "Text": "99.00",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08348, "Top": 0.43826, "Width": 0.03373, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00046",
+      "Text": "Normal",
+      "TextType": "PRINTED",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.43826, "Width": 0.04412, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00047",
+      "Text": "100.00",
+      "TextType": "PRINTED",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.46052, "Width": 0.04128, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00048",
+      "Text": "-",
+      "TextType": "PRINTED",
+      "Confidence": 97.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08399, "Top": 0.46052, "Width": 0.00371, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00049",
+      "Text": "126.00",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09103, "Top": 0.46052, "Width": 0.04128, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00050",
+      "Text": "Prediabetes/increased",
+      "TextType": "PRINTED",
+      "Confidence": 98.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.46052, "Width": 0.13523, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00051",
+      "Text": "risk",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.30495, "Top": 0.46052, "Width": 0.02155, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00052",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.32983, "Top": 0.46052, "Width": 0.01232, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00053",
+      "Text": "diabetes",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34548, "Top": 0.46052, "Width": 0.05125, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00054",
+      "Text": "Over",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.48278, "Width": 0.0274, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00055",
+      "Text": "126.00",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07011, "Top": 0.48278, "Width": 0.04128, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00056",
+      "Text": "Diabetes",
+      "TextType": "PRINTED",
+      "Confidence": 99.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.48278, "Width": 0.05248, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00057",
+      "Text": "Under",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.50504, "Width": 0.03536, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00058",
+      "Text": "55.00",
+      "TextType": "PRINTED",
+      "Confidence": 96,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07807, "Top": 0.50504, "Width": 0.03373, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00059",
+      "Text": "Hypoglycemia/dangerously",
+      "TextType": "PRINTED",
+      "Confidence": 98.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.50504, "Width": 0.16341, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00060",
+      "Text": "low",
+      "TextType": "PRINTED",
+      "Confidence": 96,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.33313, "Top": 0.50504, "Width": 0.02101, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00061",
+      "RowIndex": 1,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.04712, "Top": 0.416, "Width": 0.10081, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00040", "word-00041"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00062",
+      "RowIndex": 1,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26489, "Top": 0.416, "Width": 0.05405, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00042"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00063",
+      "RowIndex": 2,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.43826, "Width": 0.07784, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00043", "word-00044", "word-00045"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00064",
+      "RowIndex": 2,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.43826, "Width": 0.04412, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00046"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00065",
+      "RowIndex": 3,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.46052, "Width": 0.09293, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00047", "word-00048", "word-00049"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00066",
+      "RowIndex": 3,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.46052, "Width": 0.23034, "Height": 0.01259 }
+      },
+      "Relationships": [
+        { "Type": "CHILD", "Ids": ["word-00050", "word-00051", "word-00052", "word-00053"] }
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00067",
+      "RowIndex": 4,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.48278, "Width": 0.07202, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00054", "word-00055"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00068",
+      "RowIndex": 4,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.48278, "Width": 0.05248, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00056"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00069",
+      "RowIndex": 5,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.50504, "Width": 0.07242, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00057", "word-00058"] }]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "cell-00070",
+      "RowIndex": 5,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 99,
+      "EntityTypes": [],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.50504, "Width": 0.18775, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00059", "word-00060"] }]
+    },
+    {
+      "BlockType": "TABLE",
+      "Id": "table-00071",
+      "Confidence": 99,
+      "EntityTypes": ["STRUCTURED_TABLE"],
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.416, "Width": 0.35735, "Height": 0.10164 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "cell-00061",
+            "cell-00062",
+            "cell-00063",
+            "cell-00064",
+            "cell-00065",
+            "cell-00066",
+            "cell-00067",
+            "cell-00068",
+            "cell-00069",
+            "cell-00070"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00072",
+      "Text": "DRLOGY",
+      "TextType": "PRINTED",
+      "Confidence": 95.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12916, "Top": 0.02748, "Width": 0.16544, "Height": 0.03317 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00073",
+      "Text": "PATHOLOGY",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.30613, "Top": 0.02748, "Width": 0.2497, "Height": 0.03317 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00074",
+      "Text": "LAB",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.56735, "Top": 0.02748, "Width": 0.0785, "Height": 0.03317 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00075",
+      "Text": "0123456789",
+      "TextType": "PRINTED",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74716, "Top": 0.03605, "Width": 0.09498, "Height": 0.01548 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00076",
+      "Text": "|",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.85076, "Top": 0.03605, "Width": 0.00916, "Height": 0.01548 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00077",
+      "Text": "0912345678",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.86423, "Top": 0.03605, "Width": 0.09498, "Height": 0.01548 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00078",
+      "Text": "drlogypathlab@drlogy.com",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74705, "Top": 0.05797, "Width": 0.21137, "Height": 0.01563 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00079",
+      "Text": "Accurate",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16108, "Top": 0.06112, "Width": 0.08977, "Height": 0.01936 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00080",
+      "Text": "|",
+      "TextType": "PRINTED",
+      "Confidence": 97.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26133, "Top": 0.06112, "Width": 0.0111, "Height": 0.01936 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00081",
+      "Text": "Caring",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.27765, "Top": 0.06112, "Width": 0.06488, "Height": 0.01936 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00082",
+      "Text": "|",
+      "TextType": "PRINTED",
+      "Confidence": 96.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.35299, "Top": 0.06112, "Width": 0.0111, "Height": 0.01936 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00083",
+      "Text": "Instant",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.37456, "Top": 0.06112, "Width": 0.07277, "Height": 0.01936 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00084",
+      "Text": "105",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12667, "Top": 0.08695, "Width": 0.02265, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00085",
+      "Text": "-108,",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15265, "Top": 0.08695, "Width": 0.02899, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00086",
+      "Text": "SMART",
+      "TextType": "PRINTED",
+      "Confidence": 99,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.18497, "Top": 0.08695, "Width": 0.04475, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00087",
+      "Text": "VISION",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.23305, "Top": 0.08695, "Width": 0.04264, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00088",
+      "Text": "COMPLEX,",
+      "TextType": "PRINTED",
+      "Confidence": 99.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.27902, "Top": 0.08695, "Width": 0.06411, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00089",
+      "Text": "HEALTHCARE",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34646, "Top": 0.08695, "Width": 0.08421, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00090",
+      "Text": "ROAD,",
+      "TextType": "PRINTED",
+      "Confidence": 96,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.43401, "Top": 0.08695, "Width": 0.03772, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00091",
+      "Text": "OPPOSITE",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.47506, "Top": 0.08695, "Width": 0.06271, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00092",
+      "Text": "HEALTHCARE",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.54111, "Top": 0.08695, "Width": 0.08421, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00093",
+      "Text": "COMPLEX.",
+      "TextType": "PRINTED",
+      "Confidence": 91.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.62865, "Top": 0.08695, "Width": 0.06501, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00094",
+      "Text": "MUMBAI",
+      "TextType": "PRINTED",
+      "Confidence": 96.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.69699, "Top": 0.08695, "Width": 0.05295, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00095",
+      "Text": "-",
+      "TextType": "PRINTED",
+      "Confidence": 99.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.75327, "Top": 0.08695, "Width": 0.00371, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00096",
+      "Text": "689578",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.76031, "Top": 0.08695, "Width": 0.0453, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00097",
+      "Text": "www.drlogy.com",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.84411, "Top": 0.10907, "Width": 0.11331, "Height": 0.01417 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00098",
+      "Text": "Yashvi",
+      "TextType": "PRINTED",
+      "Confidence": 93.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.14399, "Width": 0.07805, "Height": 0.02363 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00099",
+      "Text": "M.",
+      "TextType": "PRINTED",
+      "Confidence": 91.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12326, "Top": 0.14399, "Width": 0.0299, "Height": 0.02363 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00100",
+      "Text": "Patel",
+      "TextType": "PRINTED",
+      "Confidence": 97.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16042, "Top": 0.14399, "Width": 0.06058, "Height": 0.02363 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00101",
+      "Text": "Sample",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.14684, "Width": 0.07024, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00102",
+      "Text": "Collected",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.46481, "Top": 0.14684, "Width": 0.08894, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00103",
+      "Text": "At:",
+      "TextType": "PRINTED",
+      "Confidence": 92.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.55958, "Top": 0.14684, "Width": 0.02685, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00104",
+      "Text": "Age",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.16891, "Width": 0.03219, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00105",
+      "Text": ":",
+      "TextType": "PRINTED",
+      "Confidence": 92.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07529, "Top": 0.16891, "Width": 0.00437, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00106",
+      "Text": "21",
+      "TextType": "PRINTED",
+      "Confidence": 99.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08485, "Top": 0.16891, "Width": 0.02065, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00107",
+      "Text": "Years",
+      "TextType": "PRINTED",
+      "Confidence": 96.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.11067, "Top": 0.16891, "Width": 0.04708, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00108",
+      "Text": "Sex",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.18761, "Width": 0.02995, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00109",
+      "Text": ":",
+      "TextType": "PRINTED",
+      "Confidence": 98.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07304, "Top": 0.18761, "Width": 0.00437, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00110",
+      "Text": "Female",
+      "TextType": "PRINTED",
+      "Confidence": 93.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08261, "Top": 0.18761, "Width": 0.06092, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00111",
+      "Text": "UHID",
+      "TextType": "PRINTED",
+      "Confidence": 98.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.20631, "Width": 0.04241, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00112",
+      "Text": ":",
+      "TextType": "PRINTED",
+      "Confidence": 91.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.0855, "Top": 0.20631, "Width": 0.00437, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00113",
+      "Text": "556",
+      "TextType": "PRINTED",
+      "Confidence": 93.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09507, "Top": 0.20631, "Width": 0.03114, "Height": 0.01693 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00114",
+      "Text": "125,",
+      "TextType": "PRINTED",
+      "Confidence": 92.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.16805, "Width": 0.03258, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00115",
+      "Text": "Shiv",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.42616, "Top": 0.16805, "Width": 0.03241, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00116",
+      "Text": "complex,",
+      "TextType": "PRINTED",
+      "Confidence": 96.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.4634, "Top": 0.16805, "Width": 0.06942, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00117",
+      "Text": "S",
+      "TextType": "PRINTED",
+      "Confidence": 92.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53765, "Top": 0.16805, "Width": 0.00996, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00118",
+      "Text": "G",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.55244, "Top": 0.16805, "Width": 0.01143, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00119",
+      "Text": "Road,",
+      "TextType": "PRINTED",
+      "Confidence": 96.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.5687, "Top": 0.16805, "Width": 0.04314, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00120",
+      "Text": "Mumbai",
+      "TextType": "PRINTED",
+      "Confidence": 95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.61667, "Top": 0.16805, "Width": 0.06293, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00121",
+      "Text": "Sample",
+      "TextType": "PRINTED",
+      "Confidence": 98.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.18675, "Width": 0.05851, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00122",
+      "Text": "Collected",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45211, "Top": 0.18675, "Width": 0.07409, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00123",
+      "Text": "By:",
+      "TextType": "PRINTED",
+      "Confidence": 95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53106, "Top": 0.18675, "Width": 0.02454, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00124",
+      "Text": "Mr",
+      "TextType": "PRINTED",
+      "Confidence": 95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.56047, "Top": 0.18675, "Width": 0.02066, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00125",
+      "Text": "Suresh",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.58597, "Top": 0.18675, "Width": 0.05337, "Height": 0.01574 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00126",
+      "Text": "Registered",
+      "TextType": "PRINTED",
+      "Confidence": 96.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.73604, "Top": 0.17857, "Width": 0.06727, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00127",
+      "Text": "on:",
+      "TextType": "PRINTED",
+      "Confidence": 92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.80717, "Top": 0.17857, "Width": 0.01926, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00128",
+      "Text": "02:31",
+      "TextType": "PRINTED",
+      "Confidence": 94.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.83028, "Top": 0.17857, "Width": 0.03418, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00129",
+      "Text": "PM",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.86828, "Top": 0.17857, "Width": 0.02028, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00130",
+      "Text": "02",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.89239, "Top": 0.17857, "Width": 0.01522, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00131",
+      "Text": "Dec,",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.91142, "Top": 0.17857, "Width": 0.02615, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00132",
+      "Text": "2X",
+      "TextType": "PRINTED",
+      "Confidence": 97.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.9414, "Top": 0.17857, "Width": 0.01608, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00133",
+      "Text": "Collected",
+      "TextType": "PRINTED",
+      "Confidence": 91.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74459, "Top": 0.19386, "Width": 0.05873, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00134",
+      "Text": "on:",
+      "TextType": "PRINTED",
+      "Confidence": 91.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.80717, "Top": 0.19386, "Width": 0.01926, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00135",
+      "Text": "03:11",
+      "TextType": "PRINTED",
+      "Confidence": 93.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.83028, "Top": 0.19386, "Width": 0.03418, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00136",
+      "Text": "PM",
+      "TextType": "PRINTED",
+      "Confidence": 94.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.86828, "Top": 0.19386, "Width": 0.02028, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00137",
+      "Text": "02",
+      "TextType": "PRINTED",
+      "Confidence": 98.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.89239, "Top": 0.19386, "Width": 0.01522, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00138",
+      "Text": "Dec,",
+      "TextType": "PRINTED",
+      "Confidence": 91.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.91142, "Top": 0.19386, "Width": 0.02615, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00139",
+      "Text": "2X",
+      "TextType": "PRINTED",
+      "Confidence": 97.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.9414, "Top": 0.19386, "Width": 0.01608, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00140",
+      "Text": "Ref.",
+      "TextType": "PRINTED",
+      "Confidence": 99.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.20598, "Width": 0.03351, "Height": 0.01731 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00141",
+      "Text": "By:",
+      "TextType": "PRINTED",
+      "Confidence": 99.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.42758, "Top": 0.20598, "Width": 0.02543, "Height": 0.01731 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00142",
+      "Text": "Dr.",
+      "TextType": "PRINTED",
+      "Confidence": 94.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45834, "Top": 0.20598, "Width": 0.02484, "Height": 0.01731 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00143",
+      "Text": "Hiren",
+      "TextType": "PRINTED",
+      "Confidence": 96.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.4885, "Top": 0.20598, "Width": 0.04646, "Height": 0.01731 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00144",
+      "Text": "Shah",
+      "TextType": "PRINTED",
+      "Confidence": 96.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.5403, "Top": 0.20598, "Width": 0.04302, "Height": 0.01731 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00145",
+      "Text": "Reported",
+      "TextType": "PRINTED",
+      "Confidence": 97,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74672, "Top": 0.20915, "Width": 0.0566, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00146",
+      "Text": "on:",
+      "TextType": "PRINTED",
+      "Confidence": 91.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.80717, "Top": 0.20915, "Width": 0.01926, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00147",
+      "Text": "04:35",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.83028, "Top": 0.20915, "Width": 0.03418, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00148",
+      "Text": "PM",
+      "TextType": "PRINTED",
+      "Confidence": 94.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.86828, "Top": 0.20915, "Width": 0.02028, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00149",
+      "Text": "02",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.89239, "Top": 0.20915, "Width": 0.01522, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00150",
+      "Text": "Dec,",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.91142, "Top": 0.20915, "Width": 0.02615, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00151",
+      "Text": "2X",
+      "TextType": "PRINTED",
+      "Confidence": 97,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.9414, "Top": 0.20915, "Width": 0.01608, "Height": 0.01248 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00152",
+      "Text": "FASTING",
+      "TextType": "PRINTED",
+      "Confidence": 92.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.3053, "Top": 0.24071, "Width": 0.10354, "Height": 0.02284 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00153",
+      "Text": "PLASMA",
+      "TextType": "PRINTED",
+      "Confidence": 92.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41587, "Top": 0.24071, "Width": 0.10038, "Height": 0.02284 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00154",
+      "Text": "GLUCOSE",
+      "TextType": "PRINTED",
+      "Confidence": 91,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.52327, "Top": 0.24071, "Width": 0.11012, "Height": 0.02284 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00155",
+      "Text": "(FPG)",
+      "TextType": "PRINTED",
+      "Confidence": 96.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.64041, "Top": 0.24071, "Width": 0.06471, "Height": 0.02284 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00156",
+      "Text": "Investigation",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.0348, "Top": 0.2759, "Width": 0.12272, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00157",
+      "Text": "Result",
+      "TextType": "PRINTED",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44526, "Top": 0.2759, "Width": 0.05956, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00158",
+      "Text": "Reference",
+      "TextType": "PRINTED",
+      "Confidence": 95.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6516, "Top": 0.2759, "Width": 0.09603, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00159",
+      "Text": "Value",
+      "TextType": "PRINTED",
+      "Confidence": 93.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.75344, "Top": 0.2759, "Width": 0.05311, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00160",
+      "Text": "Unit",
+      "TextType": "PRINTED",
+      "Confidence": 93.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.85033, "Top": 0.2759, "Width": 0.03791, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00161",
+      "Text": "Interpretation",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.39373, "Width": 0.08284, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00162",
+      "Text": "Smart",
+      "TextType": "PRINTED",
+      "Confidence": 95.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08906, "Top": 0.49523, "Width": 0.16577, "Height": 0.05939 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00163",
+      "Text": "Pathology",
+      "TextType": "PRINTED",
+      "Confidence": 96.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26918, "Top": 0.49523, "Width": 0.27326, "Height": 0.05939 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00164",
+      "Text": "Laboratory",
+      "TextType": "PRINTED",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.5568, "Top": 0.49523, "Width": 0.30554, "Height": 0.05939 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00165",
+      "Text": "Drlogy.com",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.3221, "Top": 0.55044, "Width": 0.30723, "Height": 0.05939 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00166",
+      "Text": "Normal",
+      "TextType": "PRINTED",
+      "Confidence": 96.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.53835, "Width": 0.04547, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00167",
+      "Text": "Range:",
+      "TextType": "PRINTED",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.10325, "Top": 0.53835, "Width": 0.04224, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00168",
+      "Text": "Fasting",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.14937, "Top": 0.53835, "Width": 0.04587, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00169",
+      "Text": "Plasma",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.19911, "Top": 0.53835, "Width": 0.04639, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00170",
+      "Text": "Glucose",
+      "TextType": "PRINTED",
+      "Confidence": 96.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.24936, "Top": 0.53835, "Width": 0.05017, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00171",
+      "Text": "levels",
+      "TextType": "PRINTED",
+      "Confidence": 96.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.3034, "Top": 0.53835, "Width": 0.03554, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00172",
+      "Text": "are",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34279, "Top": 0.53835, "Width": 0.01951, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00173",
+      "Text": "typically",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.36616, "Top": 0.53835, "Width": 0.05091, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00174",
+      "Text": "measured",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.42093, "Top": 0.53835, "Width": 0.06165, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00175",
+      "Text": "in",
+      "TextType": "PRINTED",
+      "Confidence": 96.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.48645, "Top": 0.53835, "Width": 0.01094, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00176",
+      "Text": "milligrams",
+      "TextType": "PRINTED",
+      "Confidence": 94.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.50125, "Top": 0.53835, "Width": 0.06533, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00177",
+      "Text": "per",
+      "TextType": "PRINTED",
+      "Confidence": 99,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.57044, "Top": 0.53835, "Width": 0.01973, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00178",
+      "Text": "deciliter",
+      "TextType": "PRINTED",
+      "Confidence": 98.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.59404, "Top": 0.53835, "Width": 0.0497, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00179",
+      "Text": "(mg/dL).",
+      "TextType": "PRINTED",
+      "Confidence": 98.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.64761, "Top": 0.53835, "Width": 0.05433, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00180",
+      "Text": "The",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.70581, "Top": 0.53835, "Width": 0.02307, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00181",
+      "Text": "normal",
+      "TextType": "PRINTED",
+      "Confidence": 98.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.73274, "Top": 0.53835, "Width": 0.04331, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00182",
+      "Text": "fasting",
+      "TextType": "PRINTED",
+      "Confidence": 96.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77991, "Top": 0.53835, "Width": 0.04311, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00183",
+      "Text": "blood",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.82688, "Top": 0.53835, "Width": 0.03477, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00184",
+      "Text": "glucose",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.86551, "Top": 0.53835, "Width": 0.04856, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00185",
+      "Text": "range",
+      "TextType": "PRINTED",
+      "Confidence": 91.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.55259, "Width": 0.035, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00186",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09277, "Top": 0.55259, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00187",
+      "Text": "usually",
+      "TextType": "PRINTED",
+      "Confidence": 97.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.10709, "Top": 0.55259, "Width": 0.04353, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00188",
+      "Text": "considered",
+      "TextType": "PRINTED",
+      "Confidence": 94.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15449, "Top": 0.55259, "Width": 0.06864, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00189",
+      "Text": "to",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.227, "Top": 0.55259, "Width": 0.01231, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00190",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 98.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.24318, "Top": 0.55259, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00191",
+      "Text": "less",
+      "TextType": "PRINTED",
+      "Confidence": 92.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26197, "Top": 0.55259, "Width": 0.02504, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00192",
+      "Text": "than",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.29087, "Top": 0.55259, "Width": 0.02732, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00193",
+      "Text": "100",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.32204, "Top": 0.55259, "Width": 0.02318, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00194",
+      "Text": "mg/dL.",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34908, "Top": 0.55259, "Width": 0.04453, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00195",
+      "Text": "Impaired",
+      "TextType": "PRINTED",
+      "Confidence": 95.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.56684, "Width": 0.05465, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00196",
+      "Text": "Fasting",
+      "TextType": "PRINTED",
+      "Confidence": 95.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.11243, "Top": 0.56684, "Width": 0.04587, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00197",
+      "Text": "Glucose",
+      "TextType": "PRINTED",
+      "Confidence": 98.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16217, "Top": 0.56684, "Width": 0.05017, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00198",
+      "Text": "(IFG):",
+      "TextType": "PRINTED",
+      "Confidence": 98.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.2162, "Top": 0.56684, "Width": 0.03409, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00199",
+      "Text": "Fasting",
+      "TextType": "PRINTED",
+      "Confidence": 97.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.25415, "Top": 0.56684, "Width": 0.04587, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00200",
+      "Text": "Plasma",
+      "TextType": "PRINTED",
+      "Confidence": 97.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.30389, "Top": 0.56684, "Width": 0.04639, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00201",
+      "Text": "Glucose",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.35414, "Top": 0.56684, "Width": 0.05017, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00202",
+      "Text": "levels",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.40818, "Top": 0.56684, "Width": 0.03554, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00203",
+      "Text": "between",
+      "TextType": "PRINTED",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44757, "Top": 0.56684, "Width": 0.0524, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00204",
+      "Text": "100",
+      "TextType": "PRINTED",
+      "Confidence": 92.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.50383, "Top": 0.56684, "Width": 0.02318, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00205",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53086, "Top": 0.56684, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00206",
+      "Text": "125",
+      "TextType": "PRINTED",
+      "Confidence": 99.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.55756, "Top": 0.56684, "Width": 0.02317, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00207",
+      "Text": "mg/dL",
+      "TextType": "PRINTED",
+      "Confidence": 92.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.58459, "Top": 0.56684, "Width": 0.04073, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00208",
+      "Text": "may",
+      "TextType": "PRINTED",
+      "Confidence": 98,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.62918, "Top": 0.56684, "Width": 0.02597, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00209",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 98,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.65902, "Top": 0.56684, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00210",
+      "Text": "indicative",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.67781, "Top": 0.56684, "Width": 0.05954, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00211",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 96.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74121, "Top": 0.56684, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00212",
+      "Text": "impaired",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.75767, "Top": 0.56684, "Width": 0.05426, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00213",
+      "Text": "fasting",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.81579, "Top": 0.56684, "Width": 0.04311, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00214",
+      "Text": "glucose",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.86276, "Top": 0.56684, "Width": 0.04855, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00215",
+      "Text": "(IFG).",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.58109, "Width": 0.03437, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00216",
+      "Text": "IFG",
+      "TextType": "PRINTED",
+      "Confidence": 92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09215, "Top": 0.58109, "Width": 0.02077, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00217",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.11678, "Top": 0.58109, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00218",
+      "Text": "a",
+      "TextType": "PRINTED",
+      "Confidence": 92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.1311, "Top": 0.58109, "Width": 0.00731, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00219",
+      "Text": "condition",
+      "TextType": "PRINTED",
+      "Confidence": 98.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.14227, "Top": 0.58109, "Width": 0.05782, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00220",
+      "Text": "that",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.20395, "Top": 0.58109, "Width": 0.02429, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00221",
+      "Text": "suggests",
+      "TextType": "PRINTED",
+      "Confidence": 93.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.2321, "Top": 0.58109, "Width": 0.05665, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00222",
+      "Text": "a",
+      "TextType": "PRINTED",
+      "Confidence": 97.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.29261, "Top": 0.58109, "Width": 0.00731, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00223",
+      "Text": "higher",
+      "TextType": "PRINTED",
+      "Confidence": 93.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.30378, "Top": 0.58109, "Width": 0.0386, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00224",
+      "Text": "risk",
+      "TextType": "PRINTED",
+      "Confidence": 98.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34625, "Top": 0.58109, "Width": 0.02235, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00225",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 94.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.37246, "Top": 0.58109, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00226",
+      "Text": "developing",
+      "TextType": "PRINTED",
+      "Confidence": 92.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38892, "Top": 0.58109, "Width": 0.06741, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00227",
+      "Text": "diabetes",
+      "TextType": "PRINTED",
+      "Confidence": 97.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.46019, "Top": 0.58109, "Width": 0.05312, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00228",
+      "Text": "in",
+      "TextType": "PRINTED",
+      "Confidence": 97.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.51716, "Top": 0.58109, "Width": 0.01094, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00229",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 95.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53197, "Top": 0.58109, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00230",
+      "Text": "future.",
+      "TextType": "PRINTED",
+      "Confidence": 96.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.55527, "Top": 0.58109, "Width": 0.04067, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00231",
+      "Text": "Diabetes:",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.59534, "Width": 0.05786, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00232",
+      "Text": "Fasting",
+      "TextType": "PRINTED",
+      "Confidence": 94.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.11565, "Top": 0.59534, "Width": 0.04587, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00233",
+      "Text": "Plasma",
+      "TextType": "PRINTED",
+      "Confidence": 94.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16538, "Top": 0.59534, "Width": 0.0464, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00234",
+      "Text": "Glucose",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.21564, "Top": 0.59534, "Width": 0.05017, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00235",
+      "Text": "levels",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26967, "Top": 0.59534, "Width": 0.03554, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00236",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 91.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.30907, "Top": 0.59534, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00237",
+      "Text": "126",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.32552, "Top": 0.59534, "Width": 0.02318, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00238",
+      "Text": "mg/dL",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.35255, "Top": 0.59534, "Width": 0.04073, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00239",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.39715, "Top": 0.59534, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00240",
+      "Text": "higher",
+      "TextType": "PRINTED",
+      "Confidence": 94,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41349, "Top": 0.59534, "Width": 0.03859, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00241",
+      "Text": "on",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45595, "Top": 0.59534, "Width": 0.01535, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00242",
+      "Text": "two",
+      "TextType": "PRINTED",
+      "Confidence": 99.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.47516, "Top": 0.59534, "Width": 0.02268, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00243",
+      "Text": "separate",
+      "TextType": "PRINTED",
+      "Confidence": 94.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.5017, "Top": 0.59534, "Width": 0.05413, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00244",
+      "Text": "occasions",
+      "TextType": "PRINTED",
+      "Confidence": 93.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.55969, "Top": 0.59534, "Width": 0.06338, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00245",
+      "Text": "are",
+      "TextType": "PRINTED",
+      "Confidence": 92.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.62693, "Top": 0.59534, "Width": 0.01951, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00246",
+      "Text": "consistent",
+      "TextType": "PRINTED",
+      "Confidence": 95.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6503, "Top": 0.59534, "Width": 0.06495, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00247",
+      "Text": "with",
+      "TextType": "PRINTED",
+      "Confidence": 94.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.71911, "Top": 0.59534, "Width": 0.02595, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00248",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 94.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74892, "Top": 0.59534, "Width": 0.01944, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00249",
+      "Text": "diagnosis",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77222, "Top": 0.59534, "Width": 0.06003, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00250",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.83611, "Top": 0.59534, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00251",
+      "Text": "diabetes.",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.85257, "Top": 0.59534, "Width": 0.05691, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00252",
+      "Text": "Diabetes",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.60958, "Width": 0.05435, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00253",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.11212, "Top": 0.60958, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00254",
+      "Text": "a",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12644, "Top": 0.60958, "Width": 0.00731, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00255",
+      "Text": "chronic",
+      "TextType": "PRINTED",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.13761, "Top": 0.60958, "Width": 0.04595, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00256",
+      "Text": "condition",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.18743, "Top": 0.60958, "Width": 0.05782, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00257",
+      "Text": "characterized",
+      "TextType": "PRINTED",
+      "Confidence": 93.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.24911, "Top": 0.60958, "Width": 0.08451, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00258",
+      "Text": "by",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.33749, "Top": 0.60958, "Width": 0.01416, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00259",
+      "Text": "elevated",
+      "TextType": "PRINTED",
+      "Confidence": 91.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.35551, "Top": 0.60958, "Width": 0.05227, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00260",
+      "Text": "blood",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41165, "Top": 0.60958, "Width": 0.03477, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00261",
+      "Text": "glucose",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45028, "Top": 0.60958, "Width": 0.04856, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00262",
+      "Text": "levels",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.5027, "Top": 0.60958, "Width": 0.03554, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00263",
+      "Text": "due",
+      "TextType": "PRINTED",
+      "Confidence": 96.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.54209, "Top": 0.60958, "Width": 0.02264, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00264",
+      "Text": "to",
+      "TextType": "PRINTED",
+      "Confidence": 96.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.56859, "Top": 0.60958, "Width": 0.01231, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00265",
+      "Text": "insufficient",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.58478, "Top": 0.60958, "Width": 0.06976, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00266",
+      "Text": "insulin",
+      "TextType": "PRINTED",
+      "Confidence": 96,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6584, "Top": 0.60958, "Width": 0.04055, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00267",
+      "Text": "production",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.70281, "Top": 0.60958, "Width": 0.0669, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00268",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 93.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77358, "Top": 0.60958, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00269",
+      "Text": "impaired",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.78992, "Top": 0.60958, "Width": 0.05426, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00270",
+      "Text": "insulin",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.84804, "Top": 0.60958, "Width": 0.04055, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00271",
+      "Text": "function.",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.89245, "Top": 0.60958, "Width": 0.05492, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00272",
+      "Text": "Interpretation",
+      "TextType": "PRINTED",
+      "Confidence": 99.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.62383, "Width": 0.08423, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00273",
+      "Text": "in",
+      "TextType": "PRINTED",
+      "Confidence": 94.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.14201, "Top": 0.62383, "Width": 0.01094, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00274",
+      "Text": "Context:",
+      "TextType": "PRINTED",
+      "Confidence": 93.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15681, "Top": 0.62383, "Width": 0.0515, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00275",
+      "Text": "The",
+      "TextType": "PRINTED",
+      "Confidence": 96.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.21219, "Top": 0.62383, "Width": 0.02307, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00276",
+      "Text": "interpretation",
+      "TextType": "PRINTED",
+      "Confidence": 96.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.23912, "Top": 0.62383, "Width": 0.08384, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00277",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 91.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.32682, "Top": 0.62383, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00278",
+      "Text": "Fasting",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34328, "Top": 0.62383, "Width": 0.04587, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00279",
+      "Text": "Plasma",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.39301, "Top": 0.62383, "Width": 0.04639, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00280",
+      "Text": "Glucose",
+      "TextType": "PRINTED",
+      "Confidence": 94.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44327, "Top": 0.62383, "Width": 0.05017, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00281",
+      "Text": "results",
+      "TextType": "PRINTED",
+      "Confidence": 98.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.4973, "Top": 0.62383, "Width": 0.04219, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00282",
+      "Text": "should",
+      "TextType": "PRINTED",
+      "Confidence": 98.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.54335, "Top": 0.62383, "Width": 0.04158, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00283",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.58878, "Top": 0.62383, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00284",
+      "Text": "done",
+      "TextType": "PRINTED",
+      "Confidence": 98.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.60757, "Top": 0.62383, "Width": 0.03057, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00285",
+      "Text": "by",
+      "TextType": "PRINTED",
+      "Confidence": 94.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.64201, "Top": 0.62383, "Width": 0.01416, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00286",
+      "Text": "a",
+      "TextType": "PRINTED",
+      "Confidence": 94.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.66003, "Top": 0.62383, "Width": 0.00731, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00287",
+      "Text": "healthcare",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6712, "Top": 0.62383, "Width": 0.06529, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00288",
+      "Text": "professional",
+      "TextType": "PRINTED",
+      "Confidence": 98,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74036, "Top": 0.62383, "Width": 0.07724, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00289",
+      "Text": "in",
+      "TextType": "PRINTED",
+      "Confidence": 91.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.82146, "Top": 0.62383, "Width": 0.01094, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00290",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 98.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.83626, "Top": 0.62383, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00291",
+      "Text": "context",
+      "TextType": "PRINTED",
+      "Confidence": 99.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.85957, "Top": 0.62383, "Width": 0.04628, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00292",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 93.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.9097, "Top": 0.62383, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00293",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 92.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.92616, "Top": 0.62383, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00294",
+      "Text": "patient&apos;s",
+      "TextType": "PRINTED",
+      "Confidence": 92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.63808, "Width": 0.05283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00295",
+      "Text": "overall",
+      "TextType": "PRINTED",
+      "Confidence": 96.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.11061, "Top": 0.63808, "Width": 0.04128, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00296",
+      "Text": "clinical",
+      "TextType": "PRINTED",
+      "Confidence": 95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15574, "Top": 0.63808, "Width": 0.04371, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00297",
+      "Text": "condition,",
+      "TextType": "PRINTED",
+      "Confidence": 97.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.20331, "Top": 0.63808, "Width": 0.06072, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00298",
+      "Text": "medical",
+      "TextType": "PRINTED",
+      "Confidence": 98.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26789, "Top": 0.63808, "Width": 0.04895, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00299",
+      "Text": "history,",
+      "TextType": "PRINTED",
+      "Confidence": 97.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.3207, "Top": 0.63808, "Width": 0.04505, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00300",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 91.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.36962, "Top": 0.63808, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00301",
+      "Text": "other",
+      "TextType": "PRINTED",
+      "Confidence": 93.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.39631, "Top": 0.63808, "Width": 0.03218, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00302",
+      "Text": "risk",
+      "TextType": "PRINTED",
+      "Confidence": 93.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.43236, "Top": 0.63808, "Width": 0.02235, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00303",
+      "Text": "factors",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45858, "Top": 0.63808, "Width": 0.04414, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00304",
+      "Text": "for",
+      "TextType": "PRINTED",
+      "Confidence": 97.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.50658, "Top": 0.63808, "Width": 0.0174, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00305",
+      "Text": "diabetes.",
+      "TextType": "PRINTED",
+      "Confidence": 96.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.52785, "Top": 0.63808, "Width": 0.05691, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00306",
+      "Text": "Additional",
+      "TextType": "PRINTED",
+      "Confidence": 94.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07676, "Top": 0.65233, "Width": 0.06289, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00307",
+      "Text": "tests,",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.14351, "Top": 0.65233, "Width": 0.03373, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00308",
+      "Text": "such",
+      "TextType": "PRINTED",
+      "Confidence": 97.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.1811, "Top": 0.65233, "Width": 0.02957, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00309",
+      "Text": "as",
+      "TextType": "PRINTED",
+      "Confidence": 94.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.21454, "Top": 0.65233, "Width": 0.01451, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00310",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.2329, "Top": 0.65233, "Width": 0.01944, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00311",
+      "Text": "oral",
+      "TextType": "PRINTED",
+      "Confidence": 91.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.25621, "Top": 0.65233, "Width": 0.02359, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00312",
+      "Text": "glucose",
+      "TextType": "PRINTED",
+      "Confidence": 97.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.28365, "Top": 0.65233, "Width": 0.04856, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00313",
+      "Text": "tolerance",
+      "TextType": "PRINTED",
+      "Confidence": 99.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.33607, "Top": 0.65233, "Width": 0.05799, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00314",
+      "Text": "test",
+      "TextType": "PRINTED",
+      "Confidence": 93.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.39792, "Top": 0.65233, "Width": 0.02363, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00315",
+      "Text": "(OGTT)",
+      "TextType": "PRINTED",
+      "Confidence": 95.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.42541, "Top": 0.65233, "Width": 0.04503, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00316",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 93.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.4743, "Top": 0.65233, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00317",
+      "Text": "HbA1c",
+      "TextType": "PRINTED",
+      "Confidence": 99.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.49064, "Top": 0.65233, "Width": 0.04152, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00318",
+      "Text": "test,",
+      "TextType": "PRINTED",
+      "Confidence": 94.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53603, "Top": 0.65233, "Width": 0.02653, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00319",
+      "Text": "may",
+      "TextType": "PRINTED",
+      "Confidence": 99.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.56643, "Top": 0.65233, "Width": 0.02597, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00320",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 99.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.59627, "Top": 0.65233, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00321",
+      "Text": "recommended",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.61505, "Top": 0.65233, "Width": 0.08939, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00322",
+      "Text": "to",
+      "TextType": "PRINTED",
+      "Confidence": 97.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.70831, "Top": 0.65233, "Width": 0.01231, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00323",
+      "Text": "further",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.72449, "Top": 0.65233, "Width": 0.04167, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00324",
+      "Text": "evaluate",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77003, "Top": 0.65233, "Width": 0.05229, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00325",
+      "Text": "glucose",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.82619, "Top": 0.65233, "Width": 0.04856, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00326",
+      "Text": "metabolism",
+      "TextType": "PRINTED",
+      "Confidence": 97.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07676, "Top": 0.66658, "Width": 0.07342, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00327",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15405, "Top": 0.66658, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00328",
+      "Text": "confirm",
+      "TextType": "PRINTED",
+      "Confidence": 94,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.18075, "Top": 0.66658, "Width": 0.04796, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00329",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.23257, "Top": 0.66658, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00330",
+      "Text": "diagnosis.",
+      "TextType": "PRINTED",
+      "Confidence": 94.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.25588, "Top": 0.66658, "Width": 0.06382, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00331",
+      "Text": "Monitoring",
+      "TextType": "PRINTED",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.68083, "Width": 0.06728, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00332",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 94,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12507, "Top": 0.68083, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00333",
+      "Text": "Follow-Up:",
+      "TextType": "PRINTED",
+      "Confidence": 96.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15176, "Top": 0.68083, "Width": 0.06499, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00334",
+      "Text": "For",
+      "TextType": "PRINTED",
+      "Confidence": 92.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.22062, "Top": 0.68083, "Width": 0.02017, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00335",
+      "Text": "individuals",
+      "TextType": "PRINTED",
+      "Confidence": 99.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.24465, "Top": 0.68083, "Width": 0.06644, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00336",
+      "Text": "diagnosed",
+      "TextType": "PRINTED",
+      "Confidence": 95.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.31496, "Top": 0.68083, "Width": 0.06453, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00337",
+      "Text": "with",
+      "TextType": "PRINTED",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38335, "Top": 0.68083, "Width": 0.02595, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00338",
+      "Text": "diabetes,",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41316, "Top": 0.68083, "Width": 0.05602, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00339",
+      "Text": "monitoring",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.47304, "Top": 0.68083, "Width": 0.06733, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00340",
+      "Text": "Fasting",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.54423, "Top": 0.68083, "Width": 0.04587, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00341",
+      "Text": "Plasma",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.59397, "Top": 0.68083, "Width": 0.0464, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00342",
+      "Text": "Glucose",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.64423, "Top": 0.68083, "Width": 0.05017, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00343",
+      "Text": "levels",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.69826, "Top": 0.68083, "Width": 0.03553, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00344",
+      "Text": "over",
+      "TextType": "PRINTED",
+      "Confidence": 97.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.73765, "Top": 0.68083, "Width": 0.02663, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00345",
+      "Text": "time",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.76815, "Top": 0.68083, "Width": 0.02735, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00346",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 97.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.79936, "Top": 0.68083, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00347",
+      "Text": "crucial",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.81368, "Top": 0.68083, "Width": 0.04146, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00348",
+      "Text": "for",
+      "TextType": "PRINTED",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.859, "Top": 0.68083, "Width": 0.0174, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00349",
+      "Text": "managing",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.88027, "Top": 0.68083, "Width": 0.06143, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00350",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.69507, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00351",
+      "Text": "adjusting",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08061, "Top": 0.69507, "Width": 0.05717, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00352",
+      "Text": "treatment",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.14165, "Top": 0.69507, "Width": 0.06059, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00353",
+      "Text": "plans.",
+      "TextType": "PRINTED",
+      "Confidence": 93.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.2061, "Top": 0.69507, "Width": 0.03732, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00354",
+      "Text": "Regular",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.24729, "Top": 0.69507, "Width": 0.04705, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00355",
+      "Text": "follow-up",
+      "TextType": "PRINTED",
+      "Confidence": 94.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.29821, "Top": 0.69507, "Width": 0.0574, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00356",
+      "Text": "with",
+      "TextType": "PRINTED",
+      "Confidence": 97.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.35947, "Top": 0.69507, "Width": 0.02595, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00357",
+      "Text": "healthcare",
+      "TextType": "PRINTED",
+      "Confidence": 96.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38928, "Top": 0.69507, "Width": 0.06529, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00358",
+      "Text": "providers",
+      "TextType": "PRINTED",
+      "Confidence": 96.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45844, "Top": 0.69507, "Width": 0.05783, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00359",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.52013, "Top": 0.69507, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00360",
+      "Text": "essential",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53445, "Top": 0.69507, "Width": 0.05587, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00361",
+      "Text": "to",
+      "TextType": "PRINTED",
+      "Confidence": 99.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.59418, "Top": 0.69507, "Width": 0.01231, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00362",
+      "Text": "ensure",
+      "TextType": "PRINTED",
+      "Confidence": 91.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.61036, "Top": 0.69507, "Width": 0.04187, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00363",
+      "Text": "proper",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.65609, "Top": 0.69507, "Width": 0.04028, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00364",
+      "Text": "glycemic",
+      "TextType": "PRINTED",
+      "Confidence": 97.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.70025, "Top": 0.69507, "Width": 0.05524, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00365",
+      "Text": "control",
+      "TextType": "PRINTED",
+      "Confidence": 97.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.75936, "Top": 0.69507, "Width": 0.04358, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00366",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.8068, "Top": 0.69507, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00367",
+      "Text": "prevent",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.83349, "Top": 0.69507, "Width": 0.04624, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00368",
+      "Text": "complications.",
+      "TextType": "PRINTED",
+      "Confidence": 98.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.70932, "Width": 0.09154, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00369",
+      "Text": "Comments:",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.73782, "Width": 0.07181, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00370",
+      "Text": "If",
+      "TextType": "PRINTED",
+      "Confidence": 97.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.75206, "Width": 0.00858, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00371",
+      "Text": "your",
+      "TextType": "PRINTED",
+      "Confidence": 99.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.04353, "Top": 0.75206, "Width": 0.02677, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00372",
+      "Text": "FPG",
+      "TextType": "PRINTED",
+      "Confidence": 99.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07417, "Top": 0.75206, "Width": 0.02559, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00373",
+      "Text": "test",
+      "TextType": "PRINTED",
+      "Confidence": 98.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.10363, "Top": 0.75206, "Width": 0.02363, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00374",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 94.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.13112, "Top": 0.75206, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00375",
+      "Text": "borderline",
+      "TextType": "PRINTED",
+      "Confidence": 92.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.14543, "Top": 0.75206, "Width": 0.06246, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00376",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.21175, "Top": 0.75206, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00377",
+      "Text": "high",
+      "TextType": "PRINTED",
+      "Confidence": 95.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.22809, "Top": 0.75206, "Width": 0.0264, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00378",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 95.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.25836, "Top": 0.75206, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00379",
+      "Text": "indicates",
+      "TextType": "PRINTED",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.28505, "Top": 0.75206, "Width": 0.05644, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00380",
+      "Text": "diabetes,",
+      "TextType": "PRINTED",
+      "Confidence": 98,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34535, "Top": 0.75206, "Width": 0.05601, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00381",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 97.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.40523, "Top": 0.75206, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00382",
+      "Text": "test",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.42853, "Top": 0.75206, "Width": 0.02363, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00383",
+      "Text": "will",
+      "TextType": "PRINTED",
+      "Confidence": 99.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45602, "Top": 0.75206, "Width": 0.02069, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00384",
+      "Text": "need",
+      "TextType": "PRINTED",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.48057, "Top": 0.75206, "Width": 0.03003, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00385",
+      "Text": "to",
+      "TextType": "PRINTED",
+      "Confidence": 99.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.51446, "Top": 0.75206, "Width": 0.01231, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00386",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53064, "Top": 0.75206, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00387",
+      "Text": "repeated",
+      "TextType": "PRINTED",
+      "Confidence": 93.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.54943, "Top": 0.75206, "Width": 0.05459, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00388",
+      "Text": "in",
+      "TextType": "PRINTED",
+      "Confidence": 92.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.60788, "Top": 0.75206, "Width": 0.01094, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00389",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 91.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.62269, "Top": 0.75206, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00390",
+      "Text": "future",
+      "TextType": "PRINTED",
+      "Confidence": 97.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.64599, "Top": 0.75206, "Width": 0.03687, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00391",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.68672, "Top": 0.75206, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00392",
+      "Text": "additional",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.70306, "Top": 0.75206, "Width": 0.06143, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00393",
+      "Text": "testing",
+      "TextType": "PRINTED",
+      "Confidence": 94.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.76836, "Top": 0.75206, "Width": 0.04264, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00394",
+      "Text": "will",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.81486, "Top": 0.75206, "Width": 0.02069, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00395",
+      "Text": "need",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.83941, "Top": 0.75206, "Width": 0.03003, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00396",
+      "Text": "to",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.8733, "Top": 0.75206, "Width": 0.01231, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00397",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.88948, "Top": 0.75206, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00398",
+      "Text": "done,",
+      "TextType": "PRINTED",
+      "Confidence": 96.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.90827, "Top": 0.75206, "Width": 0.03348, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00399",
+      "Text": "such",
+      "TextType": "PRINTED",
+      "Confidence": 96.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.76631, "Width": 0.02957, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00400",
+      "Text": "as",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.06452, "Top": 0.76631, "Width": 0.01451, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00401",
+      "Text": "a",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08289, "Top": 0.76631, "Width": 0.00731, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00402",
+      "Text": "hemoglobin",
+      "TextType": "PRINTED",
+      "Confidence": 94.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09406, "Top": 0.76631, "Width": 0.07304, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00403",
+      "Text": "A1C",
+      "TextType": "PRINTED",
+      "Confidence": 98.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.17096, "Top": 0.76631, "Width": 0.02559, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00404",
+      "Text": "test,",
+      "TextType": "PRINTED",
+      "Confidence": 91.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.20041, "Top": 0.76631, "Width": 0.02653, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00405",
+      "Text": "oral",
+      "TextType": "PRINTED",
+      "Confidence": 91.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.23081, "Top": 0.76631, "Width": 0.02359, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00406",
+      "Text": "glucose",
+      "TextType": "PRINTED",
+      "Confidence": 97.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.25825, "Top": 0.76631, "Width": 0.04855, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00407",
+      "Text": "test,",
+      "TextType": "PRINTED",
+      "Confidence": 94.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.31067, "Top": 0.76631, "Width": 0.02653, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00408",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 95.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34107, "Top": 0.76631, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00409",
+      "Text": "palatable",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.3574, "Top": 0.76631, "Width": 0.05717, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00410",
+      "Text": "plasma.",
+      "TextType": "PRINTED",
+      "Confidence": 94.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41844, "Top": 0.76631, "Width": 0.04926, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00411",
+      "Text": "blood",
+      "TextType": "PRINTED",
+      "Confidence": 91.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.47156, "Top": 0.76631, "Width": 0.03477, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00412",
+      "Text": "sugar",
+      "TextType": "PRINTED",
+      "Confidence": 94.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.5102, "Top": 0.76631, "Width": 0.03479, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00413",
+      "Text": "test.",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.54886, "Top": 0.76631, "Width": 0.02743, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00414",
+      "Text": "If",
+      "TextType": "PRINTED",
+      "Confidence": 91.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.78056, "Width": 0.00858, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00415",
+      "Text": "blood",
+      "TextType": "PRINTED",
+      "Confidence": 97,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.04353, "Top": 0.78056, "Width": 0.03477, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00416",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08217, "Top": 0.78056, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00417",
+      "Text": "taken",
+      "TextType": "PRINTED",
+      "Confidence": 95.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09649, "Top": 0.78056, "Width": 0.03411, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00418",
+      "Text": "in",
+      "TextType": "PRINTED",
+      "Confidence": 97,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.13446, "Top": 0.78056, "Width": 0.01094, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00419",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 95.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.14927, "Top": 0.78056, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00420",
+      "Text": "afternoon",
+      "TextType": "PRINTED",
+      "Confidence": 94.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.17257, "Top": 0.78056, "Width": 0.06033, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00421",
+      "Text": "instead",
+      "TextType": "PRINTED",
+      "Confidence": 91,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.23676, "Top": 0.78056, "Width": 0.0456, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00422",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 94,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.28622, "Top": 0.78056, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00423",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 92.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.30268, "Top": 0.78056, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00424",
+      "Text": "morning,",
+      "TextType": "PRINTED",
+      "Confidence": 96.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.32598, "Top": 0.78056, "Width": 0.05412, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00425",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 91,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38397, "Top": 0.78056, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00426",
+      "Text": "results",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.40727, "Top": 0.78056, "Width": 0.04219, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00427",
+      "Text": "will",
+      "TextType": "PRINTED",
+      "Confidence": 93.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45332, "Top": 0.78056, "Width": 0.02069, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00428",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.47787, "Top": 0.78056, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00429",
+      "Text": "lower.",
+      "TextType": "PRINTED",
+      "Confidence": 99.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.49665, "Top": 0.78056, "Width": 0.03756, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00430",
+      "Text": "Blood",
+      "TextType": "PRINTED",
+      "Confidence": 99.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.53808, "Top": 0.78056, "Width": 0.0356, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00431",
+      "Text": "sugar",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.57754, "Top": 0.78056, "Width": 0.03479, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00432",
+      "Text": "readings",
+      "TextType": "PRINTED",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6162, "Top": 0.78056, "Width": 0.05357, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00433",
+      "Text": "can",
+      "TextType": "PRINTED",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.67362, "Top": 0.78056, "Width": 0.02229, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00434",
+      "Text": "sometimes",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.69978, "Top": 0.78056, "Width": 0.0691, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00435",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 97.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77274, "Top": 0.78056, "Width": 0.01492, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00436",
+      "Text": "inaccurate",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.79152, "Top": 0.78056, "Width": 0.06523, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00437",
+      "Text": "if",
+      "TextType": "PRINTED",
+      "Confidence": 96.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.86062, "Top": 0.78056, "Width": 0.00819, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00438",
+      "Text": "there",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.87267, "Top": 0.78056, "Width": 0.03164, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00439",
+      "Text": "is",
+      "TextType": "PRINTED",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.90818, "Top": 0.78056, "Width": 0.01046, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00440",
+      "Text": "too",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.9225, "Top": 0.78056, "Width": 0.02025, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00441",
+      "Text": "much",
+      "TextType": "PRINTED",
+      "Confidence": 91.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.79481, "Width": 0.03442, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00442",
+      "Text": "time",
+      "TextType": "PRINTED",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.06937, "Top": 0.79481, "Width": 0.02735, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00443",
+      "Text": "between",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.10058, "Top": 0.79481, "Width": 0.0524, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00444",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 99,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15684, "Top": 0.79481, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00445",
+      "Text": "blood",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.18014, "Top": 0.79481, "Width": 0.03477, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00446",
+      "Text": "draw",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.21878, "Top": 0.79481, "Width": 0.03033, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00447",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 92.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.25297, "Top": 0.79481, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00448",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 96,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.27967, "Top": 0.79481, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00449",
+      "Text": "time",
+      "TextType": "PRINTED",
+      "Confidence": 94.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.30297, "Top": 0.79481, "Width": 0.02735, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00450",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 94.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.33418, "Top": 0.79481, "Width": 0.01945, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00451",
+      "Text": "samples",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.35749, "Top": 0.79481, "Width": 0.05247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00452",
+      "Text": "are",
+      "TextType": "PRINTED",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41381, "Top": 0.79481, "Width": 0.01951, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00453",
+      "Text": "tested",
+      "TextType": "PRINTED",
+      "Confidence": 98.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.43719, "Top": 0.79481, "Width": 0.03886, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00454",
+      "Text": "by",
+      "TextType": "PRINTED",
+      "Confidence": 96.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.47991, "Top": 0.79481, "Width": 0.01416, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00455",
+      "Text": "the",
+      "TextType": "PRINTED",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.49793, "Top": 0.79481, "Width": 0.01944, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00456",
+      "Text": "laboratory.",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.52124, "Top": 0.79481, "Width": 0.06679, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00457",
+      "Text": "Results",
+      "TextType": "PRINTED",
+      "Confidence": 99.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.5919, "Top": 0.79481, "Width": 0.04591, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00458",
+      "Text": "may",
+      "TextType": "PRINTED",
+      "Confidence": 97.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.64167, "Top": 0.79481, "Width": 0.02597, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00459",
+      "Text": "also",
+      "TextType": "PRINTED",
+      "Confidence": 95.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.67151, "Top": 0.79481, "Width": 0.02596, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00460",
+      "Text": "be",
+      "TextType": "PRINTED",
+      "Confidence": 92.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.70134, "Top": 0.79481, "Width": 0.01493, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00461",
+      "Text": "affected",
+      "TextType": "PRINTED",
+      "Confidence": 91.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.72012, "Top": 0.79481, "Width": 0.05175, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00462",
+      "Text": "by",
+      "TextType": "PRINTED",
+      "Confidence": 99.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77573, "Top": 0.79481, "Width": 0.01416, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00463",
+      "Text": "past",
+      "TextType": "PRINTED",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.79376, "Top": 0.79481, "Width": 0.02697, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00464",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 98.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.82458, "Top": 0.79481, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00465",
+      "Text": "current",
+      "TextType": "PRINTED",
+      "Confidence": 93.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.84092, "Top": 0.79481, "Width": 0.04407, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00466",
+      "Text": "medical",
+      "TextType": "PRINTED",
+      "Confidence": 97.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.88885, "Top": 0.79481, "Width": 0.04894, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00467",
+      "Text": "conditions",
+      "TextType": "PRINTED",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.80905, "Width": 0.06501, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00468",
+      "Text": "or",
+      "TextType": "PRINTED",
+      "Confidence": 95.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09996, "Top": 0.80905, "Width": 0.01247, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00469",
+      "Text": "personal",
+      "TextType": "PRINTED",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.1163, "Top": 0.80905, "Width": 0.05365, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00470",
+      "Text": "habits",
+      "TextType": "PRINTED",
+      "Confidence": 99.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.17381, "Top": 0.80905, "Width": 0.03817, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00471",
+      "Text": "such",
+      "TextType": "PRINTED",
+      "Confidence": 95.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.21584, "Top": 0.80905, "Width": 0.02957, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00472",
+      "Text": "as",
+      "TextType": "PRINTED",
+      "Confidence": 92.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.24927, "Top": 0.80905, "Width": 0.01451, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00473",
+      "Text": "smoking",
+      "TextType": "PRINTED",
+      "Confidence": 96.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26764, "Top": 0.80905, "Width": 0.05299, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00474",
+      "Text": "and",
+      "TextType": "PRINTED",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.3245, "Top": 0.80905, "Width": 0.02283, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00475",
+      "Text": "exercise.",
+      "TextType": "PRINTED",
+      "Confidence": 93.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.35119, "Top": 0.80905, "Width": 0.05545, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00476",
+      "Text": "Thanks",
+      "TextType": "PRINTED",
+      "Confidence": 95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.0371, "Top": 0.83927, "Width": 0.04522, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00477",
+      "Text": "for",
+      "TextType": "PRINTED",
+      "Confidence": 96.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08618, "Top": 0.83927, "Width": 0.0174, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00478",
+      "Text": "Reference",
+      "TextType": "PRINTED",
+      "Confidence": 95.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.10745, "Top": 0.83927, "Width": 0.06255, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00479",
+      "Text": "Medical",
+      "TextType": "PRINTED",
+      "Confidence": 92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03982, "Top": 0.88982, "Width": 0.07188, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00480",
+      "Text": "Lab",
+      "TextType": "PRINTED",
+      "Confidence": 98.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.11672, "Top": 0.88982, "Width": 0.03307, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00481",
+      "Text": "Technician",
+      "TextType": "PRINTED",
+      "Confidence": 92.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.15481, "Top": 0.88982, "Width": 0.09971, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00482",
+      "Text": "(DMLT,",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03982, "Top": 0.90995, "Width": 0.04834, "Height": 0.01415 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00483",
+      "Text": "BMLT)",
+      "TextType": "PRINTED",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09191, "Top": 0.90995, "Width": 0.04497, "Height": 0.01415 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00484",
+      "Text": "To",
+      "TextType": "PRINTED",
+      "Confidence": 92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.93912, "Width": 0.01516, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00485",
+      "Text": "Check",
+      "TextType": "PRINTED",
+      "Confidence": 97.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05673, "Top": 0.93912, "Width": 0.0364, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00486",
+      "Text": "Report",
+      "TextType": "PRINTED",
+      "Confidence": 96.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.09677, "Top": 0.93912, "Width": 0.03917, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00487",
+      "Text": "Authenticity",
+      "TextType": "PRINTED",
+      "Confidence": 95.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.13957, "Top": 0.93912, "Width": 0.07154, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00488",
+      "Text": "by",
+      "TextType": "PRINTED",
+      "Confidence": 97.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.21475, "Top": 0.93912, "Width": 0.01367, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00489",
+      "Text": "Scanning",
+      "TextType": "PRINTED",
+      "Confidence": 97.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.23205, "Top": 0.93912, "Width": 0.05452, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00490",
+      "Text": "QR",
+      "TextType": "PRINTED",
+      "Confidence": 96.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.29021, "Top": 0.93912, "Width": 0.01698, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00491",
+      "Text": "Code",
+      "TextType": "PRINTED",
+      "Confidence": 98.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.31083, "Top": 0.93912, "Width": 0.03003, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00492",
+      "Text": "on",
+      "TextType": "PRINTED",
+      "Confidence": 94.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.34449, "Top": 0.93912, "Width": 0.01443, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00493",
+      "Text": "Top",
+      "TextType": "PRINTED",
+      "Confidence": 93.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.36256, "Top": 0.93912, "Width": 0.02251, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00494",
+      "Text": "www.drlogy.com",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.01457, "Top": 0.97116, "Width": 0.11955, "Height": 0.01495 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00495",
+      "Text": "****End",
+      "TextType": "PRINTED",
+      "Confidence": 97.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.43626, "Top": 0.83927, "Width": 0.04738, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00496",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 91.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.4875, "Top": 0.83927, "Width": 0.01259, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00497",
+      "Text": "Report****",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.50396, "Top": 0.83927, "Width": 0.06509, "Height": 0.01259 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00498",
+      "Text": "Dr.",
+      "TextType": "PRINTED",
+      "Confidence": 94.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41521, "Top": 0.88853, "Width": 0.02632, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00499",
+      "Text": "Payal",
+      "TextType": "PRINTED",
+      "Confidence": 96.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44655, "Top": 0.88853, "Width": 0.05005, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00500",
+      "Text": "Shah",
+      "TextType": "PRINTED",
+      "Confidence": 96.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.50162, "Top": 0.88853, "Width": 0.04577, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00501",
+      "Text": "Dr.",
+      "TextType": "PRINTED",
+      "Confidence": 96.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.71602, "Top": 0.88787, "Width": 0.02632, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00502",
+      "Text": "Vimal",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74736, "Top": 0.88787, "Width": 0.05211, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00503",
+      "Text": "Shah",
+      "TextType": "PRINTED",
+      "Confidence": 98.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.80449, "Top": 0.88787, "Width": 0.04577, "Height": 0.01889 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00504",
+      "Text": "(MD,",
+      "TextType": "PRINTED",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41521, "Top": 0.90866, "Width": 0.03121, "Height": 0.01415 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00505",
+      "Text": "Pathologist)",
+      "TextType": "PRINTED",
+      "Confidence": 91,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.45017, "Top": 0.90866, "Width": 0.082, "Height": 0.01415 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00506",
+      "Text": "(MD,",
+      "TextType": "PRINTED",
+      "Confidence": 91.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.71602, "Top": 0.90801, "Width": 0.03121, "Height": 0.01415 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00507",
+      "Text": "Pathologist)",
+      "TextType": "PRINTED",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.75097, "Top": 0.90801, "Width": 0.082, "Height": 0.01415 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00508",
+      "Text": "Generated",
+      "TextType": "PRINTED",
+      "Confidence": 91,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.58082, "Top": 0.93912, "Width": 0.05989, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00509",
+      "Text": "on",
+      "TextType": "PRINTED",
+      "Confidence": 95.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.64433, "Top": 0.93912, "Width": 0.01439, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00510",
+      "Text": ":",
+      "TextType": "PRINTED",
+      "Confidence": 95.5,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.66233, "Top": 0.93912, "Width": 0.00305, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00511",
+      "Text": "02",
+      "TextType": "PRINTED",
+      "Confidence": 94,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.67239, "Top": 0.93912, "Width": 0.0144, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00512",
+      "Text": "Dec,",
+      "TextType": "PRINTED",
+      "Confidence": 96.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6904, "Top": 0.93912, "Width": 0.02475, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00513",
+      "Text": "202X",
+      "TextType": "PRINTED",
+      "Confidence": 91,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.71878, "Top": 0.93912, "Width": 0.02987, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00514",
+      "Text": "05:00",
+      "TextType": "PRINTED",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.75227, "Top": 0.93912, "Width": 0.03235, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00515",
+      "Text": "PM",
+      "TextType": "PRINTED",
+      "Confidence": 91,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.78823, "Top": 0.93912, "Width": 0.01919, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00516",
+      "Text": "Sample",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.46526, "Top": 0.96593, "Width": 0.08776, "Height": 0.02431 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00517",
+      "Text": "Collection",
+      "TextType": "PRINTED",
+      "Confidence": 92.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.55945, "Top": 0.96593, "Width": 0.11768, "Height": 0.02431 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00518",
+      "Text": "Page",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.89869, "Top": 0.93912, "Width": 0.02929, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00519",
+      "Text": "1",
+      "TextType": "PRINTED",
+      "Confidence": 93.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.9316, "Top": 0.93912, "Width": 0.00708, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00520",
+      "Text": "of",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.9423, "Top": 0.93912, "Width": 0.01181, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00521",
+      "Text": "1",
+      "TextType": "PRINTED",
+      "Confidence": 91.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.95773, "Top": 0.93912, "Width": 0.00708, "Height": 0.01181 }
+      }
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "word-00522",
+      "Text": "0123456789",
+      "TextType": "PRINTED",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77736, "Top": 0.96335, "Width": 0.18842, "Height": 0.03078 }
+      }
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00523",
+      "Text": "0123456789 | 0912345678",
+      "Confidence": 93.13,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74716, "Top": 0.03605, "Width": 0.21205, "Height": 0.01548 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00075", "word-00076", "word-00077"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00524",
+      "Text": "DRLOGY PATHOLOGY LAB",
+      "Confidence": 93.17,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12916, "Top": 0.02748, "Width": 0.51669, "Height": 0.03317 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00072", "word-00073", "word-00074"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00525",
+      "Text": "drlogypathlab@drlogy.com",
+      "Confidence": 95.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74705, "Top": 0.05797, "Width": 0.21137, "Height": 0.01563 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00078"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00526",
+      "Text": "Accurate | Caring | Instant",
+      "Confidence": 95.04,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16108, "Top": 0.06112, "Width": 0.28625, "Height": 0.01936 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": ["word-00079", "word-00080", "word-00081", "word-00082", "word-00083"]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00527",
+      "Text": "105 -108, SMART VISION COMPLEX, HEALTHCARE ROAD, OPPOSITE HEALTHCARE COMPLEX. MUMBAI - 689578",
+      "Confidence": 95.76,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.12667, "Top": 0.08695, "Width": 0.67894, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00084",
+            "word-00085",
+            "word-00086",
+            "word-00087",
+            "word-00088",
+            "word-00089",
+            "word-00090",
+            "word-00091",
+            "word-00092",
+            "word-00093",
+            "word-00094",
+            "word-00095",
+            "word-00096"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00528",
+      "Text": "www.drlogy.com",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.84411, "Top": 0.10907, "Width": 0.11331, "Height": 0.01417 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00097"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00529",
+      "Text": "Yashvi M. Patel",
+      "Confidence": 94.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.14399, "Width": 0.18308, "Height": 0.02363 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00098", "word-00099", "word-00100"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00530",
+      "Text": "Sample Collected At:",
+      "Confidence": 93.67,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.14684, "Width": 0.19768, "Height": 0.01889 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00101", "word-00102", "word-00103"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00531",
+      "Text": "125, Shiv complex, S G Road, Mumbai",
+      "Confidence": 94.83,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.16805, "Width": 0.29085, "Height": 0.01574 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00114",
+            "word-00115",
+            "word-00116",
+            "word-00117",
+            "word-00118",
+            "word-00119",
+            "word-00120"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00532",
+      "Text": "Age : 21 Years",
+      "Confidence": 96.08,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.16891, "Width": 0.11983, "Height": 0.01693 }
+      },
+      "Relationships": [
+        { "Type": "CHILD", "Ids": ["word-00104", "word-00105", "word-00106", "word-00107"] }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00533",
+      "Text": "Registered on: 02:31 PM 02 Dec, 2X",
+      "Confidence": 95.47,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.73604, "Top": 0.17857, "Width": 0.22144, "Height": 0.01248 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00126",
+            "word-00127",
+            "word-00128",
+            "word-00129",
+            "word-00130",
+            "word-00131",
+            "word-00132"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00534",
+      "Text": "Sample Collected By: Mr Suresh",
+      "Confidence": 96.02,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.18675, "Width": 0.25058, "Height": 0.01574 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": ["word-00121", "word-00122", "word-00123", "word-00124", "word-00125"]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00535",
+      "Text": "Sex : Female",
+      "Confidence": 94.87,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.18761, "Width": 0.10561, "Height": 0.01693 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00108", "word-00109", "word-00110"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00536",
+      "Text": "Collected on: 03:11 PM 02 Dec, 2X",
+      "Confidence": 94.14,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74459, "Top": 0.19386, "Width": 0.2129, "Height": 0.01248 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00133",
+            "word-00134",
+            "word-00135",
+            "word-00136",
+            "word-00137",
+            "word-00138",
+            "word-00139"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00537",
+      "Text": "Ref. By: Dr. Hiren Shah",
+      "Confidence": 97.06,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.38876, "Top": 0.20598, "Width": 0.19457, "Height": 0.01731 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": ["word-00140", "word-00141", "word-00142", "word-00143", "word-00144"]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00538",
+      "Text": "UHID : 556",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.20631, "Width": 0.08828, "Height": 0.01693 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00111", "word-00112", "word-00113"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00539",
+      "Text": "Reported on: 04:35 PM 02 Dec, 2X",
+      "Confidence": 94.79,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.74672, "Top": 0.20915, "Width": 0.21077, "Height": 0.01248 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00145",
+            "word-00146",
+            "word-00147",
+            "word-00148",
+            "word-00149",
+            "word-00150",
+            "word-00151"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00540",
+      "Text": "FASTING PLASMA GLUCOSE (FPG)",
+      "Confidence": 93.05,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.3053, "Top": 0.24071, "Width": 0.39982, "Height": 0.02284 }
+      },
+      "Relationships": [
+        { "Type": "CHILD", "Ids": ["word-00152", "word-00153", "word-00154", "word-00155"] }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00541",
+      "Text": "Sample Type",
+      "Confidence": 93.55,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.31118, "Width": 0.09829, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00001", "word-00002"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00542",
+      "Text": "Plasma (2 ml)",
+      "Confidence": 94.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44735, "Top": 0.31118, "Width": 0.10433, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00003", "word-00004", "word-00005"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00543",
+      "Text": "TAT",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.60234, "Top": 0.31118, "Width": 0.03206, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00010"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00544",
+      "Text": ": 1 hr (Normal: 1 - 4 hrs)",
+      "Confidence": 96.34,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.63856, "Top": 0.31118, "Width": 0.18603, "Height": 0.01574 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00011",
+            "word-00012",
+            "word-00013",
+            "word-00014",
+            "word-00015",
+            "word-00016",
+            "word-00017",
+            "word-00018"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00545",
+      "Text": "GLUCOSE, FASTING",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.33802, "Width": 0.15147, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00006", "word-00007"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00546",
+      "Text": "315.00",
+      "Confidence": 94.6,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44735, "Top": 0.34374, "Width": 0.05301, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00008"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00547",
+      "Text": "Diabetes",
+      "Confidence": 98.2,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.57286, "Top": 0.34374, "Width": 0.06622, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00019"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00548",
+      "Text": "70.00 - 100.00",
+      "Confidence": 96.73,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.65339, "Top": 0.34374, "Width": 0.10655, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00020", "word-00021", "word-00022"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00549",
+      "Text": "mg/dL",
+      "Confidence": 93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.84282, "Top": 0.34374, "Width": 0.04952, "Height": 0.01574 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00023"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00550",
+      "Text": "Hexokinase",
+      "Confidence": 95.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03817, "Top": 0.35493, "Width": 0.06114, "Height": 0.01102 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00009"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00551",
+      "Text": "Investigation",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.0348, "Top": 0.2759, "Width": 0.12272, "Height": 0.01889 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00156"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00552",
+      "Text": "Result",
+      "Confidence": 98.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.44526, "Top": 0.2759, "Width": 0.05956, "Height": 0.01889 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00157"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00553",
+      "Text": "Reference Value Unit",
+      "Confidence": 93.93,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.6516, "Top": 0.2759, "Width": 0.23665, "Height": 0.01889 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00158", "word-00159", "word-00160"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00554",
+      "Text": "Interpretation",
+      "Confidence": 98.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.39373, "Width": 0.08284, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00161"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00555",
+      "Text": "RESULT (mg/dL)",
+      "Confidence": 94.65,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.04712, "Top": 0.416, "Width": 0.10081, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00040", "word-00041"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00556",
+      "Text": "REMARK",
+      "Confidence": 93.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.26489, "Top": 0.416, "Width": 0.05405, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00042"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00557",
+      "Text": "70.00 - 99.00",
+      "Confidence": 92.67,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.43826, "Width": 0.07784, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00043", "word-00044", "word-00045"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00558",
+      "Text": "Normal",
+      "Confidence": 99.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.43826, "Width": 0.04412, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00046"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00559",
+      "Text": "100.00 - 126.00",
+      "Confidence": 95.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.46052, "Width": 0.09293, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00047", "word-00048", "word-00049"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00560",
+      "Text": "Prediabetes/increased risk of diabetes",
+      "Confidence": 96.95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.46052, "Width": 0.23034, "Height": 0.01259 }
+      },
+      "Relationships": [
+        { "Type": "CHILD", "Ids": ["word-00050", "word-00051", "word-00052", "word-00053"] }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00561",
+      "Text": "Over 126.00",
+      "Confidence": 96.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.48278, "Width": 0.07202, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00054", "word-00055"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00562",
+      "Text": "Diabetes",
+      "Confidence": 99.7,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.48278, "Width": 0.05248, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00056"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00563",
+      "Text": "Under 55.00",
+      "Confidence": 94.15,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03938, "Top": 0.50504, "Width": 0.07242, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00057", "word-00058"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00564",
+      "Text": "Hypoglycemia/dangerously low",
+      "Confidence": 97.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.16639, "Top": 0.50504, "Width": 0.18775, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00059", "word-00060"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00565",
+      "Text": "Smart Pathology Laboratory",
+      "Confidence": 95.37,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.08906, "Top": 0.49523, "Width": 0.77327, "Height": 0.05939 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00162", "word-00163", "word-00164"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00566",
+      "Text": "Normal Range: Fasting Plasma Glucose levels are typically measured in milligrams per deciliter (mg/dL). The normal fasting blood glucose",
+      "Confidence": 96.92,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.53835, "Width": 0.86016, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00166",
+            "word-00167",
+            "word-00168",
+            "word-00169",
+            "word-00170",
+            "word-00171",
+            "word-00172",
+            "word-00173",
+            "word-00174",
+            "word-00175",
+            "word-00176",
+            "word-00177",
+            "word-00178",
+            "word-00179",
+            "word-00180",
+            "word-00181",
+            "word-00182",
+            "word-00183",
+            "word-00184"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00567",
+      "Text": "range is usually considered to be less than 100 Drlogy.com mg/dL.",
+      "Confidence": 95.05,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.55044, "Width": 0.57541, "Height": 0.05939 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00185",
+            "word-00186",
+            "word-00187",
+            "word-00188",
+            "word-00189",
+            "word-00190",
+            "word-00191",
+            "word-00192",
+            "word-00193",
+            "word-00165",
+            "word-00194"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00568",
+      "Text": "Impaired Fasting Glucose (IFG): Fasting Plasma Glucose levels between 100 and 125 mg/dL may be indicative of impaired fasting glucose",
+      "Confidence": 96.38,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.56684, "Width": 0.8574, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00195",
+            "word-00196",
+            "word-00197",
+            "word-00198",
+            "word-00199",
+            "word-00200",
+            "word-00201",
+            "word-00202",
+            "word-00203",
+            "word-00204",
+            "word-00205",
+            "word-00206",
+            "word-00207",
+            "word-00208",
+            "word-00209",
+            "word-00210",
+            "word-00211",
+            "word-00212",
+            "word-00213",
+            "word-00214"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00569",
+      "Text": "(IFG). IFG is a condition that suggests a higher risk of developing diabetes in the future.",
+      "Confidence": 95.27,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.58109, "Width": 0.54203, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00215",
+            "word-00216",
+            "word-00217",
+            "word-00218",
+            "word-00219",
+            "word-00220",
+            "word-00221",
+            "word-00222",
+            "word-00223",
+            "word-00224",
+            "word-00225",
+            "word-00226",
+            "word-00227",
+            "word-00228",
+            "word-00229",
+            "word-00230"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00570",
+      "Text": "Diabetes: Fasting Plasma Glucose levels of 126 mg/dL or higher on two separate occasions are consistent with the diagnosis of diabetes.",
+      "Confidence": 94.49,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.59534, "Width": 0.85556, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00231",
+            "word-00232",
+            "word-00233",
+            "word-00234",
+            "word-00235",
+            "word-00236",
+            "word-00237",
+            "word-00238",
+            "word-00239",
+            "word-00240",
+            "word-00241",
+            "word-00242",
+            "word-00243",
+            "word-00244",
+            "word-00245",
+            "word-00246",
+            "word-00247",
+            "word-00248",
+            "word-00249",
+            "word-00250",
+            "word-00251"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00571",
+      "Text": "Diabetes is a chronic condition characterized by elevated blood glucose levels due to insufficient insulin production or impaired insulin function.",
+      "Confidence": 94.04,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.60958, "Width": 0.89345, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00252",
+            "word-00253",
+            "word-00254",
+            "word-00255",
+            "word-00256",
+            "word-00257",
+            "word-00258",
+            "word-00259",
+            "word-00260",
+            "word-00261",
+            "word-00262",
+            "word-00263",
+            "word-00264",
+            "word-00265",
+            "word-00266",
+            "word-00267",
+            "word-00268",
+            "word-00269",
+            "word-00270",
+            "word-00271"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00572",
+      "Text": "Interpretation in Context: The interpretation of Fasting Plasma Glucose results should be done by a healthcare professional in the context of the",
+      "Confidence": 95.77,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.62383, "Width": 0.89169, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00272",
+            "word-00273",
+            "word-00274",
+            "word-00275",
+            "word-00276",
+            "word-00277",
+            "word-00278",
+            "word-00279",
+            "word-00280",
+            "word-00281",
+            "word-00282",
+            "word-00283",
+            "word-00284",
+            "word-00285",
+            "word-00286",
+            "word-00287",
+            "word-00288",
+            "word-00289",
+            "word-00290",
+            "word-00291",
+            "word-00292",
+            "word-00293"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00573",
+      "Text": "patient&apos;s overall clinical condition, medical history, and other risk factors for diabetes.",
+      "Confidence": 95.66,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.63808, "Width": 0.53085, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00294",
+            "word-00295",
+            "word-00296",
+            "word-00297",
+            "word-00298",
+            "word-00299",
+            "word-00300",
+            "word-00301",
+            "word-00302",
+            "word-00303",
+            "word-00304",
+            "word-00305"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00574",
+      "Text": "Additional tests, such as the oral glucose tolerance test (OGTT) or HbA1c test, may be recommended to further evaluate glucose",
+      "Confidence": 95.04,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07676, "Top": 0.65233, "Width": 0.79798, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00306",
+            "word-00307",
+            "word-00308",
+            "word-00309",
+            "word-00310",
+            "word-00311",
+            "word-00312",
+            "word-00313",
+            "word-00314",
+            "word-00315",
+            "word-00316",
+            "word-00317",
+            "word-00318",
+            "word-00319",
+            "word-00320",
+            "word-00321",
+            "word-00322",
+            "word-00323",
+            "word-00324",
+            "word-00325"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00575",
+      "Text": "metabolism and confirm the diagnosis.",
+      "Confidence": 94.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.07676, "Top": 0.66658, "Width": 0.24294, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": ["word-00326", "word-00327", "word-00328", "word-00329", "word-00330"]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00576",
+      "Text": "Monitoring and Follow-Up: For individuals diagnosed with diabetes, monitoring Fasting Plasma Glucose levels over time is crucial for managing",
+      "Confidence": 95.23,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.68083, "Width": 0.88778, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00331",
+            "word-00332",
+            "word-00333",
+            "word-00334",
+            "word-00335",
+            "word-00336",
+            "word-00337",
+            "word-00338",
+            "word-00339",
+            "word-00340",
+            "word-00341",
+            "word-00342",
+            "word-00343",
+            "word-00344",
+            "word-00345",
+            "word-00346",
+            "word-00347",
+            "word-00348",
+            "word-00349"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00577",
+      "Text": "and adjusting treatment plans. Regular follow-up with healthcare providers is essential to ensure proper glycemic control and prevent",
+      "Confidence": 95.52,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.69507, "Width": 0.82582, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00350",
+            "word-00351",
+            "word-00352",
+            "word-00353",
+            "word-00354",
+            "word-00355",
+            "word-00356",
+            "word-00357",
+            "word-00358",
+            "word-00359",
+            "word-00360",
+            "word-00361",
+            "word-00362",
+            "word-00363",
+            "word-00364",
+            "word-00365",
+            "word-00366",
+            "word-00367"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00578",
+      "Text": "complications.",
+      "Confidence": 98.8,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.05392, "Top": 0.70932, "Width": 0.09154, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00368"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00579",
+      "Text": "Comments:",
+      "Confidence": 92.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.73782, "Width": 0.07181, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00369"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00580",
+      "Text": "If your FPG test is borderline or high and indicates diabetes, the test will need to be repeated in the future or additional testing will need to be done,",
+      "Confidence": 95.88,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.75206, "Width": 0.91066, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00370",
+            "word-00371",
+            "word-00372",
+            "word-00373",
+            "word-00374",
+            "word-00375",
+            "word-00376",
+            "word-00377",
+            "word-00378",
+            "word-00379",
+            "word-00380",
+            "word-00381",
+            "word-00382",
+            "word-00383",
+            "word-00384",
+            "word-00385",
+            "word-00386",
+            "word-00387",
+            "word-00388",
+            "word-00389",
+            "word-00390",
+            "word-00391",
+            "word-00392",
+            "word-00393",
+            "word-00394",
+            "word-00395",
+            "word-00396",
+            "word-00397",
+            "word-00398"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00581",
+      "Text": "such as a hemoglobin A1C test, oral glucose test, or palatable plasma. blood sugar test.",
+      "Confidence": 94.9,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.76631, "Width": 0.5452, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00399",
+            "word-00400",
+            "word-00401",
+            "word-00402",
+            "word-00403",
+            "word-00404",
+            "word-00405",
+            "word-00406",
+            "word-00407",
+            "word-00408",
+            "word-00409",
+            "word-00410",
+            "word-00411",
+            "word-00412",
+            "word-00413"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00582",
+      "Text": "If blood is taken in the afternoon instead of the morning, the results will be lower. Blood sugar readings can sometimes be inaccurate if there is too",
+      "Confidence": 95.06,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.78056, "Width": 0.91165, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00414",
+            "word-00415",
+            "word-00416",
+            "word-00417",
+            "word-00418",
+            "word-00419",
+            "word-00420",
+            "word-00421",
+            "word-00422",
+            "word-00423",
+            "word-00424",
+            "word-00425",
+            "word-00426",
+            "word-00427",
+            "word-00428",
+            "word-00429",
+            "word-00430",
+            "word-00431",
+            "word-00432",
+            "word-00433",
+            "word-00434",
+            "word-00435",
+            "word-00436",
+            "word-00437",
+            "word-00438",
+            "word-00439",
+            "word-00440"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00583",
+      "Text": "much time between the blood draw and the time the samples are tested by the laboratory. Results may also be affected by past or current medical",
+      "Confidence": 95,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.79481, "Width": 0.9067, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00441",
+            "word-00442",
+            "word-00443",
+            "word-00444",
+            "word-00445",
+            "word-00446",
+            "word-00447",
+            "word-00448",
+            "word-00449",
+            "word-00450",
+            "word-00451",
+            "word-00452",
+            "word-00453",
+            "word-00454",
+            "word-00455",
+            "word-00456",
+            "word-00457",
+            "word-00458",
+            "word-00459",
+            "word-00460",
+            "word-00461",
+            "word-00462",
+            "word-00463",
+            "word-00464",
+            "word-00465",
+            "word-00466"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00584",
+      "Text": "conditions or personal habits such as smoking and exercise.",
+      "Confidence": 95.04,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03109, "Top": 0.80905, "Width": 0.37556, "Height": 0.01259 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00467",
+            "word-00468",
+            "word-00469",
+            "word-00470",
+            "word-00471",
+            "word-00472",
+            "word-00473",
+            "word-00474",
+            "word-00475"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00585",
+      "Text": "Thanks for Reference",
+      "Confidence": 95.73,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.0371, "Top": 0.83927, "Width": 0.13289, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00476", "word-00477", "word-00478"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00586",
+      "Text": "****End of Report****",
+      "Confidence": 96.07,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.43626, "Top": 0.83927, "Width": 0.13278, "Height": 0.01259 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00495", "word-00496", "word-00497"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00587",
+      "Text": "Dr. Vimal Shah",
+      "Confidence": 97.77,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.71602, "Top": 0.88787, "Width": 0.13423, "Height": 0.01889 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00501", "word-00502", "word-00503"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00588",
+      "Text": "Dr. Payal Shah",
+      "Confidence": 95.57,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41521, "Top": 0.88853, "Width": 0.13218, "Height": 0.01889 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00498", "word-00499", "word-00500"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00589",
+      "Text": "Medical Lab Technician",
+      "Confidence": 94.47,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03982, "Top": 0.88982, "Width": 0.21469, "Height": 0.01889 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00479", "word-00480", "word-00481"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00590",
+      "Text": "(MD, Pathologist)",
+      "Confidence": 95.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.71602, "Top": 0.90801, "Width": 0.11695, "Height": 0.01415 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00506", "word-00507"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00591",
+      "Text": "(MD, Pathologist)",
+      "Confidence": 92.15,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.41521, "Top": 0.90866, "Width": 0.11695, "Height": 0.01415 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00504", "word-00505"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00592",
+      "Text": "(DMLT, BMLT)",
+      "Confidence": 99.4,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03982, "Top": 0.90995, "Width": 0.09706, "Height": 0.01415 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00482", "word-00483"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00593",
+      "Text": "To Check Report Authenticity by Scanning QR Code on Top",
+      "Confidence": 96.02,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.03792, "Top": 0.93912, "Width": 0.34714, "Height": 0.01181 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00484",
+            "word-00485",
+            "word-00486",
+            "word-00487",
+            "word-00488",
+            "word-00489",
+            "word-00490",
+            "word-00491",
+            "word-00492",
+            "word-00493"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00594",
+      "Text": "Generated on : 02 Dec, 202X 05:00 PM",
+      "Confidence": 94.08,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.58082, "Top": 0.93912, "Width": 0.22661, "Height": 0.01181 }
+      },
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "word-00508",
+            "word-00509",
+            "word-00510",
+            "word-00511",
+            "word-00512",
+            "word-00513",
+            "word-00514",
+            "word-00515"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00595",
+      "Text": "Page 1 of 1",
+      "Confidence": 92.08,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.89869, "Top": 0.93912, "Width": 0.06611, "Height": 0.01181 }
+      },
+      "Relationships": [
+        { "Type": "CHILD", "Ids": ["word-00518", "word-00519", "word-00520", "word-00521"] }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00596",
+      "Text": "Sample Collection",
+      "Confidence": 92.05,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.46526, "Top": 0.96593, "Width": 0.21188, "Height": 0.02431 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00516", "word-00517"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00597",
+      "Text": "www.drlogy.com",
+      "Confidence": 93.3,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.01457, "Top": 0.97116, "Width": 0.11955, "Height": 0.01495 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00494"] }]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "line-00598",
+      "Text": "0123456789",
+      "Confidence": 93.1,
+      "Geometry": {
+        "BoundingBox": { "Left": 0.77736, "Top": 0.96335, "Width": 0.18842, "Height": 0.03078 }
+      },
+      "Relationships": [{ "Type": "CHILD", "Ids": ["word-00522"] }]
+    }
+  ]
+}
