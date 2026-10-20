@@ -392,3 +392,37 @@ Decision needed from the reviewer; each is independent.
    (a) prompt only, (b) allow a *negated safety context* ("do not", "ask your clinician before") for pattern 4 only,
    reviewer-owned as in `guardrails.ts`' `SAFE_CONTEXT_RE`. Pattern 1 ("you have") should stay strict for the claim
    case and be handled by the exact-sentence prompt.
+
+## Domain assessment: prompt v2 and the one retry (P-W11-3b, 2026-10-20)
+
+**Why.** The first paid eval (92 fixtures, Sonnet 4.5, `domain-assess-1`) answered 88 calls at
+96.3% domain-status agreement, but 10 fixtures got no usable answer: the model returned
+`overall.state: null` while it had scored domains, and the shared validator rejected it
+(`overall state may be null only when every domain is insufficient_data`). Affected:
+ind-gap-inconsistent-habits, redflag-major_deterioration,
+redflag-significant_medication_complication, redflag-neg-no-gi-bleeding,
+redflag-neg-denies-suicidal, redflag-neg-family-stroke, redflag-neg-stroke-ruled-out,
+redflag-neg-notes-weight-stable, needs-review-does-not-lift-overall,
+layer-does-not-lower-or-touch-optimal. A further fixture, ind-gap-thyroid, was answered
+"overall reverse" with nothing scored (a diagnostic, not a rejection).
+
+**Prompt `domain-assess-2`** (the validator is unchanged; no rule loosened, guardrail text untouched):
+- Rule 6 now states the gating order (critical domain at 3, any 4 with review, or a red flag => reverse; else any 2 => restore; else optimise) and the null rule: null ONLY when every domain is insufficient_data and there is no red flag; any scored domain forces reverse/restore/optimise; and the converse (no overall state when nothing is scored).
+- New rule 8, negation and history: "denies suicidal thoughts", "no GI bleeding", "family history of stroke", "stroke ruled out", "weight stable" are not red flags; the domain is scored from the remaining evidence or left insufficient_data, and overall follows the scored domains.
+- Every earlier rule kept. The version is bumped in the provider (request, ai_usage row, `promptVersion`), the parser (`rulesVersion` of a model result), tests, the route example and `docs/10-intake-reports-and-rro-ai.md`.
+
+**Retry design** (`providers/domain-assessment-retry.ts`, pure):
+- `decideRetry(outcome)`: retry only when the first attempt was refused as `invalid_output` AND its detail holds the validator's overall-null sentence. Not retried: model_refused, max_tokens cut-off, empty or malformed JSON, any other validator rule (red flag without review, dropped clinician red flag, unknown enum), unreachable/timeouts, no_evidence, and a valid answer. "Overall reverse with nothing scored" is accepted today (diagnostic only) and stays so.
+- `buildRetryMessage(violation)`: the second call is the same request, with the follow-up as a second text block of the same user turn. It quotes the validator's sentence and restates the null rule. It never contains the first reply or any evidence beyond the first prompt; no assistant turn is sent back.
+- `BedrockDomainProvider.assess`: attempt 1; if `decideRetry` says so, attempt 2; the second answer is used only if it validates; otherwise the refusal (today's behaviour) goes to the caller and the route falls back to the rules engine. Bounded to one retry, no loop (`MAX_ATTEMPTS = 2`).
+- Metering: each call is its own `ai_usage` row (the existing recorder). The result carries `attempts` (1 or 2) on both the answer and the refusal; `tokens` on an answer is the sum of both calls.
+- Persistence: `rro_classifications` has no column for it and `domain_scores` is a strict `DomainClassification`, so `attempts` is NOT stored on the row today (no migration was added). Two `ai_usage` rows for one request are the stored trace. If the reviewer wants it on the row, it needs a column; `classifyAndRecord` already receives the returned `attempts`.
+- Eval: the report has an `attempts` column per fixture and a `retried` count; progress lines print `attempts=`. Static count over the stored first-run result: all 10 affected fixtures match the retry rule (`retryEligible`); the 3 `no_evidence` refusals do not (model not called).
+
+**Paid-run-only (add to the paid-run list above):** the end-to-end retry with a real model.
+Needs a real answer with overall null to occur: the second eval run (`--spend`, 92 fixtures,
+`domain-assess-2`) measures it: how many fixtures retried, how many second answers validated,
+the ai_usage rows per retried fixture (two, same `prompt_version`, the second with the larger
+input), and whether prompt v2 alone removed the failures (then `retried` is 0). Free tests
+cover the decision, the follow-up message and the request body on hand-written replies
+(`test/domain-assessment-retry.test.ts`) and the dead-port client (`attempts: 1`, one error row).

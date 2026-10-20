@@ -50,3 +50,11 @@ A real non-vendor report (owner's own, gitignored `fixtures/private/`, "private-
 pre-fix: 32/33 values, 14/33 printed names preserved (method text glued, group header lost),
 21/33 mapped (alias gaps, composite word order), 30/33 ranges (Indian digit grouping), A/G ratio
 not extracted (unitless). Fix the five; aliases additive only. Acceptance numbers in the card.
+
+## Added 2026-10-20 — P-W11-3b prompt v2 and retry-once for the domain assessor (reviewer-approved)
+First paid eval: 96.3% domain-status agreement but 10 of 92 fixtures lost to `overall.state: null`
+with scored domains. Prompt `domain-assess-2` states the overall/null rule and negation examples;
+one retry on exactly that contract violation (validator sentence quoted back, nothing else), both
+calls metered, `attempts` returned; falls back to the rules engine if the second answer also fails.
+Details in [real-pipeline.md](./real-pipeline.md). Second paid eval measures the retry. Gap G56 (acute
+metabolic threshold) logged in week-10-gaps.md. No migration; `attempts` is not stored on the row.

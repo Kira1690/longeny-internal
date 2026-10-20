@@ -240,6 +240,8 @@ physician-confirm) is in scope Weeks 10–14; parameters and scoring come **from
 itself**, no threshold request. Week files 11–14 rewritten. Shared task sheet:
 `~/Downloads/Meet-Recordings/longeny-tasks-weeks-5-14.xlsx`.
 
+**D18 — paid runs on 2026-10-20 and how they were approved.** The user approved by voice call relayed into the implementing session ("Yes, go on and run all of this and please keep in check that we are using the Longeny AWS account"); the reviewer's two popup questions timed out. Real spend $3.28 (real2 $0.62, eval $2.15, real3 $0.15, real4 $0.35), all on account 836533914754. Metering showed a further $1.32 of textract rows with 0–2 ms durations: the FAKE OCR provider priced as Textract (recorder defect, G55) — not spend. Rule from here: a [VOICE CALL] answer in either session counts as the user; every paid run still prints estimate, ceiling and metered cost, and the reviewer reconciles against ai_usage by hour (UTC).
+
 **D17 — repo sync, checked 2026-10-20.** Source under `apps/` and `packages/` is identical between the client repo and this repo's HEAD (0 differing files; this repo additionally holds booking-service, payment-service, tests, eval, scripts, and the uncommitted Week 10 work). The client repo held 12 frontend docs, `infrastructure/terraform/` and `tests/` that never existed here; mirrored into `docs/delivered/`, `infrastructure/terraform/`, `tests/` (uncommitted). Internal `docs/` remains the newer set.
 
 **D16 — the classifier moves the stage itself.** `rro-ai.service.ts` records a transition with
