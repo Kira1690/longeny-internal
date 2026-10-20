@@ -37,6 +37,7 @@ import {
 import { DEFAULT_EXTRACTION_POLICY, type ReportPageInput } from '../services/biomarkers/types.js';
 import { readTextLayer } from '../services/report-reader/pdf.js';
 import { modelCostUsd } from '../services/usage/pricing.js';
+import { parserOnlyBaseline } from './parser-only-baseline.js';
 
 export const GOLD_DIR = join(import.meta.dir, '..', '..', 'test', 'fixtures', 'gold');
 
@@ -164,23 +165,6 @@ export async function loadPages(report: GoldReport, dir = GOLD_DIR): Promise<Rep
   throw new Error(`${report.name}: no source`);
 }
 
-/** A model that is never meant to be reached; used when the run is parser-only. */
-function offlineModel(): ExtractionModel & { calls: number[][] } {
-  const calls: number[][] = [];
-  return {
-    calls,
-    async extract(pages) {
-      calls.push(pages.map((p) => p.pageNumber));
-      return {
-        output: { contract: 'extract-v1', readings: [], unmapped: [], unreadable: [] },
-        modelId: 'offline',
-        promptVersion: 'offline',
-        usage: { inputTokens: 0, outputTokens: 0 },
-      };
-    },
-  };
-}
-
 const dictionary = getDictionary();
 
 function tierOf(row: NewReading): Tier {
@@ -213,8 +197,8 @@ export async function evaluateReport(
   dir = GOLD_DIR,
 ): Promise<ReportResult> {
   const pages = await loadPages(report, dir);
-  const offline = offlineModel();
-  const model = opts.model ?? offline;
+  const baseline = parserOnlyBaseline();
+  const model = opts.model ?? baseline;
   const rows: NewReading[] = [];
   const store: ExtractionStore = {
     loadPages: async () => pages,
@@ -291,7 +275,7 @@ export async function evaluateReport(
   counts.unmapped = unmatched.length - counts.falseValues;
 
   const modelId = (model as { modelId?: string }).modelId;
-  const ran = summary.pagesFallback > 0 && model !== offline;
+  const ran = summary.pagesFallback > 0 && model !== baseline;
   return {
     ...base,
     counts,

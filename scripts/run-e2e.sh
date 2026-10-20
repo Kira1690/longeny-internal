@@ -370,6 +370,11 @@ done
   run_suite "domain engine unit" "http://localhost:3004" \
     bun test apps/ai-content-service/test/domain-engine.test.ts
 
+# Every ai-content unit test file in one run (parser, extraction logic + store on real
+# Postgres, guardrails, domain engine/eval/assessment, care-plan draft, usage metering, ...).
+run_suite "ai-content unit tests" "http://localhost:3004" \
+  bun test apps/ai-content-service/test/*.test.ts
+
 [[ -f apps/ai-content-service/test/domain-assessment.test.ts ]] && \
   run_suite "domain assessment unit" "http://localhost:3004" \
     bun test apps/ai-content-service/test/domain-assessment.test.ts
