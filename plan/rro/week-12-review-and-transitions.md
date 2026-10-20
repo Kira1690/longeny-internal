@@ -22,3 +22,5 @@ lead approval, draft never visible to the owner); P-W12-1 evals in CI, prompt ve
 ## DevOps — Milan 10h: M-W12-1 full-stack dev deploy, flows re-run; M-W12-2 SMS carrier for
 dependent-profile notifications (provider chosen, one delivered message verified).
 ## Vijay 4h: VG-W12-1 clinician flow review of queue + case detail.
+
+**Status (2026-10-20):** M-W12-1 and M-W12-2 prepared as documents only, both Waiting (user): [deploy runbook](./week-12-m-w12-1-dev-deploy-runbook.md) and [SMS carrier options](./week-12-m-w12-2-sms-options.md). Nothing deployed, no AWS/SSH/account/API call made.
