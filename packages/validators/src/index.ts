@@ -160,3 +160,7 @@ export type { CareTeamChangeInput, OutcomeReviewCreateInput } from './care-revie
 // Clinician workspace (V-W12-1 / V-W12-2)
 export { caseDetailQuerySchema, providerQueueQuerySchema } from './provider-workspace.js';
 export type { CaseDetailQuery, ProviderQueueQuery } from './provider-workspace.js';
+
+// RRO Health Map (V-W13-5)
+export { healthMapDomainSchema, healthMapGoalSchema } from './health-map.js';
+export type { HealthMapGoalInput } from './health-map.js';

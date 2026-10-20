@@ -365,6 +365,7 @@ for suite in \
   "transition review|http://localhost:3002|apps/user-provider-service/test/transition-review.e2e.ts" \
   "change team+outcome review+reassessment|http://localhost:3002|apps/user-provider-service/test/change-team-outcome-review.e2e.ts" \
   "provider queue+case detail|http://localhost:3002|apps/user-provider-service/test/provider-queue-case.e2e.ts" \
+  "health map|http://localhost:3002|apps/user-provider-service/test/health-map.e2e.ts" \
   "family flows|http://localhost:3002|apps/user-provider-service/test/family-flows.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
@@ -380,6 +381,7 @@ for suite in \
   "care plan draft|http://localhost:3004|apps/ai-content-service/test/care-plan-draft.e2e.ts" \
   "care plan draft fallback|http://localhost:3004|apps/ai-content-service/test/care-plan-draft-fallback.e2e.ts" \
   "section 7 flow|http://localhost:3004|apps/ai-content-service/test/section7-flow.e2e.ts" \
+  "outcome narrative|http://localhost:3004|apps/ai-content-service/test/outcome-narrative.e2e.ts" \
   "usage metering|http://localhost:3004|apps/ai-content-service/test/usage.e2e.ts" \
   "booking profiles+invite|http://localhost:3003|apps/booking-service/test/booking-profile.e2e.ts" \
   "payments rbac|http://localhost:3005|apps/payment-service/test/payments-rbac.e2e.ts" \
@@ -436,6 +438,10 @@ run_suite "ai-content unit tests" "http://localhost:3004" \
 [[ -f apps/user-provider-service/test/change-team-outcome-review.test.ts ]] && \
   run_suite "change team+outcome review unit" "http://localhost:3002" \
     bun test apps/user-provider-service/test/change-team-outcome-review.test.ts
+
+[[ -f apps/user-provider-service/test/health-map.test.ts ]] && \
+  run_suite "health map unit" "http://localhost:3002" \
+    bun test apps/user-provider-service/test/health-map.test.ts
 
 [[ -f apps/user-provider-service/test/provider-queue.test.ts ]] && \
   run_suite "provider queue unit" "http://localhost:3002" \

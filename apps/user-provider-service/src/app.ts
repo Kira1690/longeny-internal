@@ -20,6 +20,7 @@ import { CareReviewController } from './controllers/care-review.controller.js';
 import { CareTeamController } from './controllers/care-team.controller.js';
 import { CareTrackingController } from './controllers/care-tracking.controller.js';
 import { CaseDetailController } from './controllers/case-detail.controller.js';
+import { HealthMapController } from './controllers/health-map.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
 import { MarketplaceController } from './controllers/marketplace.controller.js';
 import { OnboardingController } from './controllers/onboarding.controller.js';
@@ -39,6 +40,7 @@ import { CaseDetailService } from './services/case-detail.service.js';
 import { CheckInReminderService } from './services/check-in-reminder.service.js';
 import { CheckInService } from './services/check-in.service.js';
 import { ClinicianNoteService } from './services/clinician-note.service.js';
+import { HealthMapService } from './services/health-map.service.js';
 import { OutcomeReviewService } from './services/outcome-review.service.js';
 import { ProviderQueueService } from './services/provider-queue.service.js';
 import { ReassessmentService } from './services/reassessment.service.js';
@@ -84,6 +86,9 @@ export function createApp() {
   const transitionReviewController = new TransitionReviewController(transitionReview);
   const caseDetailController = new CaseDetailController(
     new CaseDetailService(careTeam, transitionReview),
+  );
+  const healthMapController = new HealthMapController(
+    new HealthMapService(careTeam, transitionReview),
   );
   const careReviewController = new CareReviewController(
     new OutcomeReviewService(careTeam, transitionReview),
@@ -154,6 +159,11 @@ export function createApp() {
               name: 'Case Detail',
               description:
                 'The clinician workspace read of one patient — every section for the active care team, each degrading on its own',
+            },
+            {
+              name: 'Health Map',
+              description:
+                'The RRO Health Map — baseline, current, 90-day and goal per domain, with why, working on and next; the lead sets the goals',
             },
             {
               name: 'Care Plans',
@@ -237,6 +247,7 @@ export function createApp() {
         redFlag: redFlagController,
         transitionReview: transitionReviewController,
         caseDetail: caseDetailController,
+        healthMap: healthMapController,
         profileService,
       }),
     );

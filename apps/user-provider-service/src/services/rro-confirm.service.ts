@@ -353,7 +353,15 @@ export class RroConfirmService {
         if ((before?.baseline_status ?? null) === null && d.status !== 'insufficient_data') {
           await tx
             .update(rro_domain_state)
-            .set({ baseline_status: d.status, updated_at: new Date() })
+            .set({
+              baseline_status: d.status,
+              // V-W13-5: what the health map's Baseline column shows besides the status.
+              baseline_score: d.score,
+              baseline_at: new Date(),
+              baseline_classification_id:
+                input.classificationId ?? current.suggested_classification_id ?? null,
+              updated_at: new Date(),
+            })
             .where(
               and(
                 eq(rro_domain_state.profile_id, profileId),

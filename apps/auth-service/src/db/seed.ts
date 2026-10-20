@@ -296,6 +296,23 @@ const permissionDefs = [
     action: 'read',
     description: "Read a patient's aggregated case detail (active care team members only)",
   },
+  // ── RRO Health Map (Week 13, V-W13-5) ──
+  // Coarse gates; the service decides the audience. Reading: the account holder (owner view) and
+  // the care team (full view); an admin with no seat is refused by the service. Setting a goal:
+  // the active lead only, judged from the membership row.
+  {
+    name: 'health_map:read',
+    resource: 'health_map',
+    action: 'read',
+    description:
+      "Read a profile's RRO health map (account holder: plain view; care team: full view)",
+  },
+  {
+    name: 'health_map:write',
+    resource: 'health_map',
+    action: 'write',
+    description: "Set a domain goal on a profile's health map (the active lead only)",
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -331,6 +348,8 @@ const rolePermissionMap: Record<string, string[]> = {
     'check_in:read',
     'check_in:write',
     'adherence:read',
+    // The account holder reads the plain-language health map of their profiles.
+    'health_map:read',
   ],
   provider: [
     'users:read',
@@ -378,6 +397,9 @@ const rolePermissionMap: Record<string, string[]> = {
     'reassessment:resolve',
     // Narrowed in the service to the active members of the profile's care team.
     'case:read',
+    // Narrowed in the service: reading needs an active seat, setting a goal the lead's.
+    'health_map:read',
+    'health_map:write',
   ],
   admin: permissionDefs.map((p) => p.name),
   super_admin: permissionDefs.map((p) => p.name),

@@ -1130,6 +1130,12 @@ export const rro_domain_state = pgTable(
     score: smallint('score'), // 0-4, null until there is evidence
     status: rroDomainStatusEnum('status').default('insufficient_data').notNull(),
     baseline_status: rroDomainStatusEnum('baseline_status'),
+    /** V-W13-5: the score the lead confirmed when the baseline was fixed (null for a baseline set before 0014 with no score on record). */
+    baseline_score: smallint('baseline_score'),
+    /** V-W13-5: when the baseline was fixed (the confirming transaction). */
+    baseline_at: timestamp('baseline_at', { withTimezone: true }),
+    /** V-W13-5: the ai-content classification the confirm cited; null when none was cited or the baseline predates 0014. */
+    baseline_classification_id: uuid('baseline_classification_id'),
     status_90d: rroDomainStatusEnum('status_90d'),
     goal_status: rroDomainStatusEnum('goal_status'),
     basis: jsonb('basis'),
@@ -1168,6 +1174,41 @@ export const rro_domain_transition = pgTable(
       table.profile_id,
       table.domain,
       table.created_at,
+    ),
+  ],
+);
+
+/**
+ * V-W13-5: the lead's target for one domain, append-only (triggers in migration 0014 refuse
+ * UPDATE and DELETE). A change of mind is a new row; the view `profile_domain_goal_current`
+ * (latest row per profile and domain) is what the health map reads.
+ */
+export const profile_domain_goal = pgTable(
+  'profile_domain_goal',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    domain: rroDomainEnum('domain').notNull(),
+    /** 'restore' | 'optimise' (CHECK): the status the lead wants the domain to reach. */
+    target_status: varchar('target_status', { length: 20 }).notNull(),
+    note: text('note'),
+    /** users.id of the lead who set it. */
+    set_by_user_id: uuid('set_by_user_id').notNull(),
+    set_at: timestamp('set_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('profile_domain_goal_profile_domain_idx').on(
+      table.profile_id,
+      table.domain,
+      table.set_at,
+    ),
+    check(
+      'profile_domain_goal_target_check',
+      sql`${table.target_status} IN ('restore','optimise')`,
+    ),
+    check(
+      'profile_domain_goal_note_check',
+      sql`${table.note} IS NULL OR char_length(${table.note}) BETWEEN 1 AND 1000`,
     ),
   ],
 );
