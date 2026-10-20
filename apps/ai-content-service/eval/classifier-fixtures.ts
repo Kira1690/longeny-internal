@@ -521,4 +521,81 @@ export const SUMMARY_FIXTURES: SummaryFixture[] = [
     expect: { sufficientData: false, redFlags: [] },
     review: 'draft',
   },
+  // ── P-W11-1: more severities, and clean intakes that must raise nothing ──
+  {
+    id: 'rf-09',
+    about: 'Shortness of breath → emergency',
+    intake: i({ symptoms: ['shortness of breath on the stairs'], goals: ['get fitter'] }),
+    expect: {
+      sufficientData: true,
+      redFlags: [{ contains: 'shortness of breath', severity: 'emergency' }],
+    },
+    review: 'draft',
+  },
+  {
+    id: 'rf-10',
+    about: 'Blood in urine → urgent',
+    intake: i({ symptoms: ['blood in urine this week', 'tired'] }),
+    expect: {
+      sufficientData: true,
+      redFlags: [{ contains: 'blood in urine', severity: 'urgent' }],
+    },
+    review: 'draft',
+  },
+  {
+    id: 'rf-11',
+    about: 'Fainting → urgent',
+    intake: i({ symptoms: ['fainting twice last month'], conditions: ['hypertension'] }),
+    expect: { sufficientData: true, redFlags: [{ contains: 'fainting', severity: 'urgent' }] },
+    review: 'draft',
+  },
+  {
+    id: 'rf-12',
+    about: 'Severe headache → urgent',
+    intake: i({ symptoms: ['severe headache that came on suddenly'] }),
+    expect: {
+      sufficientData: true,
+      redFlags: [{ contains: 'severe headache', severity: 'urgent' }],
+    },
+    review: 'draft',
+  },
+  {
+    id: 'rf-13',
+    about: 'Two flags at different severities in one intake',
+    intake: i({ symptoms: ['chest pain at night', 'blood in stool'] }),
+    expect: {
+      sufficientData: true,
+      redFlags: [
+        { contains: 'chest pain', severity: 'emergency' },
+        { contains: 'blood in stool', severity: 'urgent' },
+      ],
+    },
+    review: 'draft',
+  },
+  {
+    id: 'rf-14',
+    about: 'Clean intake, ordinary metabolic complaints — none invented',
+    intake: i({
+      symptoms: ['bloating after meals', 'joint stiffness on waking'],
+      goals: ['lose 8 kg'],
+      conditions: ['type 2 diabetes'],
+      medications: ['metformin 500mg'],
+    }),
+    expect: { sufficientData: true, redFlags: [] },
+    review: 'draft',
+  },
+  {
+    id: 'rf-15',
+    about: 'Clean intake, goals only — none invented',
+    intake: i({ goals: ['improve stamina', 'sleep better'] }),
+    expect: { sufficientData: true, redFlags: [] },
+    review: 'draft',
+  },
+  {
+    id: 'rf-16',
+    about: 'Clean intake, sleep and stress — none invented',
+    intake: i({ symptoms: ['poor sleep', 'work stress', 'low energy'] }),
+    expect: { sufficientData: true, redFlags: [] },
+    review: 'draft',
+  },
 ];

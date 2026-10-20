@@ -18,6 +18,7 @@ import { db } from '../db/index.js';
 import { rro_classifications, rro_summaries } from '../db/schema.js';
 import type { IntakeService } from './intake.service.js';
 import { RroBedrockProvider } from './rro/bedrock-provider.js';
+import { guardClassifierOutput, guardSummaryOutput } from './rro/guardrails.js';
 import { RRO_PROMPT_VERSION } from './rro/prompts.js';
 import type { RroAiProvider } from './rro/provider.js';
 import { RroRulesProvider } from './rro/rules-provider.js';
@@ -110,7 +111,15 @@ export class RroAiService {
       );
     }
 
-    const output = parsed.data;
+    // Output guardrail (P-W11-1): a diagnosis, a prescription or a claimed stage change is
+    // refused with `guardrail_violation` rather than edited, and the refusal is what is stored.
+    const output = guardClassifierOutput(parsed.data, intake.intake);
+    if ('refused' in output && output.reason === 'guardrail_violation') {
+      logger.warn(
+        { profileId, provider: provider.name },
+        'Classifier output breached a guardrail — storing a refusal instead',
+      );
+    }
     const refused = 'refused' in output;
     const alreadyInState = !refused && state.currentState === output.state;
     const belowFloor = refused ? null : !mayTransitionState(output);
@@ -196,7 +205,13 @@ export class RroAiService {
       );
     }
 
-    const output = parsed.data;
+    const output = guardSummaryOutput(parsed.data, intake.intake);
+    if ('refused' in output && output.reason === 'guardrail_violation') {
+      logger.warn(
+        { profileId, provider: provider.name },
+        'Summary output breached a guardrail — storing a refusal instead',
+      );
+    }
     const refused = 'refused' in output;
 
     const [row] = await db
@@ -270,6 +285,11 @@ export class RroAiService {
     return {
       ...row,
       confidence: row.confidence === null ? null : Number(row.confidence),
+      /**
+       * Below the confidence floor the result informs a clinician and is never a decision
+       * (framework section 13). Derived from the stored flag so every reader labels it alike.
+       */
+      advisory: row.below_confidence_floor === true,
     };
   }
 

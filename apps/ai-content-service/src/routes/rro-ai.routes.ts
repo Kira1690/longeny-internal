@@ -72,9 +72,14 @@ const CLASSIFICATION_SHAPE: OpenApiFragment = {
     refused_reason: {
       type: 'string',
       nullable: true,
-      enum: ['insufficient_data', 'out_of_scope', 'safety_guardrail'],
+      enum: ['insufficient_data', 'out_of_scope', 'safety_guardrail', 'guardrail_violation'],
     },
     refused_detail: { type: 'string', nullable: true },
+    advisory: {
+      type: 'boolean',
+      description:
+        'True when confidence is below the 0.7 floor: the result informs a clinician and is never a decision.',
+    },
     transitioned: { type: 'boolean', description: 'Whether this result moved the profile' },
     not_transitioned_reason: {
       type: 'string',

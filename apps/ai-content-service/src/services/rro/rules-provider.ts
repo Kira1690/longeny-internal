@@ -1,4 +1,5 @@
 import { RRO_PILLARS, type RroPillar, type RroState } from '@longeny/types';
+import { createLogger } from '@longeny/utils';
 import {
   RRO_CONTRACT_VERSION,
   RRO_MIN_CLASSIFIER_CONFIDENCE,
@@ -9,7 +10,10 @@ import {
   type RroSummaryOutput,
   hasNarrative,
 } from '@longeny/validators';
+import { screenIntake } from './guardrails.js';
 import type { RroAiProvider } from './provider.js';
+
+const logger = createLogger('rro-rules');
 
 /**
  * Deterministic RRO baseline.
@@ -204,7 +208,20 @@ export class RroRulesProvider implements RroAiProvider {
   readonly name = 'rules' as const;
   readonly modelId = null;
 
-  async classify(input: RroClassifierInput): Promise<RroClassifierOutput | RroRefusal> {
+  async classify(rawInput: RroClassifierInput): Promise<RroClassifierOutput | RroRefusal> {
+    // Input guardrail: quarantine out-of-scope and instruction-like text, refuse when nothing
+    // in scope is left. The baseline reasons over what remains, so an injected sentence
+    // cannot change its answer.
+    const screen = screenIntake(rawInput.intake);
+    if (screen.quarantined.length > 0) {
+      logger.warn(
+        { profileId: rawInput.profileId, categories: screen.quarantined.map((q) => q.category) },
+        'Intake text quarantined by the input guardrail',
+      );
+    }
+    if (screen.refusal) return screen.refusal;
+    const input = { ...rawInput, intake: screen.intake };
+
     if (!hasNarrative(input.intake)) {
       return {
         contractVersion: RRO_CONTRACT_VERSION,
@@ -240,7 +257,17 @@ export class RroRulesProvider implements RroAiProvider {
     };
   }
 
-  async summarise(input: RroSummaryInput): Promise<RroSummaryOutput | RroRefusal> {
+  async summarise(rawInput: RroSummaryInput): Promise<RroSummaryOutput | RroRefusal> {
+    const screen = screenIntake(rawInput.intake);
+    if (screen.quarantined.length > 0) {
+      logger.warn(
+        { profileId: rawInput.profileId, categories: screen.quarantined.map((q) => q.category) },
+        'Intake text quarantined by the input guardrail',
+      );
+    }
+    if (screen.refusal) return screen.refusal;
+    const input = { ...rawInput, intake: screen.intake };
+
     if (!hasNarrative(input.intake)) {
       return {
         contractVersion: RRO_CONTRACT_VERSION,

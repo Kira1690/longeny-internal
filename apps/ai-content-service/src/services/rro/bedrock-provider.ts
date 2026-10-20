@@ -12,6 +12,7 @@ import type {
 import { explicitAwsCredentials, hasExplicitAwsKeys } from '../../config/aws.js';
 import { config } from '../../config/index.js';
 import { type UsageContext, classifyFailure, recordModelUsage } from '../usage/recorder.js';
+import { screenIntake } from './guardrails.js';
 import {
   CLASSIFIER_SYSTEM_PROMPT,
   SUMMARY_SYSTEM_PROMPT,
@@ -72,9 +73,20 @@ export class RroBedrockProvider implements RroAiProvider {
   }
 
   async classify(
-    input: RroClassifierInput,
+    rawInput: RroClassifierInput,
     usage: UsageContext = {},
   ): Promise<RroClassifierOutput | RroRefusal> {
+    // Input guardrail, before any paid call: out-of-scope or instruction-like text is dropped
+    // from the prompt, and an intake with nothing in scope left is refused without a call.
+    const screen = screenIntake(rawInput.intake);
+    if (screen.quarantined.length > 0) {
+      logger.warn(
+        { profileId: rawInput.profileId, categories: screen.quarantined.map((q) => q.category) },
+        'Intake text quarantined by the input guardrail',
+      );
+    }
+    if (screen.refusal) return screen.refusal;
+    const input = { ...rawInput, intake: screen.intake };
     // A functional-only intake is storable, but the prompt carries no
     // functional data: calling the model on empty lists would be paid noise.
     if (!hasNarrative(input.intake)) return noNarrativeRefusal();
@@ -89,9 +101,18 @@ export class RroBedrockProvider implements RroAiProvider {
   }
 
   async summarise(
-    input: RroSummaryInput,
+    rawInput: RroSummaryInput,
     usage: UsageContext = {},
   ): Promise<RroSummaryOutput | RroRefusal> {
+    const screen = screenIntake(rawInput.intake);
+    if (screen.quarantined.length > 0) {
+      logger.warn(
+        { profileId: rawInput.profileId, categories: screen.quarantined.map((q) => q.category) },
+        'Intake text quarantined by the input guardrail',
+      );
+    }
+    if (screen.refusal) return screen.refusal;
+    const input = { ...rawInput, intake: screen.intake };
     if (!hasNarrative(input.intake)) return noNarrativeRefusal();
     const text = await this.invoke(
       SUMMARY_SYSTEM_PROMPT,

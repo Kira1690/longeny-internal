@@ -131,7 +131,12 @@ export const RRO_GUARDRAILS = {
 export const rroRefusalSchema = z.object({
   contractVersion: z.literal(RRO_CONTRACT_VERSION),
   refused: z.literal(true),
-  reason: z.enum(['insufficient_data', 'out_of_scope', 'safety_guardrail']),
+  /**
+   * `guardrail_violation` (additive, P-W11-1): the output parsed but breached a text guardrail
+   * (diagnosis, prescribing, a claimed stage change). The service substitutes this refusal for
+   * the offending output and records what tripped in `detail`.
+   */
+  reason: z.enum(['insufficient_data', 'out_of_scope', 'safety_guardrail', 'guardrail_violation']),
   detail: z.string().max(1000),
 });
 
