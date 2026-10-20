@@ -10,3 +10,4 @@ export * from './rro.js';
 export * from './reports.js';
 export * from './biomarkers.js';
 export * from './rro-domain-config.js';
+export * from './functional.js';

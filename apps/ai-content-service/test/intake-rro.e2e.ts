@@ -484,9 +484,178 @@ try {
 }
 check('the audit log refuses deletion at the database level', rejected);
 
+// ── 10. Functional assessment (V-W11-8) ──────────────────────────────────────
+
+console.log('\n10. Functional assessment inputs');
+
+const post = async (headers: Record<string, string>, payload: unknown) =>
+  call(await fetch(`${BASE}/intake`, { method: 'POST', headers, body: JSON.stringify(payload) }));
+const countRows = async (profileId: string) =>
+  Number(
+    (
+      await ai`SELECT count(*)::int AS n FROM intake_submissions WHERE profile_id = ${profileId}::uuid`
+    )[0].n,
+  );
+
+// A dedicated profile so the counts above stay untouched.
+r = await call(
+  await fetch(`${USER_PROVIDER}/profiles`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ relation: 'sibling', firstName: `Sib-${RUN}` }),
+  }),
+);
+const sibId: string = r.body.data?.id;
+check('functional-test profile created', Boolean(sibId), r);
+const sibHeaders = { ...authHeaders, 'X-Active-Profile-Id': sibId };
+
+const fnBlock = {
+  gripStrengthKg: 24.5,
+  walkingSpeedMps: 0.9,
+  sixMinuteWalkMetres: 380,
+  chairStand30sCount: 11,
+  timedUpAndGoSeconds: 12.4,
+  singleLegStandSeconds: 8,
+  vo2MaxMlKgMin: 28.5,
+  skeletalMuscleMassKg: 21,
+  skeletalMuscleIndex: 6.8,
+  activitiesOfDailyLiving: { katzIndex: 5, instrumentalAdlIndependent: true },
+  method: 'clinician_measured',
+  assessedOn: '2026-08-20',
+  note: 'Measured at clinic visit',
+};
+
+r = await post(sibHeaders, { ...dadIntake, functional: fnBlock });
+check('valid functional block → 201', r.status === 201, r);
+check(
+  'POST response returns functional as submitted',
+  JSON.stringify(r.body.data?.functional) === JSON.stringify(fnBlock) ||
+    (r.body.data?.functional?.gripStrengthKg === 24.5 &&
+      r.body.data?.functional?.activitiesOfDailyLiving?.katzIndex === 5 &&
+      r.body.data?.functional?.method === 'clinician_measured'),
+  r.body.data,
+);
+check(
+  'POST response stays free of the submitter id',
+  r.body.data?.submitted_by_auth_id === undefined,
+);
+
+dbRows = await ai`SELECT functional FROM intake_submissions WHERE profile_id = ${sibId}::uuid`;
+check(
+  'database stores the block',
+  (dbRows[0]?.functional as { vo2MaxMlKgMin?: number } | null)?.vo2MaxMlKgMin === 28.5,
+  dbRows,
+);
+
+r = await call(await fetch(`${BASE}/intake/${sibId}`, { headers: authHeaders }));
+check(
+  'GET latest returns functional',
+  r.body.data?.functional?.chairStand30sCount === 11 &&
+    r.body.data?.functional?.note === 'Measured at clinic visit',
+  r.body.data,
+);
+r = await call(await fetch(`${BASE}/intake/${sibId}?version=1`, { headers: authHeaders }));
+check(
+  'GET ?version=1 returns functional',
+  r.body.data?.version === 1 && r.body.data?.functional?.method === 'clinician_measured',
+  r.body.data,
+);
+
+// Invalid blocks: 400 and nothing stored.
+const badCases: Array<[string, unknown]> = [
+  ['grip strength above range', { gripStrengthKg: 400, method: 'self_reported' }],
+  ['negative grip strength', { gripStrengthKg: -1, method: 'self_reported' }],
+  ['gait speed in cm/s (above range)', { walkingSpeedMps: 120, method: 'self_reported' }],
+  ['timed up-and-go below 1 s', { timedUpAndGoSeconds: 0, method: 'self_reported' }],
+  ['numeric string', { gripStrengthKg: '30', method: 'self_reported' }],
+  ['fractional chair-stand count', { chairStand30sCount: 10.5, method: 'self_reported' }],
+  ['katz index above 6', { activitiesOfDailyLiving: { katzIndex: 7 }, method: 'self_reported' }],
+  ['unknown key', { gripStrengthKg: 30, gripSide: 'left', method: 'self_reported' }],
+  ['empty functional object', {}],
+  ['only method and note, no measurement', { method: 'self_reported', note: 'hello' }],
+  ['future assessedOn', { gripStrengthKg: 30, method: 'self_reported', assessedOn: '2999-01-01' }],
+  ['measurement without method', { gripStrengthKg: 30 }],
+  ['method outside the enum', { gripStrengthKg: 30, method: 'guess' }],
+  [
+    'note over 500 characters',
+    { gripStrengthKg: 30, method: 'self_reported', note: 'x'.repeat(501) },
+  ],
+];
+const before = await countRows(sibId);
+for (const [label, functional] of badCases) {
+  r = await post(sibHeaders, { ...dadIntake, functional });
+  check(`${label} → 400`, r.status === 400, r);
+}
+r = await post(sibHeaders, { ...dadIntake, functional: { gripStrengthKg: 30 } });
+check(
+  'measurement without method names functional.method',
+  JSON.stringify(r.body.error?.details ?? r.body).includes('method'),
+  r.body.error,
+);
+check(
+  'nothing stored by any rejected submission',
+  (await countRows(sibId)) === before,
+  await countRows(sibId),
+);
+
+// Functional-only intake.
+r = await post(sibHeaders, { functional: { walkingSpeedMps: 1.1, method: 'self_reported' } });
+check('functional-only intake accepted → 201', r.status === 201, r);
+check('it is version 2', r.body.data?.version === 2, r.body.data);
+check(
+  'its narrative lists are empty',
+  r.body.data?.symptoms?.length === 0 && r.body.data?.functional?.walkingSpeedMps === 1.1,
+  r.body.data,
+);
+
+// An intake with neither narrative nor functional is still refused.
+r = await post(sibHeaders, { symptoms: [], goals: [], conditions: [] });
+check('no narrative and no functional → still 400', r.status === 400, r);
+
+// Resubmission without functional → null at n+1, n intact.
+r = await post(sibHeaders, dadIntake);
+check(
+  'resubmission without functional → 201 version 3',
+  r.status === 201 && r.body.data?.version === 3,
+  r.body.data,
+);
+check('and functional is null on that version', r.body.data?.functional === null, r.body.data);
+r = await call(await fetch(`${BASE}/intake/${sibId}`, { headers: authHeaders }));
+check(
+  'GET latest has functional null',
+  r.body.data?.version === 3 && r.body.data?.functional === null,
+  r.body.data,
+);
+r = await call(await fetch(`${BASE}/intake/${sibId}?version=1`, { headers: authHeaders }));
+check(
+  'version 1 functional is intact',
+  r.body.data?.functional?.gripStrengthKg === 24.5,
+  r.body.data,
+);
+r = await call(await fetch(`${BASE}/intake/${sibId}?version=2`, { headers: authHeaders }));
+check(
+  'version 2 functional is intact',
+  r.body.data?.functional?.walkingSpeedMps === 1.1,
+  r.body.data,
+);
+
+// Isolation.
+r = await call(await fetch(`${BASE}/intake/${sibId}?version=1`, { headers: otherAccountHeaders }));
+check(
+  'another account reading functional data → 404',
+  r.status === 404 && r.body.data === undefined,
+  r,
+);
+r = await post(
+  { ...otherAccountHeaders, 'X-Active-Profile-Id': sibId },
+  { functional: { gripStrengthKg: 1, method: 'self_reported' } },
+);
+check('another account writing functional data → 404', r.status === 404, r);
+check('and nothing was written', (await countRows(sibId)) === 3, await countRows(sibId));
+
 // ── Teardown ─────────────────────────────────────────────────────────────────
 
-for (const id of [dadId, mumId]) {
+for (const id of [dadId, mumId, sibId]) {
   if (id)
     await fetch(`${USER_PROVIDER}/profiles/${id}`, { method: 'DELETE', headers: authHeaders });
 }

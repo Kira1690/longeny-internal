@@ -60,7 +60,8 @@ Content-Type: application/json
 }
 ```
 
-Every field is optional and defaults to an empty list. `pillarPriorities` must be
+Every field is optional and defaults to an empty list (`functional` is absent unless
+sent; see below). `pillarPriorities` must be
 drawn from: `nutrition`, `movement`, `sleep`, `stress`, `environment` — anything else
 is a 400.
 
@@ -83,6 +84,111 @@ is a 400.
   }
 }
 ```
+
+### Functional assessment (`functional`)
+
+Optional block for the **Function** input: strength, mobility, balance, walking
+capacity, fitness, muscle mass and activities of daily living. Send what you have;
+every measurement is optional. A clinic may submit `functional` **alone**, with no
+symptoms, goals or conditions, and it is accepted as a normal version.
+
+```json
+{
+  "functional": {
+    "gripStrengthKg": 24.5,
+    "walkingSpeedMps": 0.9,
+    "chairStand30sCount": 11,
+    "activitiesOfDailyLiving": { "katzIndex": 5, "instrumentalAdlIndependent": true },
+    "method": "clinician_measured",
+    "assessedOn": "2026-08-20",
+    "note": "Measured at clinic visit"
+  }
+}
+```
+
+| Field | Unit | Allowed range |
+|---|---|---|
+| `gripStrengthKg` | kg | 0 to 100 |
+| `walkingSpeedMps` (gait speed) | m/s | 0 to 3 |
+| `sixMinuteWalkMetres` | m | 0 to 1000 |
+| `chairStand30sCount` | repetitions in 30 s | whole number, 0 to 60 |
+| `timedUpAndGoSeconds` | s | 1 to 120 |
+| `singleLegStandSeconds` | s | 0 to 120 |
+| `vo2MaxMlKgMin` | mL/kg/min | 5 to 90 |
+| `skeletalMuscleMassKg` | kg | 5 to 80 |
+| `skeletalMuscleIndex` | kg/m² | 2 to 15 |
+| `activitiesOfDailyLiving.katzIndex` | score (6 = fully independent) | whole number, 0 to 6 |
+| `activitiesOfDailyLiving.instrumentalAdlIndependent` | true / false | boolean |
+| `method` | | `self_reported` or `clinician_measured` |
+| `assessedOn` | date | `YYYY-MM-DD`, a real date, not in the future |
+| `note` | text | 1 to 500 characters |
+
+Ranges are plausibility limits that catch typos and unit mix-ups (for example gait
+speed entered in cm/s); they are not clinical normal ranges, and a value inside the
+range is not "good". Bounds are inclusive.
+
+Rules:
+
+- **`method` is required whenever any measurement is present**, so the record always
+  says whether a number was measured or reported. `method`, `assessedOn` and `note`
+  alone do not count as a measurement.
+- An empty `functional: {}`, or one with no measurement, is a 400.
+- Numbers must be JSON numbers. `"30"` (a string) is a 400, as are NaN and Infinity.
+- Unknown keys anywhere inside `functional` are a 400 (a misspelt measurement is not
+  silently dropped).
+- `activitiesOfDailyLiving` needs at least one of its two values.
+- Like the rest of the intake, a submission is a new version. Resubmitting **without**
+  `functional` stores `functional: null` on the new version; earlier versions keep
+  theirs. To carry measurements forward, send them again.
+- The block is stored and returned only. The AI classifier and pre-consult summary do
+  not read it yet. An intake containing **only** `functional` is stored, but
+  `classify` and `summary` answer it as insufficient data.
+
+Reads (`GET /intake/{profileId}` latest, `?version=n`) and the `201` response return
+the block as `data.functional`, `null` when that version carried none:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "7c2a4d61-…",
+    "profile_id": "df864dbd-…",
+    "version": 2,
+    "symptoms": [], "goals": [], "conditions": [], "medications": [],
+    "pillar_priorities": [],
+    "functional": {
+      "gripStrengthKg": 24.5,
+      "walkingSpeedMps": 0.9,
+      "chairStand30sCount": 11,
+      "activitiesOfDailyLiving": { "katzIndex": 5, "instrumentalAdlIndependent": true },
+      "method": "clinician_measured",
+      "assessedOn": "2026-08-20",
+      "note": "Measured at clinic visit"
+    },
+    "notes": null,
+    "submitted_at": "2026-08-27T09:14:22.000Z"
+  }
+}
+```
+
+**400** error shape (the value you sent is never echoed). `field` is the dotted path:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": { "fields": [
+      { "field": "functional.gripStrengthKg", "message": "Number must be less than or equal to 100" },
+      { "field": "functional.method", "message": "method is required when a measurement is present" }
+    ] }
+  }
+}
+```
+
+An intake with no symptoms, goals, conditions **and** no `functional` measurement is a
+400 (`An intake needs at least one symptom, goal, condition or functional measurement`).
 
 ### Submitting again does not overwrite
 

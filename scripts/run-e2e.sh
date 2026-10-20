@@ -223,6 +223,10 @@ done
   run_suite "rro domain config" "http://localhost:3004" \
     bun test apps/ai-content-service/test/rro-domain-config.test.ts
 
+[[ -f apps/ai-content-service/test/functional-intake.test.ts ]] && \
+  run_suite "functional intake" "http://localhost:3004" \
+    bun test apps/ai-content-service/test/functional-intake.test.ts
+
 [[ -f apps/booking-service/test/calendar-oauth-state.test.ts ]] && \
   run_suite "calendar oauth state" "http://localhost:3003" \
     bun test apps/booking-service/test/calendar-oauth-state.test.ts

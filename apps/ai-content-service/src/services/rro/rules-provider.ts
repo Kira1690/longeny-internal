@@ -7,7 +7,7 @@ import {
   type RroRefusal,
   type RroSummaryInput,
   type RroSummaryOutput,
-  isEmptyIntake,
+  hasNarrative,
 } from '@longeny/validators';
 import type { RroAiProvider } from './provider.js';
 
@@ -205,7 +205,7 @@ export class RroRulesProvider implements RroAiProvider {
   readonly modelId = null;
 
   async classify(input: RroClassifierInput): Promise<RroClassifierOutput | RroRefusal> {
-    if (isEmptyIntake(input.intake)) {
+    if (!hasNarrative(input.intake)) {
       return {
         contractVersion: RRO_CONTRACT_VERSION,
         refused: true,
@@ -241,7 +241,7 @@ export class RroRulesProvider implements RroAiProvider {
   }
 
   async summarise(input: RroSummaryInput): Promise<RroSummaryOutput | RroRefusal> {
-    if (isEmptyIntake(input.intake)) {
+    if (!hasNarrative(input.intake)) {
       return {
         contractVersion: RRO_CONTRACT_VERSION,
         concerns: [],

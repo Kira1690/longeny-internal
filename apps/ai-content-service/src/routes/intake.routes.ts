@@ -41,6 +41,33 @@ const INTAKE_SHAPE: OpenApiFragment = {
         enum: ['nutrition', 'movement', 'sleep', 'stress', 'environment'],
       },
     },
+    functional: {
+      type: 'object',
+      nullable: true,
+      description:
+        'Functional assessment (RRO input C), or null when this version carried none. Every field is optional; `method` is required whenever a measurement is present. Units and ranges: gripStrengthKg 0-100 kg; walkingSpeedMps 0-3 m/s; sixMinuteWalkMetres 0-1000 m; chairStand30sCount integer 0-60; timedUpAndGoSeconds 1-120 s; singleLegStandSeconds 0-120 s; vo2MaxMlKgMin 5-90 mL/kg/min; skeletalMuscleMassKg 5-80 kg; skeletalMuscleIndex 2-15 kg/m2; activitiesOfDailyLiving.katzIndex integer 0-6 (6 = fully independent).',
+      properties: {
+        gripStrengthKg: { type: 'number', minimum: 0, maximum: 100 },
+        walkingSpeedMps: { type: 'number', minimum: 0, maximum: 3 },
+        sixMinuteWalkMetres: { type: 'number', minimum: 0, maximum: 1000 },
+        chairStand30sCount: { type: 'integer', minimum: 0, maximum: 60 },
+        timedUpAndGoSeconds: { type: 'number', minimum: 1, maximum: 120 },
+        singleLegStandSeconds: { type: 'number', minimum: 0, maximum: 120 },
+        vo2MaxMlKgMin: { type: 'number', minimum: 5, maximum: 90 },
+        skeletalMuscleMassKg: { type: 'number', minimum: 5, maximum: 80 },
+        skeletalMuscleIndex: { type: 'number', minimum: 2, maximum: 15 },
+        activitiesOfDailyLiving: {
+          type: 'object',
+          properties: {
+            katzIndex: { type: 'integer', minimum: 0, maximum: 6 },
+            instrumentalAdlIndependent: { type: 'boolean' },
+          },
+        },
+        method: { type: 'string', enum: ['self_reported', 'clinician_measured'] },
+        assessedOn: { type: 'string', format: 'date', description: 'Not in the future' },
+        note: { type: 'string', maxLength: 500 },
+      },
+    },
     notes: { type: 'string', nullable: true },
     submitted_at: { type: 'string', format: 'date-time' },
   },
@@ -55,6 +82,14 @@ const INTAKE_EXAMPLE = {
   conditions: ['prediabetes'],
   medications: ['metformin 500mg'],
   pillar_priorities: ['nutrition', 'sleep'],
+  functional: {
+    gripStrengthKg: 24.5,
+    walkingSpeedMps: 0.9,
+    chairStand30sCount: 11,
+    activitiesOfDailyLiving: { katzIndex: 6, instrumentalAdlIndependent: true },
+    method: 'clinician_measured',
+    assessedOn: '2026-08-20',
+  },
   notes: null,
   submitted_at: '2026-08-27T09:14:22.000Z',
 };
@@ -116,7 +151,7 @@ export function createIntakeRoutes(controller: IntakeController) {
           tags: TAGS,
           summary: 'Submit RRO intake for the active profile',
           description:
-            'Stores a new intake **version** for the profile this request is acting as. Submissions are never updated in place: a stored AI classification points at the version it was derived from, so overwriting the answers would leave a clinical decision with no visible input. Resubmitting writes version n+1 and leaves n where it is.',
+            'Stores a new intake **version** for the profile this request is acting as. Submissions are never updated in place: a stored AI classification points at the version it was derived from, so overwriting the answers would leave a clinical decision with no visible input. Resubmitting writes version n+1 and leaves n where it is. The optional `functional` block carries functional assessment measurements (grip, gait speed, 6-minute walk, chair stand, timed up-and-go, single-leg stand, VO2 max, muscle mass, ADL); a version with `functional` alone and no symptoms, goals or conditions is accepted. A resubmission that omits `functional` stores null for that version.',
           ...bearer,
           parameters: [activeProfileHeader],
           requestBody: bodyDoc(submitIntakeSchema),

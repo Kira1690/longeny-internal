@@ -1,6 +1,7 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { AppError, ServiceUnavailableError } from '@longeny/errors';
 import { createLogger } from '@longeny/utils';
+import { RRO_CONTRACT_VERSION, hasNarrative } from '@longeny/validators';
 import type {
   RroClassifierInput,
   RroClassifierOutput,
@@ -20,6 +21,15 @@ import {
 import type { RroAiProvider } from './provider.js';
 
 const logger = createLogger('rro-bedrock');
+
+function noNarrativeRefusal(): RroRefusal {
+  return {
+    contractVersion: RRO_CONTRACT_VERSION,
+    refused: true,
+    reason: 'insufficient_data',
+    detail: 'The intake records no symptoms, goals or conditions. There is nothing to classify.',
+  };
+}
 
 /**
  * The model behind the RRO endpoints.
@@ -65,6 +75,9 @@ export class RroBedrockProvider implements RroAiProvider {
     input: RroClassifierInput,
     usage: UsageContext = {},
   ): Promise<RroClassifierOutput | RroRefusal> {
+    // A functional-only intake is storable, but the prompt carries no
+    // functional data: calling the model on empty lists would be paid noise.
+    if (!hasNarrative(input.intake)) return noNarrativeRefusal();
     const text = await this.invoke(
       CLASSIFIER_SYSTEM_PROMPT,
       buildClassifierPrompt(input),
@@ -79,6 +92,7 @@ export class RroBedrockProvider implements RroAiProvider {
     input: RroSummaryInput,
     usage: UsageContext = {},
   ): Promise<RroSummaryOutput | RroRefusal> {
+    if (!hasNarrative(input.intake)) return noNarrativeRefusal();
     const text = await this.invoke(
       SUMMARY_SYSTEM_PROMPT,
       buildSummaryPrompt(input),

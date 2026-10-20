@@ -1,4 +1,5 @@
 import type {
+  FunctionalAssessment,
   ReferenceTier,
   ReportPageMethod,
   ReportProcessingStatus,
@@ -570,6 +571,8 @@ export const intake_submissions = pgTable(
     // contract without a cast. Only validated writes reach this column.
     pillar_priorities: json('pillar_priorities').$type<RroPillar[]>().default([]).notNull(),
     notes: text('notes'),
+    /** Functional assessment (RRO input C); null when the submission carried none. */
+    functional: jsonb('functional').$type<FunctionalAssessment>(),
     submitted_at: timestamp('submitted_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({

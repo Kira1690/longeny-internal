@@ -30,14 +30,16 @@ export class IntakeService {
    * retries.
    */
   async submit(profileId: string, authId: string, body: SubmitIntake) {
-    // An intake with no symptom, goal or condition carries nothing to reason
+    // An intake with no symptom, goal, condition or functional measurement carries nothing to reason
     // about: the classifier declines it and the summary declines it, so storing
     // it only creates a versioned clinical record that every consumer refuses.
     // `isEmptyIntake` already encoded this rule but was called only by the
     // classifier, which meant the refusal happened long after the patient had
     // been told their form was accepted. Refuse at the door instead.
     if (isEmptyIntake(body)) {
-      throw new BadRequestError('An intake needs at least one symptom, goal or condition');
+      throw new BadRequestError(
+        'An intake needs at least one symptom, goal, condition or functional measurement',
+      );
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -57,6 +59,7 @@ export class IntakeService {
             conditions: body.conditions,
             medications: body.medications,
             pillar_priorities: body.pillarPriorities,
+            functional: body.functional ?? null,
             notes: body.notes ?? null,
           })
           .returning();
@@ -133,6 +136,7 @@ export class IntakeService {
         conditions: row.conditions,
         medications: row.medications,
         pillarPriorities: row.pillar_priorities,
+        ...(row.functional ? { functional: row.functional } : {}),
       },
     };
   }

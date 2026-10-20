@@ -60,7 +60,15 @@ export {
 } from './payment.js';
 
 // RRO intake — one shape, shared by the endpoint and the classifier contract
-export { intakeSchema, submitIntakeSchema, isEmptyIntake } from './intake.js';
+export {
+  intakeSchema,
+  submitIntakeSchema,
+  functionalSchema,
+  isEmptyIntake,
+  hasNarrative,
+  hasFunctionalMeasurement,
+} from './intake.js';
+export type { FunctionalInput } from './intake.js';
 export type { Intake, SubmitIntake } from './intake.js';
 
 // RRO AI contracts (plan item A6) — the boundary between backend and model
