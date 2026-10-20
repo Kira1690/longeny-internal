@@ -1,10 +1,13 @@
+import { describe, expect, test } from 'bun:test';
 /**
  * The deterministic report parser: what it reads, what it refuses to read, and
  * when it gives a page up to the model fallback. No database, no network.
  *
  *   bun test apps/ai-content-service/test/biomarker-parser.test.ts
  */
-import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { getDictionary } from '../src/services/biomarkers/dictionary.js';
 import {
   UNASSIGNED_TOLERANCE,
   isUnit,
@@ -12,6 +15,7 @@ import {
   parseRange,
   parseValueToken,
 } from '../src/services/biomarkers/parser.js';
+import { checkReading } from '../src/services/biomarkers/shared-checks.js';
 import { DEFAULT_EXTRACTION_POLICY } from '../src/services/biomarkers/types.js';
 import { CLEAN_PAGE, page } from './fixtures/biomarkers/pages.js';
 import { stubDictionary } from './fixtures/biomarkers/stub-dictionary.js';
@@ -353,5 +357,170 @@ describe('printed ranges that cannot be read', () => {
   });
   test('an inverted range is kept as text only', () => {
     expect(parseRange('140 - 70')).toEqual({ low: null, high: null, text: '140 - 70' });
+  });
+});
+
+// ── A non-Drlogy text layer: glued method text, grouped numbers, bare modifiers, unitless ratio ──
+//
+// Every name, value and range below is invented. The page text reproduces the layout quirks only.
+
+describe('printed ranges with thousands and Indian digit grouping', () => {
+  test('thousands separators are part of the number, never two numbers', () => {
+    expect(parseRange('4,000 - 10,000')).toEqual({
+      low: 4000,
+      high: 10000,
+      text: '4,000 - 10,000',
+    });
+    expect(parseRange('1,234,567 - 2,345,678')).toMatchObject({ low: 1234567, high: 2345678 });
+  });
+  test('Indian lakh and crore grouping', () => {
+    expect(parseRange('1,50,000 - 4,00,000')).toEqual({
+      low: 150000,
+      high: 400000,
+      text: '1,50,000 - 4,00,000',
+    });
+    expect(parseRange('< 4,00,000')).toMatchObject({ low: null, high: 400000 });
+    expect(parseRange('> 1,00,00,000')).toMatchObject({ low: 10000000, high: null });
+  });
+  test('one-sided and tight ranges keep working', () => {
+    expect(parseRange('<1 - 2')).toMatchObject({ low: 1, high: 2 });
+    expect(parseRange('< 40 - 200')).toMatchObject({ low: 40, high: 200 });
+    expect(parseRange('6-8')).toMatchObject({ low: 6, high: 8 });
+    expect(parseRange('0.0 - 1.2')).toMatchObject({ low: 0, high: 1.2 });
+  });
+  test('a decimal comma is not guessed: no bounds, text kept', () => {
+    expect(parseRange('1,5 - 2,5')).toMatchObject({ low: null, high: null });
+  });
+  test('values: Indian grouping is one number', () => {
+    expect(parseValueToken('4,00,000')).toMatchObject({ value: 400000, rawNumber: '400000' });
+    expect(parseValueToken('290000')).toMatchObject({ value: 290000 });
+    expect(parseValueToken('1,50,000')).toMatchObject({ value: 150000 });
+    expect(parseValueToken('1,5')).toBeNull();
+  });
+});
+
+describe('a text layer with the method printed beside the name', () => {
+  const dictionary = getDictionary();
+  const text = readFileSync(
+    join(import.meta.dir, 'fixtures', 'synthetic-layouts', 'glued-methods.page.txt'),
+    'utf8',
+  );
+  const [parsed] = parsePages([page(1, text)], dictionary).pages;
+  const byName = new Map((parsed?.readings ?? []).map((r) => [r.printedName, r]));
+
+  test('every row is read, the page is trusted, nothing is invented', () => {
+    expect(parsed?.readable).toBe(true);
+    expect(parsed?.readings.length).toBe(19);
+  });
+
+  test('printed name is the test name only; method text is split off', () => {
+    for (const name of [
+      'Haemoglobin',
+      'Total WBC',
+      'MCV',
+      'Alk.Phosphatase',
+      'Total Protein',
+      'Globulins',
+      'A/G Ratio',
+      'Zeta Factor',
+    ]) {
+      expect(byName.has(name)).toBe(true);
+    }
+    for (const r of parsed?.readings ?? [])
+      expect(r.printedName).not.toMatch(/method|calculated|biuret/i);
+  });
+
+  test('a bracket that is part of the name is kept, written with one space', () => {
+    expect(byName.has('PCV (HCT)')).toBe(true);
+    expect(byName.has('S.G.P.T (ALT)')).toBe(true);
+    expect(byName.get('PCV (HCT)')?.markerCode).toBe('hematocrit');
+    expect(byName.get('S.G.P.T (ALT)')?.markerCode).toBe('alanine_transaminase');
+  });
+
+  test('the method is not a name: unknown test keeps only its name, unmapped', () => {
+    expect(byName.get('Zeta Factor')?.markerCode).toBeNull();
+    expect(byName.get('Zeta Factor')?.snippet).toContain('(Assay X)');
+  });
+
+  test('group heading is carried into bare modifier rows, and only those', () => {
+    expect(byName.get('Bilirubin Total')?.markerCode).toBe('bilirubin_total');
+    expect(byName.get('Bilirubin Direct')?.markerCode).toBe('bilirubin_direct');
+    expect(byName.get('Bilirubin Indirect')?.markerCode).toBe('bilirubin_indirect');
+    // "Serum Proteins" heads "Total Protein", which is a name of its own, not a bare modifier.
+    expect(byName.has('Serum Proteins Total Protein')).toBe(false);
+    expect(byName.get('Total Protein')?.markerCode).toBe('protein_total');
+  });
+
+  test('grouped numbers: value and printed range bounds', () => {
+    expect(byName.get('Total WBC')?.labRange).toMatchObject({ low: 4000, high: 10000 });
+    expect(byName.get('Platelet Count')?.value).toBe(310000);
+    expect(byName.get('Platelet Count')?.labRange).toMatchObject({ low: 150000, high: 400000 });
+    expect(byName.get('Eosinophils')?.labRange).toMatchObject({ low: 1, high: 6 });
+    expect(byName.get('Basophils')?.labRange).toMatchObject({ high: 2 });
+    expect(byName.get('Absolute Count Basophils')?.labRange).toMatchObject({ high: 200 });
+    expect(byName.get('Total Protein')?.labRange).toMatchObject({ low: 6, high: 8 });
+  });
+
+  test('composite and abbreviated spellings map to their marker', () => {
+    expect(byName.get('Absolute Count Neutrophils')?.markerCode).toBe('neutrophils_absolute_count');
+    expect(byName.get('Absolute Count Basophils')?.markerCode).toBe('basophils_absolute_count');
+    expect(byName.get('Total WBC')?.markerCode).toBe('total_leukocytes_count');
+    expect(byName.get('Alk.Phosphatase')?.markerCode).toBe('alkaline_phosphatase');
+    expect(byName.get('Globulins')?.markerCode).toBe('serum_globulin');
+  });
+
+  test('a unitless ratio row is read with an empty unit, because the marker is unitless', () => {
+    const ratio = byName.get('A/G Ratio');
+    expect(ratio).toMatchObject({ markerCode: 'serum_alb_globulin_ratio', unit: '', value: 1.4 });
+    expect(ratio?.labRange).toMatchObject({ low: 0.9, high: 2.9 });
+    expect(dictionary.normalise('serum_alb_globulin_ratio', 1.4, '')).toMatchObject({ value: 1.4 });
+  });
+
+  test('the shared checks accept an empty unit for a unitless marker only', () => {
+    const ratio = byName.get('A/G Ratio');
+    if (!ratio) throw new Error('ratio row missing');
+    expect(checkReading(ratio, text).ok).toBe(true);
+    expect(checkReading({ ...ratio, markerCode: 'hemoglobin' }, text).ok).toBe(false);
+    expect(checkReading({ ...ratio, markerCode: null }, text).ok).toBe(false);
+  });
+
+  test('a bare number is NOT a reading unless the dictionary knows the marker is unitless', () => {
+    const [p] = parsePages(
+      [page(1, 'Test Alpha :  1.58  0.9 - 2.9\nHaemoglobin :  14.1  12.0 - 16.0')],
+      dictionary,
+    ).pages;
+    expect(p?.readings).toHaveLength(0);
+  });
+});
+
+describe('where a bracket belongs to the name, and where it is method text', () => {
+  const dictionary = getDictionary();
+  const nameOf = (printed: string) =>
+    parsePages([page(1, `${printed} :  12.5  g/dL  10.0 - 15.0`)], dictionary).pages[0]?.readings[0]
+      ?.printedName;
+
+  test('a name the dictionary knows exactly as printed keeps its brackets', () => {
+    expect(nameOf('Urea (calculated)')).toBe('Urea (calculated)');
+    expect(nameOf('HbA1c (Glycosylated Haemoglobin)')).toBe('HbA1c (Glycosylated Haemoglobin)');
+  });
+  test('a known abbreviation in brackets belongs to the name', () => {
+    expect(nameOf('Hemoglobin (Hb)')).toBe('Hemoglobin (Hb)');
+    expect(nameOf('Platelet Count (PLT)')).toBe('Platelet Count (PLT)');
+  });
+  test('a method word in brackets does not', () => {
+    expect(nameOf('Hemoglobin (Cyanmethemoglobin method)')).toBe('Hemoglobin');
+    expect(nameOf('Hemoglobin (Calculated)')).toBe('Hemoglobin');
+    expect(nameOf('Hemoglobin (Hb)(Photometry)')).toBe('Hemoglobin (Hb)');
+  });
+  test('a qualifier word belongs to the name', () => {
+    expect(nameOf('Zeta Gamma (Total)')).toBe('Zeta Gamma (Total)');
+  });
+  test('prose with a bracket is left alone and still not a reading', () => {
+    expect(
+      parsePages(
+        [page(1, 'Impaired Test (ITX): Test levels between 100 and 125 mg/dL may be impaired')],
+        dictionary,
+      ).pages[0]?.readings,
+    ).toHaveLength(0);
   });
 });

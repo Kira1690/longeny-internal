@@ -1,0 +1,34 @@
+Synthetic Diagnostics Lab - invented page, no real person, no real values
+SAMPLE REPORT
+Sample Type: EDTA
+Test Name  Result  Units  Biological Reference Interval
+Blood Counts
+Haemoglobin:  14.1  g/dL  12.0 - 16.0
+(Photometric method X)
+Total WBC :  6100  /μL  4,000 - 10,000
+(Flow method Y)
+Platelet Count :  310000  /μL  1,50,000 - 4,00,000
+(Impedance method Z)
+Differential Count (Flow method Y)
+Neutrophils :  55.0  %  40 - 80
+Eosinophils :  2.0  %  1-6
+Basophils :  0.4  %  <1 - 2
+Absolute Count (Calculated)
+Absolute Count Neutrophils :  3355.00  /μL  1600 - 8000
+Absolute Count Basophils :  24.40  /μL  < 40 - 200
+Blood Indices
+PCV(HCT) (Calculated-Impedance) :  41.2  %  36 - 46
+MCV (Calculated) :  90.5  fl  83 - 101
+Zeta Factor (Assay X) :  7.5  mg/dL  5.0 - 9.0
+LIVER PANEL
+S.G.P.T (ALT)(UV, P5P IFCC) :  28  U/L  0 - 45
+Alk.Phosphatase(AMP) :  90  U/L  40 - 129
+Bilirubin
+Total (Method Q) :  0.6  mg/dl  0.0 - 1.2
+Direct (Method R) :  0.2  mg/dl  0.0 - 0.4
+Indirect (Calculated) :  0.4  mg/dl  0.0 - 0.8
+Serum Proteins
+Total Protein (Biuret) :  7  gms/dl  6-8
+Globulins (Calculated) :  2.9  gms/dl  2.3 - 3.5
+A/G Ratio (Calculated) :  1.4  0.9 - 2.9
+End Of Report

@@ -111,6 +111,8 @@ export const CURATED_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
     'Total Leucocyte Count',
     'Total Leukocyte Count',
     'Total WBC Count',
+    // Printed "Total WBC" (no "Count") on a CBC page.
+    'Total WBC',
     'Leukocyte Count',
   ],
   neutrophils: ['Neutrophils %', 'Neutrophil', 'Neutrophil %', 'Polymorphs'],
@@ -118,19 +120,28 @@ export const CURATED_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   monocytes: ['Monocytes %', 'Monocyte', 'Monocyte %'],
   eosinophils: ['Eosinophils %', 'Eosinophil', 'Eosinophil %'],
   basophils: ['Basophils %', 'Basophil', 'Basophil %'],
-  neutrophils_absolute_count: ['Absolute Neutrophil Count', 'ANC'],
-  lymphocytes_absolute_count: ['Absolute Lymphocyte Count', 'ALC'],
-  monocytes_absolute_count: ['Absolute Monocyte Count'],
-  eosinophils_absolute_count: ['Absolute Eosinophil Count', 'AEC'],
-  basophils_absolute_count: ['Absolute Basophil Count'],
+  // "Absolute Count <Cell>" is the composite form some labs print under an "Absolute Count"
+  // heading (cell name last), besides the usual "Absolute <Cell> Count".
+  neutrophils_absolute_count: ['Absolute Neutrophil Count', 'ANC', 'Absolute Count Neutrophils'],
+  lymphocytes_absolute_count: ['Absolute Lymphocyte Count', 'ALC', 'Absolute Count Lymphocytes'],
+  monocytes_absolute_count: ['Absolute Monocyte Count', 'Absolute Count Monocytes'],
+  eosinophils_absolute_count: ['Absolute Eosinophil Count', 'AEC', 'Absolute Count Eosinophils'],
+  basophils_absolute_count: ['Absolute Basophil Count', 'Absolute Count Basophils'],
   platelet_count: ['Platelets', 'Platelet', 'PLT'],
   alanine_transaminase: ['ALT', 'SGPT', 'ALT (SGPT)', 'Alanine Aminotransferase'],
   aspartate_aminotransferase: ['AST', 'SGOT', 'AST (SGOT)', 'Aspartate Transaminase'],
   gamma_glutamyl_transferase: ['GGT', 'GGTP', 'Gamma GT', 'Gamma-Glutamyl Transferase'],
-  alkaline_phosphatase: ['ALP', 'Alk Phos', 'Alkaline Phosphatase (ALP)'],
+  alkaline_phosphatase: [
+    'ALP',
+    'Alk Phos',
+    'Alkaline Phosphatase (ALP)',
+    // Printed "Alk.Phosphatase" (abbreviated word, dot, no space).
+    'Alk.Phosphatase',
+  ],
   protein_total: ['Total Protein', 'Protein Total', 'Serum Protein'],
   albumin_serum: ['Albumin', 'Serum Albumin'],
-  serum_globulin: ['Globulin'],
+  // Printed "Globulins" (plural).
+  serum_globulin: ['Globulin', 'Globulins'],
   serum_alb_globulin_ratio: ['A/G Ratio', 'Albumin/Globulin Ratio', 'Albumin Globulin Ratio'],
   bilirubin_direct: ['Direct Bilirubin', 'Conjugated Bilirubin'],
   bilirubin_indirect: ['Indirect Bilirubin', 'Unconjugated Bilirubin'],
@@ -178,6 +189,16 @@ export const CURATED_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   urinary_protein: ['Urine Protein'],
   urinary_bilirubin: ['Urine Bilirubin'],
 };
+
+/**
+ * A numeric marker the client's sheet gives no unit (a ratio or index): labs print its
+ * result with no unit at all, and the reading's unit is then empty.
+ */
+export function isUnitlessMarker(def: MarkerDefinition | null): boolean {
+  if (!def || def.kind !== 'numeric') return false;
+  const unit = def.canonicalUnit.trim().toLowerCase();
+  return unit === '' || unit === 'ratio';
+}
 
 // ── Name keys ────────────────────────────────────────────────
 
@@ -326,6 +347,8 @@ export function createDictionary(
     normalise(code, value, unit) {
       const def = byCode.get(code);
       if (!def || def.kind !== 'numeric' || !Number.isFinite(value)) return null;
+      // A unitless marker printed with no unit is already in its canonical form.
+      if (unit.trim() === '' && isUnitlessMarker(def)) return { value, unit: def.canonicalUnit };
       if (sameUnit(unit, def.canonicalUnit)) return { value, unit: def.canonicalUnit };
       const conversion = def.conversions.find((c) => sameUnit(c.from, unit));
       if (!conversion) return null;

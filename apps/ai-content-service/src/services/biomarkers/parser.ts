@@ -1,4 +1,5 @@
 import type { ExtractedReading } from '@longeny/validators';
+import { isUnitlessMarker, nameKey } from './dictionary.js';
 import { snippetInPage } from './shared-checks.js';
 import {
   DEFAULT_EXTRACTION_POLICY,
@@ -31,7 +32,19 @@ export const UNASSIGNED_TOLERANCE = 1;
 
 // ── Tokens ──────────────────────────────────────────────────────────────────
 
-const NUM = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?`;
+/**
+ * A number as a lab prints it: plain (`290000`, `5.8`), thousands-grouped
+ * (`4,000`, `1,234,567`) or Indian lakh/crore-grouped (`1,50,000`, `4,00,000`).
+ * A comma-grouped number is one number, never two.
+ */
+const NUM = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d+(?:\.\d+)?`;
+/**
+ * The same number inside free text (a range cell). Not part of a longer number:
+ * it may not follow a digit, comma or point, nor be followed by a digit or ",digit"
+ * (so "1,5" is not read as 5 and "4,000" is not read as 4 and 000).
+ */
+const RANGE_NUM = String.raw`(?<![\d,.])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d+)(?:\.\d+)?(?!\d|,\d)`;
+const plainNumber = (s: string) => Number(s.replace(/,/g, ''));
 const CMP = String.raw`<=|>=|≤|≥|<|>|=`;
 /** `5.8`, `<0.5`, `1,200`, `5.8H`, `5.8*` — a whole token. */
 const VALUE_TOKEN = new RegExp(String.raw`^(${CMP})?(${NUM})(?:\*|\(?[HL]{1,2}\)?)?$`, 'i');
@@ -92,19 +105,26 @@ export function parseRange(
   const text = tail.replace(/\s+/g, ' ').trim();
   if (!text) return null;
 
-  const between = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(-?\d+(?:\.\d+)?)/gi)];
+  const between = [
+    ...text.matchAll(
+      new RegExp(String.raw`(-?${RANGE_NUM})\s*(?:-|–|—|to)\s*(-?${RANGE_NUM})`, 'gi'),
+    ),
+  ];
   if (between.length > 1) return { low: null, high: null, text };
   if (between.length === 1) {
     const m = between[0] as RegExpMatchArray;
-    const low = Number(m[1]);
-    const high = Number(m[2]);
+    const low = plainNumber(m[1] as string);
+    const high = plainNumber(m[2] as string);
     if (low <= high) return { low, high, text: m[0] };
     return { low: null, high: null, text };
   }
-  const upper = /(?:<=|≤|<|up to|upto|less than|below)\s*(\d+(?:\.\d+)?)/i.exec(text);
-  if (upper) return { low: null, high: Number(upper[1]), text: upper[0] };
-  const lower = /(?:>=|≥|>|more than|above)\s*(\d+(?:\.\d+)?)/i.exec(text);
-  if (lower) return { low: Number(lower[1]), high: null, text: lower[0] };
+  const upper = new RegExp(
+    String.raw`(?:<=|≤|<|up to|upto|less than|below)\s*(${RANGE_NUM})`,
+    'i',
+  ).exec(text);
+  if (upper) return { low: null, high: plainNumber(upper[1] as string), text: upper[0] };
+  const lower = new RegExp(String.raw`(?:>=|≥|>|more than|above)\s*(${RANGE_NUM})`, 'i').exec(text);
+  if (lower) return { low: plainNumber(lower[1] as string), high: null, text: lower[0] };
   // Something was printed in the range column that cannot be read as a range
   // ("205 285" when OCR drops the dash, "70 - - 140"). Never guess the bounds, but
   // keep what was printed so a person can still see it.
@@ -269,6 +289,79 @@ function findLoneResult(
   return null;
 }
 
+// ── The test name, without its method ────────────────────────────────────────
+
+/** Exact printed forms the dictionary knows (marker names and spellings), as name keys. */
+const knownForms = new WeakMap<MarkerDictionary, Set<string>>();
+function isKnownForm(dictionary: MarkerDictionary, name: string): boolean {
+  let forms = knownForms.get(dictionary);
+  if (!forms) {
+    forms = new Set<string>();
+    for (const def of dictionary.all()) {
+      forms.add(nameKey(def.name));
+      for (const synonym of def.synonyms) forms.add(nameKey(synonym));
+    }
+    knownForms.set(dictionary, forms);
+  }
+  return forms.has(nameKey(name));
+}
+
+/**
+ * Words that qualify WHICH test is meant (sample, fraction), as against the way it
+ * was measured. "Bilirubin (Total)" and "Glucose (Fasting)" name a test.
+ */
+const QUALIFIER_WORD =
+  /^(?:total|direct|indirect|free|bound|conjugated|unconjugated|delta|fasting|random|serum|plasma|urine|blood|absolute)$/i;
+
+/**
+ * Does a bracketed group belong to the test name, or does it describe the method?
+ * It belongs when it is a spelling the dictionary knows ("ALT", "HCT", "Hb",
+ * "Glycosylated Haemoglobin": an abbreviation or alias of a marker) or a qualifier
+ * word ("Total", "Fasting"). Everything else is method text: "Calculated",
+ * "Biuret", "UV, P5P IFCC", "Electrical impedance", "Light scattering-Flow
+ * cytometry method".
+ */
+function groupBelongsToName(inner: string, dictionary: MarkerDictionary): boolean {
+  const text = collapse(inner);
+  if (!text) return false;
+  return QUALIFIER_WORD.test(text) || dictionary.resolve(text) !== null;
+}
+
+/**
+ * The test name without trailing method groups, as a lab prints
+ * `S.G.P.T (ALT)(UV, P5P IFCC)`, `MCV (Calculated)`, `GGT(G-glutamyl-carboxy-nitroanilide)`.
+ *
+ * Rules, in order:
+ *  1. A name the dictionary knows exactly as printed is kept whole, brackets
+ *     included ("Urea (calculated)", "HbA1c (Glycosylated Haemoglobin)").
+ *  2. Otherwise the brackets directly after the name are read left to right; a
+ *     group that belongs to the name (see `groupBelongsToName`) is kept, written
+ *     with one space before it ("PCV(HCT)" becomes "PCV (HCT)"), and the first group
+ *     that does not, with everything after it, is dropped.
+ *  3. Text that follows a bracket without being a bracket itself, an unbalanced
+ *     bracket, or a name that begins with a bracket is left alone: nothing is guessed.
+ *
+ * The method is not stored: the reading has no column for it, and the whole printed
+ * line stays in the snippet.
+ */
+export function splitMethodGroups(name: string, dictionary: MarkerDictionary): string {
+  const printed = collapse(name);
+  const open = printed.indexOf('(');
+  if (open <= 0 || isKnownForm(dictionary, cleanName(tokensOf(printed)))) return printed;
+  const base = printed.slice(0, open).trim();
+  let kept = base;
+  let rest = printed.slice(open);
+  for (let group = /^\(([^()]*)\)\s*/.exec(rest); group; group = /^\(([^()]*)\)\s*/.exec(rest)) {
+    if (!groupBelongsToName(group[1] as string, dictionary)) break;
+    kept = `${kept} (${collapse(group[1] as string)})`;
+    rest = rest.slice(group[0].length);
+  }
+  // Only a method group (balanced, starting with a bracket, followed by nothing but punctuation) is dropped.
+  const dropsMethod = rest.startsWith('(') && /^(?:\([^()]*\)\s*)+[\s:.\-–—]*$/.test(rest);
+  if (!dropsMethod && rest !== '') return printed;
+  return kept;
+}
+
 // ── Row parsing ─────────────────────────────────────────────────────────────
 
 interface Row {
@@ -375,6 +468,19 @@ function parseRow(
           .trim(),
       };
     }
+    // A result with no unit at all (`A/G Ratio  1.58  0.9 - 2.9`): read only when the name is a
+    // marker the dictionary knows to be unitless, and only when what follows the number is
+    // nothing or a printed range. A bare number on a line the dictionary cannot place is not a reading.
+    if (nameTokens.length > 0 && isUnitlessMarker(resolveName(dictionary, cleanName(nameTokens)))) {
+      const after = tokens
+        .slice(i)
+        .filter((t) => !isFlagToken(t))
+        .join(' ')
+        .trim();
+      if (after === '' || RANGE_SHAPE.test(after)) {
+        return { nameTokens, value: parsed, unit: '', tail: after };
+      }
+    }
   }
   return null;
 }
@@ -386,6 +492,22 @@ const cleanName = (tokens: string[]) =>
     .replace(/^(?:\*|H|L)\s+(?=\S)/, '')
     .replace(/\s+(?:HH|LL|H|L|\*|↑|↓)$/, '')
     .trim();
+
+/** Bare modifiers a lab prints as the row name under a group heading: "Total", "Direct", "Indirect". */
+const BARE_MODIFIER = /^(?:total|direct|indirect|free|bound|conjugated|unconjugated|delta)$/i;
+
+/** A valueless line short enough to be a group heading ("Bilirubin"): words only, no bracket, no colon. */
+function groupHeaderLine(line: string): boolean {
+  return (
+    /^[A-Za-z][A-Za-z .,&/-]*$/.test(line) &&
+    line.split(' ').length <= 3 &&
+    line.length >= 3 &&
+    !isNoise(line) &&
+    !QUALITATIVE.test(line) &&
+    !BARE_MODIFIER.test(line) &&
+    !METHOD_NAME.test(line)
+  );
+}
 
 /** Words that make a "name" a sentence or an instruction rather than a test. */
 const SENTENCE_WORDS =
@@ -717,7 +839,7 @@ export function planTable(rows: readonly string[][]): TablePlan | null {
  */
 export function stripMethod(name: string, dictionary: MarkerDictionary): string {
   const clean = (t: string[]) => cleanName(t);
-  const tokens = tokensOf(name);
+  const tokens = tokensOf(splitMethodGroups(name, dictionary));
   if (resolveName(dictionary, clean(tokens)) !== null) return clean(tokens);
   for (let k = 1; k < tokens.length; k++) {
     if (!METHOD_NAME.test(tokens.slice(k).join(' '))) continue;
@@ -747,7 +869,7 @@ function rangeFromCell(cell: string, unit: string): ExtractedReading['labRange']
   const parsed = parseRange(body.join(' '));
   if (!parsed) return null;
   // Anything in the cell besides a range — noise words, a number the range does not account for.
-  const numbers = (t: string) => t.match(/\d+(?:\.\d+)?/g)?.length ?? 0;
+  const numbers = (t: string) => t.match(new RegExp(RANGE_NUM, 'g'))?.length ?? 0;
   const garbled =
     body.some((t) => /[a-zA-Z]/.test(t) && !RANGE_WORD.test(t) && !isUnit(t)) ||
     numbers(body.join(' ')) > numbers(parsed.text);
@@ -979,6 +1101,7 @@ function parsePage(
   const lines = page.text.split(/\r?\n/).map(collapse);
   const consumed = new Set<number>();
   let pendingName: string | null = null;
+  let groupHeader: string | null = null;
   for (let at = 0; at < lines.length; at++) {
     const line = lines[at] as string;
     if (!line || covered.has(line) || consumed.has(at)) continue;
@@ -990,6 +1113,10 @@ function parsePage(
     if (numeric && coveredTokens.size > 0 && tokens.every((t) => coveredTokens.has(t))) continue;
 
     if (!numeric) {
+      // A group heading ("Bilirubin") above bare-modifier rows ("Total", "Direct", "Indirect").
+      // A method line under a row ("(Jaffe)") neither starts nor ends a group.
+      if (groupHeaderLine(line)) groupHeader = line;
+      else if (!line.startsWith('(') && !METHOD_NAME.test(line)) groupHeader = null;
       // Candidate first half of a wrapped name; qualitative results are understood and not readings.
       pendingName =
         !isNoise(line) && !QUALITATIVE.test(line) && /[a-zA-Z]{3}/.test(line) && line.length <= 80
@@ -1028,11 +1155,15 @@ function parsePage(
     }
 
     if (row) {
-      const own = cleanName(row.nameTokens);
+      const own = stripMethod(cleanName(row.nameTokens), dictionary);
       let name = own;
       let snippet = rowSnippet;
       let wrapped = split;
-      if (pendingName) {
+      const carried = groupHeader !== null && BARE_MODIFIER.test(own);
+      if (carried) {
+        // The heading is the first half of the name; the snippet stays the row's own line.
+        name = `${groupHeader} ${own}`;
+      } else if (pendingName) {
         const combined = `${pendingName} ${own}`.trim();
         const fragment =
           own === '' ||
@@ -1055,11 +1186,13 @@ function parsePage(
         readings.push(makeReading(row, name, snippet, page, dictionary, wrapped));
         understood++;
         pendingName = null;
+        if (!carried) groupHeader = null;
         continue;
       }
     }
 
     pendingName = null;
+    groupHeader = null;
     if (QUALITATIVE.test(line)) continue; // a qualitative result, not a reading
     if (nameless) continue; // a range fragment ("5.7 - 6.4 % pre-diabetes"), not a named result
     if (onlyBounds(tokens)) continue; // interpretation grid or reference-range prose

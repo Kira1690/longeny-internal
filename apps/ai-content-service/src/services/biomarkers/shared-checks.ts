@@ -1,4 +1,5 @@
 import { type ExtractedReading, extractedReadingSchema } from '@longeny/validators';
+import { getDictionary, isUnitlessMarker } from './dictionary.js';
 
 /**
  * Checks every extracted reading passes, whichever path produced it.
@@ -60,7 +61,10 @@ export function checkReading(reading: ExtractedReading, pageText: string): Check
   if (!parsed.success) {
     return { ok: false, reason: `invalid shape: ${parsed.error.issues[0]?.message ?? 'unknown'}` };
   }
-  if (reading.unit.trim().length === 0) return { ok: false, reason: 'no unit' };
+  // No unit is a reading only for a marker the dictionary knows to be unitless (a ratio).
+  const unitless =
+    reading.markerCode !== null && isUnitlessMarker(getDictionary().get(reading.markerCode));
+  if (reading.unit.trim().length === 0 && !unitless) return { ok: false, reason: 'no unit' };
 
   const snippet = normaliseText(reading.snippet);
   if (!snippetInPage(pageText, reading.snippet)) {

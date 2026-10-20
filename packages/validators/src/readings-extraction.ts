@@ -38,8 +38,8 @@ export const extractedReadingSchema = z.object({
   /** Numeric value; for "<0.5" the 0.5, with `comparator` saying "<". */
   value: z.number().finite().min(0).max(10_000_000),
   comparator: z.enum(['=', '<', '>']).default('='),
-  /** As printed. Never converted here. */
-  unit: z.string().min(1).max(32),
+  /** As printed. Never converted here. Empty only for a unitless marker (a ratio); `checkReading` refuses it for any other. */
+  unit: z.string().max(32),
   labRange: printedRangeSchema.nullable(),
   /** Sample date if the report prints one. */
   measuredAt: z.string().datetime({ offset: true }).nullable(),
