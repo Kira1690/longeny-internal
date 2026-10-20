@@ -151,9 +151,14 @@ export function createRoutes(): any {
     .all('/api/v1/progress/*', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
 
   // ── Booking routes (require auth) ──
+  // The collection roots are spelled out: `/bookings/*` does not match `/bookings`, so
+  // `POST /bookings` (create) and `GET /bookings` (list) — the two calls a client makes first —
+  // fell through to the 404 catch-all. Same for `GET /notifications`.
   const bookingProxy = new Elysia()
     .use(requireAuth())
+    .all('/api/v1/bookings', (ctx) => proxyRequest(ctx, BOOKING_URL))
     .all('/api/v1/bookings/*', (ctx) => proxyRequest(ctx, BOOKING_URL))
+    .all('/api/v1/notifications', (ctx) => proxyRequest(ctx, BOOKING_URL))
     .all('/api/v1/notifications/*', (ctx) => proxyRequest(ctx, BOOKING_URL));
 
   // ── AI routes — patient onboarding and patient agent only ──
