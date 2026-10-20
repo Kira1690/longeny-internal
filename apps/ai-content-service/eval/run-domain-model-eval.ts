@@ -107,7 +107,7 @@ export async function runCli(argv: readonly string[], deps: CliDeps): Promise<nu
   try {
     runs = await runFixtures(provider, fixtures, RRO_DOMAIN_CONFIG_V1, (done, total, run) =>
       deps.print(
-        `  ${String(done).padStart(3)}/${total} ${run.fixture.id} ${run.result.refused ? `NO ANSWER (${run.result.reason})` : 'ok'} ${run.ms}ms`,
+        `  ${String(done).padStart(3)}/${total} ${run.fixture.id} ${run.result.refused ? `NO ANSWER (${run.result.reason})` : 'ok'} attempts=${run.result.attempts ?? '-'} ${run.ms}ms`,
       ),
     );
   } finally {

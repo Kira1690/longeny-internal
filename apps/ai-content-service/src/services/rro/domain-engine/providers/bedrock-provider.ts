@@ -11,6 +11,7 @@ import {
   buildUserPrompt,
   hasNoEvidence,
 } from './domain-assessment-prompt.js';
+import { buildRetryMessage, decideRetry } from './domain-assessment-retry.js';
 import type {
   AssessOptions,
   DomainAssessed,
@@ -42,7 +43,10 @@ export function buildDomainRequestBody(
   evidence: DomainEvidenceInput,
   config: RroDomainConfigV1,
   options: AssessOptions = {},
+  /** The retry's follow-up (see domain-assessment-retry.ts); absent on the first call. */
+  correction?: string,
 ) {
+  const prompt = buildUserPrompt(evidence, config, { markerName: options.markerName });
   return {
     anthropic_version: 'bedrock-2023-05-31',
     max_tokens: DOMAIN_MAX_OUTPUT_TOKENS,
@@ -51,11 +55,10 @@ export function buildDomainRequestBody(
     messages: [
       {
         role: 'user',
+        // One user turn, two blocks on a retry: the first reply is never sent back.
         content: [
-          {
-            type: 'text',
-            text: buildUserPrompt(evidence, config, { markerName: options.markerName }),
-          },
+          { type: 'text', text: prompt },
+          ...(correction === undefined ? [] : [{ type: 'text', text: correction }]),
         ],
       },
     ],
@@ -159,8 +162,41 @@ export class BedrockDomainProvider implements DomainAssessmentProvider {
       };
     }
 
-    const body = JSON.stringify(buildDomainRequestBody(evidence, config, options));
+    const first = await this.attempt(evidence, config, usage, options);
+    const decision = decideRetry(first.verdict);
+    if (!decision.retry) return withAttempts(first, 1);
 
+    logger.warn(
+      { modelId: this.modelId },
+      'domain assessment broke the overall-state contract; retrying once',
+    );
+    const second = await this.attempt(
+      evidence,
+      config,
+      usage,
+      options,
+      buildRetryMessage(decision.violation),
+    );
+    // Tokens of both calls were billed; the result reports their sum.
+    const tokens =
+      first.tokens && second.tokens
+        ? {
+            input: first.tokens.input + second.tokens.input,
+            output: first.tokens.output + second.tokens.output,
+          }
+        : (second.tokens ?? first.tokens);
+    return withAttempts({ ...second, tokens }, 2);
+  }
+
+  /** One metered model call and what its reply means. A failed retry is final: no third call. */
+  private async attempt(
+    evidence: DomainEvidenceInput,
+    config: RroDomainConfigV1,
+    usage: UsageContext,
+    options: AssessOptions,
+    correction?: string,
+  ): Promise<Attempt> {
+    const body = JSON.stringify(buildDomainRequestBody(evidence, config, options, correction));
     const started = Date.now();
     const meter = (
       inputTokens: number,
@@ -196,9 +232,12 @@ export class BedrockDomainProvider implements DomainAssessmentProvider {
       await meter(0, 0, failure);
       logger.error({ error, modelId: this.modelId }, 'Bedrock domain assessment failed');
       return {
-        refused: true,
-        reason: 'model_unreachable',
-        detail: `model call failed: ${failure.errorCode}`,
+        verdict: {
+          refused: true,
+          reason: 'model_unreachable',
+          detail: `model call failed: ${failure.errorCode}`,
+        },
+        tokens: null,
       };
     }
 
@@ -209,7 +248,18 @@ export class BedrockDomainProvider implements DomainAssessmentProvider {
     };
     await meter(tokens.input, tokens.output);
 
-    const verdict = interpretDomainReply(reply, evidence, config);
-    return verdict.refused ? verdict : { ...verdict, tokens };
+    return { verdict: interpretDomainReply(reply, evidence, config), tokens };
   }
+}
+
+/** What one call produced: its interpreted reply and the tokens it billed (null when the call failed). */
+interface Attempt {
+  verdict: Omit<DomainAssessed, 'tokens'> | DomainAssessmentRefusal;
+  tokens: { input: number; output: number } | null;
+}
+
+function withAttempts(a: Attempt, attempts: number): DomainAssessmentResult {
+  return a.verdict.refused
+    ? { ...a.verdict, attempts }
+    : { ...a.verdict, tokens: a.tokens, attempts };
 }

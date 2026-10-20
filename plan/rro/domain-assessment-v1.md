@@ -14,7 +14,7 @@ The model (`bedrock`, configured model `BEDROCK_MODEL_ID_RRO`) performs the **wh
 | `RulesDomainProvider` (wraps `scoreDomains`) | `.../providers/rules-provider.ts` |
 | `BedrockDomainProvider` | `.../providers/bedrock-provider.ts` |
 | Selection by `RRO_AI_PROVIDER` (one place) | `.../providers/index.ts` `selectDomainProvider` |
-| Prompt, `PROMPT_VERSION = 'domain-assess-1'`, evidence rendering | `.../providers/domain-assessment-prompt.ts` |
+| Prompt, `PROMPT_VERSION = 'domain-assess-2'`, evidence rendering | `.../providers/domain-assessment-prompt.ts` |
 | Client document text, verbatim | `.../providers/framework-text.ts` |
 | Reply parser and assembly | `.../providers/domain-assessment-parser.ts` |
 | Gating diagnostics | `.../providers/domain-assessment-checks.ts` |

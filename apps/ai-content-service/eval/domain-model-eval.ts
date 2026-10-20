@@ -13,6 +13,10 @@ import {
   buildUserPrompt,
   estimateTokens,
 } from '../src/services/rro/domain-engine/providers/domain-assessment-prompt.js';
+import {
+  type RetryInput,
+  decideRetry,
+} from '../src/services/rro/domain-engine/providers/domain-assessment-retry.js';
 import type {
   DomainAssessmentProvider,
   DomainAssessmentResult,
@@ -181,7 +185,13 @@ export interface ModelEvalReport {
   fixtures: number;
   /** Fixtures with a usable model answer. The rest fell back in production. */
   answered: number;
-  refused: { id: string; reason: string; detail: string }[];
+  refused: { id: string; reason: string; detail: string; attempts: number | null }[];
+  /** Model calls per fixture that reached the model (1, or 2 after the retry); the `attempts` column. */
+  attempts: { id: string; attempts: number }[];
+  /** Fixtures that needed the second call. */
+  retried: number;
+  /** Of the refusals, those the retry rule would have retried (static: needs no model call). */
+  retryEligibleRefusals: string[];
   overallAgree: number;
   overallAgreement: number;
   meetsTarget: boolean;
@@ -296,9 +306,21 @@ export function buildReport(runs: readonly FixtureRun[]): ModelEvalReport {
     answered: answeredRuns.length,
     refused: runs.flatMap((r) =>
       r.result.refused
-        ? [{ id: r.fixture.id, reason: r.result.reason, detail: r.result.detail }]
+        ? [
+            {
+              id: r.fixture.id,
+              reason: r.result.reason,
+              detail: r.result.detail,
+              attempts: r.result.attempts ?? null,
+            },
+          ]
         : [],
     ),
+    attempts: runs.flatMap((r) =>
+      r.result.attempts === undefined ? [] : [{ id: r.fixture.id, attempts: r.result.attempts }],
+    ),
+    retried: runs.filter((r) => (r.result.attempts ?? 1) > 1).length,
+    retryEligibleRefusals: retryEligible(runs.map((r) => ({ id: r.fixture.id, result: r.result }))),
     overallAgree: agreement.overallAgree,
     overallAgreement: agreement.overallAgreement,
     meetsTarget: agreement.meetsTarget,
@@ -329,6 +351,19 @@ export function buildReport(runs: readonly FixtureRun[]): ModelEvalReport {
   };
 }
 
+/**
+ * Static retry count: which of these results are refusals the retry rule would have retried.
+ * Pure over recorded results (e.g. a stored eval file); calls nothing.
+ */
+export function retryEligible(
+  results: readonly {
+    id: string;
+    result: RetryInput;
+  }[],
+): string[] {
+  return results.flatMap((r) => (decideRetry(r.result).retry ? [r.id] : []));
+}
+
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
 export function formatReport(report: ModelEvalReport): string {
@@ -348,7 +383,16 @@ export function formatReport(report: ModelEvalReport): string {
   if (report.refused.length > 0) {
     out.push('', 'No usable answer (fell back):');
     for (const r of report.refused) out.push(`  ${r.id}: ${r.reason}: ${r.detail}`);
+    out.push(
+      `Of these, the retry rule applies to ${report.retryEligibleRefusals.length}: ${report.retryEligibleRefusals.join(', ') || 'none'}`,
+    );
   }
+  out.push(
+    '',
+    `Retried (attempts = 2): ${report.retried} of ${report.attempts.length} fixtures that reached the model`,
+    'Attempts column (fixture: attempts):',
+    ...report.attempts.map((a) => `  ${a.id.padEnd(48)} ${a.attempts}`),
+  );
   out.push(
     '',
     `Gating inconsistent with the model's own scores: ${report.gatingInconsistent.length}`,

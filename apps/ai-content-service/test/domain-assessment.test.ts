@@ -153,7 +153,7 @@ const mutate = (fn: (r: Json & { domains: Record<string, Json> }) => void): stri
 // ── Prompt ───────────────────────────────────────────────────────────────────
 
 describe('system prompt carries the client framework', () => {
-  test('version is domain-assess-1', () => expect(PROMPT_VERSION).toBe('domain-assess-1'));
+  test('version is domain-assess-2', () => expect(PROMPT_VERSION).toBe('domain-assess-2'));
 
   test('sections 2-4 and the three stage questions are verbatim', () => {
     for (const phrase of [

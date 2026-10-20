@@ -53,6 +53,8 @@ export interface DomainAssessed {
   diagnostics: DomainAssessmentDiagnostics | null;
   /** Tokens billed for the call; null when no model was used. */
   tokens: { input: number; output: number } | null;
+  /** Model calls made for this answer: 1, or 2 after the one retry. Absent for the engine. */
+  attempts?: number;
 }
 
 export interface DomainAssessmentRefusal {
@@ -60,6 +62,8 @@ export interface DomainAssessmentRefusal {
   reason: DomainRefusalReason;
   /** Short and free of patient text: it is stored in `fallback_reason`. */
   detail: string;
+  /** Model calls made before giving up: 1, or 2 when the retry also failed. Absent when none was made. */
+  attempts?: number;
 }
 
 export type DomainAssessmentResult = DomainAssessed | DomainAssessmentRefusal;

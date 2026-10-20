@@ -118,7 +118,7 @@ const STORED_SHAPE: OpenApiFragment = {
     },
     promptVersion: {
       type: 'string',
-      example: 'domain-assess-1',
+      example: 'domain-assess-2',
       description:
         'The AI assessor’s prompt version; for an engine result, the engine’s rules version.',
     },

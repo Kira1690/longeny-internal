@@ -288,7 +288,7 @@ Response additions (alongside the stored-row fields and `suggestionDelivered`):
 |---|---|
 | `provider` | `rules` or `bedrock`: who produced the scores |
 | `modelId` | the model that produced them; `null` for the engine |
-| `promptVersion` | the assessor's prompt version (`domain-assess-1`); for an engine result, its rules version |
+| `promptVersion` | the assessor's prompt version (`domain-assess-2`); for an engine result, its rules version |
 | `fallbackFrom` | present only when the engine answered because the configured AI assessor could not: `bedrock` |
 | `fallbackReason` | present with `fallbackFrom`: `<code>: <detail>`; codes `model_unreachable`, `model_refused`, `malformed_output`, `invalid_output`, `no_evidence` |
 | `rules_version` | the engine's rules version; `null` when the AI assessor produced the scores |
