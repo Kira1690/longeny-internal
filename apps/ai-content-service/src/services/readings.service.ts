@@ -143,6 +143,45 @@ export class ReadingsService {
   }
 
   /**
+   * Newest first. Ties on the effective time (`measured_at`, undated last) are broken
+   * deterministically: a CONFIRMED reading before a proposed one (the reviewer's
+   * decision), then the later `created_at`, then the larger `id` as the final tiebreak.
+   * A strictly newer proposed reading still outranks an older confirmed one.
+   */
+  static readonly newestFirst = [
+    sql`${biomarker_readings.measured_at} DESC NULLS LAST`,
+    sql`(${biomarker_readings.status} = 'confirmed') DESC`,
+    desc(biomarker_readings.created_at),
+    desc(biomarker_readings.id),
+  ] as const;
+
+  /** The reading each marker is tiered on (first row of `newestFirst`), plus unmapped rows. */
+  static async latestPerMarker(profileId: string) {
+    const rows = await db
+      .select()
+      .from(biomarker_readings)
+      .where(
+        and(
+          eq(biomarker_readings.profile_id, profileId),
+          ReadingsService.current,
+          ReadingsService.reportKept,
+          ne(biomarker_readings.status, 'rejected'),
+        ),
+      )
+      .orderBy(...ReadingsService.newestFirst);
+    const latest = new Map<string, BiomarkerReadingRow>();
+    const unmapped: BiomarkerReadingRow[] = [];
+    for (const r of rows) {
+      if (!r.marker_code) {
+        unmapped.push(r);
+        continue;
+      }
+      if (!latest.has(r.marker_code)) latest.set(r.marker_code, r);
+    }
+    return { latest, unmapped };
+  }
+
+  /**
    * Every CONFIRMED, current reading of a profile with its benchmark, no access check: the
    * caller (the domain engine wrapper) has already scoped the profile. Same row filters and
    * same `benchmark()` call as `benchmarks()`: a superseded reading and one on a removed
@@ -165,10 +204,7 @@ export class ReadingsService {
           ReadingsService.reportKept,
         ),
       )
-      .orderBy(
-        sql`${biomarker_readings.measured_at} DESC NULLS LAST`,
-        desc(biomarker_readings.created_at),
-      );
+      .orderBy(...ReadingsService.newestFirst);
     const refs = await ReadingsService.referencesFor([
       ...new Set(rows.map((r) => r.marker_code).filter((c): c is string => c !== null)),
     ]);
@@ -287,10 +323,7 @@ export class ReadingsService {
       .select()
       .from(biomarker_readings)
       .where(where)
-      .orderBy(
-        sql`${biomarker_readings.measured_at} DESC NULLS LAST`,
-        desc(biomarker_readings.created_at),
-      )
+      .orderBy(...ReadingsService.newestFirst)
       .limit(q.limit)
       .offset((q.page - 1) * q.limit);
 
@@ -309,32 +342,7 @@ export class ReadingsService {
     await this.profileAccess.assertCanRead(caller, profileId);
     if (caller.request) requestCtx(caller.request).auditProfileId = profileId;
 
-    const rows = await db
-      .select()
-      .from(biomarker_readings)
-      .where(
-        and(
-          eq(biomarker_readings.profile_id, profileId),
-          ReadingsService.current,
-          ReadingsService.reportKept,
-          ne(biomarker_readings.status, 'rejected'),
-        ),
-      )
-      .orderBy(
-        sql`${biomarker_readings.measured_at} DESC NULLS LAST`,
-        desc(biomarker_readings.created_at),
-      );
-
-    // First row per marker wins: confirmed beats proposed only when newer or equal.
-    const latest = new Map<string, BiomarkerReadingRow>();
-    const unmapped: BiomarkerReadingRow[] = [];
-    for (const r of rows) {
-      if (!r.marker_code) {
-        unmapped.push(r);
-        continue;
-      }
-      if (!latest.has(r.marker_code)) latest.set(r.marker_code, r);
-    }
+    const { latest, unmapped } = await ReadingsService.latestPerMarker(profileId);
 
     const subject: Subject = { sex: q.sex, ageYears: q.age };
     const refs = await this.referencesFor([...latest.keys()]);
