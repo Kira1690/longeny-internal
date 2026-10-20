@@ -1,8 +1,9 @@
-import { UnprocessableEntityError } from '@longeny/errors';
+import { ForbiddenError, UnprocessableEntityError } from '@longeny/errors';
 import { createLogger } from '@longeny/utils';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { type OutcomeNarrativeLogRow, outcome_narratives_log } from '../../db/schema.js';
+import { getProviderAccess } from '../care-plan-draft/user-provider-client.js';
 import { selectNarrativeGenerator } from './index.js';
 import { RulesNarrativeGenerator } from './rules-generator.js';
 import {
@@ -19,7 +20,12 @@ const logger = createLogger('outcome-narrative');
 
 export interface NarrativeCaller {
   userId: string;
+  /** Permissions of the verified token. */
+  permissions?: readonly string[];
 }
+
+/** Writing needs this permission on the token, unless the caller is the profile's lead. */
+export const WRITE_PERMISSION = 'care_plan:write';
 
 export interface NarrativeOutcome {
   id: string;
@@ -54,6 +60,25 @@ export const toNarrativeView = (row: OutcomeNarrativeLogRow): NarrativeOutcome =
 export const MAX_LIST = 50;
 
 /**
+ * Writing a narrative spends a model call and puts text in the record, so it is narrower than
+ * reading: an ACTIVE care team seat on this profile that holds `care_plan:write`, or the
+ * profile's lead (whatever the token holds). Reading the review already proved a seat or admin;
+ * an admin with no seat is refused here. The seat is asked of user-provider's internal
+ * provider-access read (HMAC, the one the care plan draft uses); an unanswerable question is a
+ * refusal. Runs before anything is generated, stored or metered.
+ */
+async function assertMayWrite(caller: NarrativeCaller, profileId: string): Promise<void> {
+  const access = await getProviderAccess(caller.userId, profileId);
+  if (!access.hasAccess || access.basis !== 'membership' || !access.role) {
+    throw new ForbiddenError('Only a care team member can write a narrative');
+  }
+  if (access.role === 'lead') return;
+  if (!(caller.permissions ?? []).includes(WRITE_PERMISSION)) {
+    throw new ForbiddenError(`Writing a narrative requires ${WRITE_PERMISSION} or the lead seat`);
+  }
+}
+
+/**
  * The outcome-review narrative (P-W13-1, framework section 12 step 9, diagram "9 Review, adjust
  * and optimise"). A short plain-language briefing for the care team at a review point.
  *
@@ -61,8 +86,8 @@ export const MAX_LIST = 50;
  * computed, writes about it, and stores the text. It never moves the stage, edits the plan or
  * records a review decision, and the account holder never sees it.
  *
- * Who may ask is user-provider's call (the review is read with the caller's own bearer): the
- * care team and admins. Provider dispatch follows `RRO_AI_PROVIDER`; when the model cannot
+ * Reading: user-provider's call (the review is read with the caller's own bearer): the care team
+ * and admins. Writing: an active seat with care_plan:write, or the lead (`assertMayWrite`). Provider dispatch follows `RRO_AI_PROVIDER`; when the model cannot
  * deliver a valid narrative the rules narrative answers and the response says so.
  */
 export class OutcomeNarrativeService {
@@ -74,6 +99,7 @@ export class OutcomeNarrativeService {
     bearer: string,
   ): Promise<NarrativeOutcome> {
     const review = await fetchOutcomeReview(profileId, bearer);
+    await assertMayWrite(caller, profileId);
     const input: NarrativeInput = toNarrativeInput(review);
     if (input.domains.length === 0) {
       throw new UnprocessableEntityError(

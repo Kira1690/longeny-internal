@@ -177,6 +177,8 @@ try {
   const P3 = await makeProvider('nutrition', 'w13on', { superToken }); // nutrition member of dad
   const P4 = await makeProvider('revoked', 'w13on', { superToken }); // member of dad, logs out
   const P5 = await makeProvider('bLead', 'w13on', { superToken }); // lead of bProfile
+  const P6 = await makeProvider('coachRestricted', 'w13on', { superToken }); // coach seat, token lacks care_plan:write
+  const P7 = await makeProvider('leadRestricted', 'w13on', { superToken }); // lead seat, token lacks care_plan:write
   const noPermToken = await withPermissions(superToken, C, ['profiles:read'], 'w13on');
   check(
     'provider token carries outcome_review:read; owner and noperm do not',
@@ -191,7 +193,9 @@ try {
     .id;
   const bProfile = (await createProfile(B.token, 'Bee')).id;
   const o2Profile = (await createProfile(O2.token, 'Oak')).id;
-  profileIds.push(dadId, mumId, goneId, bProfile, o2Profile);
+  const teamId = (await createProfile(A.token, { relation: 'father', firstName: `Team-${RUN}` }))
+    .id;
+  profileIds.push(dadId, mumId, goneId, bProfile, o2Profile, teamId);
   await addTeamMember(dadId, P1, 'lead', admin.token, A.token);
   await addTeamMember(dadId, P3, 'nutrition', P1.token, A.token);
   await addTeamMember(dadId, P4, 'doctor', P1.token, A.token);
@@ -199,6 +203,31 @@ try {
   await addTeamMember(goneId, P1, 'lead', admin.token, A.token);
   await addTeamMember(bProfile, P5, 'lead', admin.token, B.token);
   await addTeamMember(o2Profile, P1, 'lead', admin.token, O2.token);
+  await addTeamMember(teamId, P7, 'lead', admin.token, A.token);
+  await addTeamMember(teamId, P6, 'coach', P7.token, A.token);
+  // Roles replaced by a custom role holding ONLY the read permission: the seats stay, the
+  // care_plan:write permission goes. (Seed gives it to every provider, so this is the only way
+  // to build a member without it through the real role routes.)
+  const coachToken = await withPermissions(
+    superToken,
+    P6.account,
+    ['outcome_review:read'],
+    'w13on',
+  );
+  const leadNoWriteToken = await withPermissions(
+    superToken,
+    P7.account,
+    ['outcome_review:read'],
+    'w13on',
+  );
+  check(
+    'restricted seats: outcome_review:read yes, care_plan:write no',
+    [coachToken, leadNoWriteToken].every(
+      (t) =>
+        claims(t).permissions.includes('outcome_review:read') &&
+        !claims(t).permissions.includes('care_plan:write'),
+    ) && claims(P1.token).permissions.includes('care_plan:write'),
+  );
   const del = await deactivateProfile(A.token, goneId);
   check('owner deactivates a profile (inactive-profile case)', del.status === 200, del.body);
   // O2 keeps its profile, but its token now carries outcome_review:read only: the permission
@@ -558,15 +587,71 @@ try {
   );
 
   // ── 4. Who else may ask ─────────────────────────────────────────────────────────
-  section('4. other care team members and admins');
+  section('4. who may write (G97): seat + care_plan:write, or the lead; read: any seat and admins');
+  await clearRateLimit(RL, P3.account.credentialId);
   r = await gen(P3.token, dadId);
-  check('active nutrition member (read-level seat) -> 201', r.status === 201, r.body);
+  check('nutrition member WITH care_plan:write -> 201', r.status === 201, r.body);
   check(
     '  the row records that member as the requester',
     ((await logRows(dadId)).at(-1) as Json).requested_by_auth_id === P3.account.credentialId,
   );
+  await clearRateLimit(RL, P4.account.credentialId);
+  r = await gen(P4.token, dadId);
+  check('doctor member WITH care_plan:write -> 201', r.status === 201, r.body);
+  check('dad has 4 narratives so far', (await logRows(dadId)).length === 4);
+
+  const rowsBefore = (await logRows(dadId)).length;
+  const usageBefore = (await usageRows(dadId)).length;
+  const teamRowsBefore = (await logRows(teamId)).length;
+  await clearRateLimit(RL, admin.credentialId);
   r = await gen(admin.token, dadId);
-  check('admin (may read the outcome review) -> 201', r.status === 201, r.body);
+  check(
+    'admin WITHOUT a seat cannot write -> 403',
+    r.status === 403 && r.body?.error?.code === 'FORBIDDEN',
+    r.body,
+  );
+  r = await gen(A.token, dadId);
+  check('owner write -> 403', r.status === 403, r.body);
+  r = await gen(coachToken, teamId);
+  check(
+    'coach seat WITHOUT care_plan:write -> 403 (checked before the evidence check)',
+    r.status === 403 && r.body?.error?.code === 'FORBIDDEN',
+    r.body,
+  );
+  r = await gen(leadNoWriteToken, teamId);
+  check(
+    'lead WITHOUT care_plan:write passes the write check (422 no evidence, not 403)',
+    r.status === 422 && r.body?.error?.code === 'INSUFFICIENT_DATA',
+    r.body,
+  );
+  check(
+    'refused writes stored nothing and metered nothing',
+    (await logRows(dadId)).length === rowsBefore &&
+      (await logRows(teamId)).length === teamRowsBefore &&
+      (await usageRows(dadId)).length === usageBefore,
+  );
+  r = await gen(P5.token, dadId);
+  check('cross-tenant lead write -> 404', r.status === 404, r.body);
+
+  await clearRateLimit(`${RL}.list`, admin.credentialId);
+  await clearRateLimit(`${RL}.list`, P6.account.credentialId);
+  await clearRateLimit(`${RL}.list`, P3.account.credentialId);
+  await clearRateLimit(`${RL}.list`, P4.account.credentialId);
+  for (const [who, tok] of [
+    ['admin without a seat', admin.token],
+    ['nutrition member', P3.token],
+    ['doctor member', P4.token],
+    ['lead', P1.token],
+  ] as const) {
+    r = await ai$('GET', LIST(dadId), tok);
+    check(`read: ${who} -> 200`, r.status === 200 && r.body.data.length === 4, r.body);
+  }
+  r = await ai$('GET', LIST(teamId), coachToken);
+  check('read: coach seat without care_plan:write -> 200', r.status === 200, r.body);
+  r = await ai$('GET', LIST(dadId), A.token);
+  check('read: owner -> 403', r.status === 403, r.body);
+  r = await ai$('GET', LIST(dadId), P5.token);
+  check('read: cross-tenant -> 404', r.status === 404, r.body);
 
   // ── 5. History ──────────────────────────────────────────────────────────────────
   section('5. GET narratives');

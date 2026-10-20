@@ -60,9 +60,10 @@ export const NARRATIVE_SHAPE: OpenApiFragment = {
 };
 
 /**
- * Outcome-review narrative (P-W13-1). Access is whatever user-provider's outcome review allows,
+ * Outcome-review narrative (P-W13-1). READING is whatever user-provider's outcome review allows,
  * because the review is read with the caller's own bearer: active care team members and admins.
- * The account holder gets 403; a stranger, an unknown profile and a deactivated one get 404.
+ * WRITING is narrower (G97): an active seat holding care_plan:write, or the profile's lead;
+ * an admin without a seat gets 403. The account holder gets 403; a stranger, an unknown profile and a deactivated one get 404.
  */
 export function createOutcomeNarrativeRoutes(controller: OutcomeNarrativeController) {
   const generateLimit = rateLimit({
@@ -96,13 +97,16 @@ export function createOutcomeNarrativeRoutes(controller: OutcomeNarrativeControl
         tags: TAGS,
         summary: 'Write a narrative of the outcome review',
         description:
-          "A short plain-language briefing for the care team before a review: what improved or worsened per domain against baseline, adherence, open red flags, what the transition review says and points to discuss. It is **not a decision and not a diagnosis, and never names a medicine**: the physician decides, and the narrative changes no stage, plan or team.\n\nIt is written from `GET /profiles/{id}/outcome-review` of user-provider, read with the caller's own bearer, so access is exactly that route's (active care team members and admins; the account holder never sees a narrative). The writer follows `RRO_AI_PROVIDER`: a deterministic template (`rules`) or the model (`bedrock`, prompt `outcome-narrative-1`), which falls back to `rules` when it cannot deliver a valid narrative (see `fallbackFrom`). Every narrative is stored (append-only) and metered under purpose `outcome_narrative` when a model answered.\n\nRefused with **422 `INSUFFICIENT_DATA`** when no domain has a status to review.",
+          "A short plain-language briefing for the care team before a review: what improved or worsened per domain against baseline, adherence, open red flags, what the transition review says and points to discuss. It is **not a decision and not a diagnosis, and never names a medicine**: the physician decides, and the narrative changes no stage, plan or team.\n\nIt is written from `GET /profiles/{id}/outcome-review` of user-provider, read with the caller's own bearer, so the seat check, the owner refusal and the deactivated-profile rule are exactly that route's. **Writing is narrower than reading**: the caller must hold an active care team seat on the profile AND either the `care_plan:write` permission or the lead seat; an admin without a seat, and any seat whose token lacks `care_plan:write` (unless it is the lead's), gets 403. Reading the history is open to every active seat and admins; the account holder never sees a narrative. The writer follows `RRO_AI_PROVIDER`: a deterministic template (`rules`) or the model (`bedrock`, prompt `outcome-narrative-1`), which falls back to `rules` when it cannot deliver a valid narrative (see `fallbackFrom`). Every narrative is stored (append-only) and metered under purpose `outcome_narrative` when a model answered.\n\nRefused with **422 `INSUFFICIENT_DATA`** when no domain has a status to review.",
         ...bearer,
         responses: {
           201: okDoc('Narrative stored', NARRATIVE_SHAPE),
           400: errorDoc('The profile id is not a UUID', 'VALIDATION_ERROR'),
           401: errorDoc('Missing, invalid or revoked token', 'UNAUTHORIZED'),
-          403: errorDoc('Account holder, or the token lacks outcome_review:read', 'FORBIDDEN'),
+          403: errorDoc(
+            'Account holder, token lacks outcome_review:read, no seat (admin), or a non-lead seat without care_plan:write',
+            'FORBIDDEN',
+          ),
           404: errorDoc(
             'No such profile, deactivated, or no care team seat (indistinguishable)',
             'NOT_FOUND',
@@ -120,7 +124,7 @@ export function createOutcomeNarrativeRoutes(controller: OutcomeNarrativeControl
       detail: {
         tags: TAGS,
         summary: 'Latest outcome-review narratives of a profile',
-        description: `The latest narratives written for the profile, newest first (\`?limit=\` 1-${MAX_LIST}, default 10). Same access as generating one.`,
+        description: `The latest narratives written for the profile, newest first (\`?limit=\` 1-${MAX_LIST}, default 10). Readable by every active care team seat and admins (writing is narrower).`,
         ...bearer,
         responses: {
           200: okDoc('Narratives', { type: 'array', items: NARRATIVE_SHAPE }),

@@ -10,16 +10,18 @@ Sources: framework section 12 step 9 (review, adjust and optimise), diagram "9 R
 
 ## Who may do what
 
-| Caller | Write a narrative / read the history |
-|---|---|
-| Active care team member (any role, lead included) | yes |
-| Admin | yes (they can read the outcome review) |
-| Account holder (owner) | **403**, even if their token carries `outcome_review:read`: the owner never sees a narrative |
-| Provider with no active seat, other account's profile, unknown or deactivated profile | 404 (indistinguishable) |
-| Token without `outcome_review:read` | 403 |
-| No token, bad or revoked token | 401 |
+| Caller | Write a narrative (`POST`) | Read the history (`GET`) |
+|---|---|---|
+| The profile's lead | yes (even if the token lacks `care_plan:write`) | yes |
+| Other active care team member, token holds `care_plan:write` | yes | yes |
+| Other active care team member, token lacks `care_plan:write` | **403** | yes |
+| Admin without a seat on the profile | **403** | yes |
+| Account holder (owner) | **403**, even if their token carries `outcome_review:read`: the owner never sees a narrative | **403** |
+| Provider with no active seat, other account's profile, unknown or deactivated profile | 404 (indistinguishable) | 404 |
+| Token without `outcome_review:read` | 403 | 403 |
+| No token, bad or revoked token | 401 | 401 |
 
-Access is decided by user-provider: ai-content reads the outcome review **with the caller's own bearer token** (forwarded to `USER_PROVIDER_SERVICE_URL` only), so the seat check, the owner refusal and the deactivated-profile rule are exactly those of `GET /profiles/{id}/outcome-review`. ai-content additionally needs the token to hold `outcome_review:read`. Writing is rate limited to **6 requests a minute per account**, reading the history to 60 (`429 RATE_LIMITED`). Every call, refusals included, is written to the PHI access log (`outcome_narrative.access`, purpose `care_delivery`).
+Access is decided by user-provider: ai-content reads the outcome review **with the caller's own bearer token** (forwarded to `USER_PROVIDER_SERVICE_URL` only), so the seat check, the owner refusal and the deactivated-profile rule are exactly those of `GET /profiles/{id}/outcome-review`. ai-content additionally needs the token to hold `outcome_review:read`. **Writing is narrower than reading** (it spends a model call and adds to the record): after the review is read, ai-content asks user-provider's internal provider-access read for the caller's seat and requires an active membership that is either the lead or paired with `care_plan:write` in the token. This is checked before anything is generated, stored or metered. Note that today every provider role is seeded with `care_plan:write`, so for ordinary providers the rule reduces to "any active seat"; it bites for custom roles and for admins without a seat. Writing is rate limited to **6 requests a minute per account**, reading the history to 60 (`429 RATE_LIMITED`). Every call, refusals included, is written to the PHI access log (`outcome_narrative.access`, purpose `care_delivery`).
 
 ---
 
@@ -84,7 +86,7 @@ Which writer runs follows the server setting `RRO_AI_PROVIDER`. The template add
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | The profile id is not a UUID |
 | 401 | `UNAUTHORIZED` / `TOKEN_REVOKED` | No token, bad token, or a token revoked by logout |
-| 403 | `FORBIDDEN` | The account holder, or a token without `outcome_review:read` |
+| 403 | `FORBIDDEN` | The account holder, a token without `outcome_review:read`, an admin with no seat (write), or a non-lead seat whose token lacks `care_plan:write` (write) |
 | 404 | `NOT_FOUND` | No such profile, deactivated, or the caller has no active care team seat (indistinguishable) |
 | 422 | `INSUFFICIENT_DATA` | No domain has a status to review yet (classify the profile first): nothing is invented |
 | 429 | `RATE_LIMITED` | More than 6 requests in a minute from this account |

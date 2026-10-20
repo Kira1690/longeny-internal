@@ -17,7 +17,7 @@ export class OutcomeNarrativeController {
     // Set before the checks so a refusal is audited against the profile that was named.
     store.auditProfileId = params.profileId;
     const data = await this.service.generate(
-      { userId: store.userId },
+      { userId: store.userId, permissions: store.userPermissions },
       params.profileId,
       request.headers.get('authorization') ?? '',
     );
