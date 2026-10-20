@@ -58,6 +58,7 @@ import path from 'node:path';
 import { REPORT_SECTION_SEVERITIES, REPORT_SECTION_TYPES } from '@longeny/types';
 import { PDFDocument } from 'pdf-lib';
 import postgres from 'postgres';
+import { paidRunRefusal } from '../src/config/paid-run-guard.js';
 import {
   PRESCRIPTION_PLACEHOLDER,
   containsClinicalClaim,
@@ -270,6 +271,13 @@ if (MODE !== 'real' && MODE !== 'fake') {
   process.exit(2);
 }
 const REAL = MODE === 'real';
+if (REAL) {
+  const refusal = paidRunRefusal('real-pipeline.e2e (PIPELINE_MODE=real)');
+  if (refusal) {
+    console.error(refusal);
+    process.exit(2);
+  }
+}
 const EXPECTED_ACCOUNT = '836533914754';
 const CEILING = Number(process.env.PIPELINE_COST_CEILING_USD ?? '3.00');
 const RECORD_PROVISIONAL = process.env.PIPELINE_RECORD_PROVISIONAL === '1';

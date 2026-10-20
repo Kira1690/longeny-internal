@@ -18,6 +18,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { paidRunRefusal } from '../src/config/paid-run-guard.js';
 import { RRO_DOMAIN_CONFIG_V1 } from '../src/db/reference-data/rro-domain-config.v1.js';
 import type { NewAiUsageRow } from '../src/db/schema.js';
 import type { DomainAssessmentProvider } from '../src/services/rro/domain-engine/providers/types.js';
@@ -45,6 +46,8 @@ export interface CliDeps {
   /** Captures the usage rows the provider writes, for the cost line. */
   captureUsage: () => { rows: NewAiUsageRow[]; release: () => void };
   print: (line: string) => void;
+  /** Environment for the CI refusal (default: process.env). */
+  env?: Readonly<Record<string, string | undefined>>;
   resultsDir: string;
   now: () => Date;
 }
@@ -59,6 +62,14 @@ export async function runCli(argv: readonly string[], deps: CliDeps): Promise<nu
   } catch (error) {
     deps.print(`error: ${error instanceof Error ? error.message : String(error)}`);
     return 1;
+  }
+
+  if (args.spend) {
+    const refusal = paidRunRefusal('eval:domains:model --spend', deps.env);
+    if (refusal) {
+      deps.print(refusal);
+      return 1;
+    }
   }
 
   const est: Estimate = estimate(fixtures, RRO_DOMAIN_CONFIG_V1, deps.modelId);

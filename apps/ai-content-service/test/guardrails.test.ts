@@ -523,6 +523,7 @@ describe('bun run eval --model is a dry run unless explicitly confirmed', () => 
         return new RroRulesProvider();
       },
       print: (l: string) => lines.push(l),
+      env: {} as Record<string, string | undefined>, // not CI: these tests exercise the gates behind the CI refusal
     };
   };
   const est = estimateModelRun('global.anthropic.claude-sonnet-4-5-20250929-v1:0');

@@ -11,6 +11,7 @@
  */
 import crypto from 'node:crypto';
 import { rroClassifierResponseSchema, rroSummaryResponseSchema } from '@longeny/validators';
+import { paidRunRefusal } from '../src/config/paid-run-guard.js';
 import { RroBedrockProvider } from '../src/services/rro/bedrock-provider.js';
 import type { RroAiProvider } from '../src/services/rro/provider.js';
 import { RroRulesProvider } from '../src/services/rro/rules-provider.js';
@@ -23,6 +24,13 @@ import {
 } from './score-classifier.js';
 
 const which = process.argv[2] ?? 'rules';
+if (which === 'bedrock') {
+  const refusal = paidRunRefusal('run-classifier-eval bedrock');
+  if (refusal) {
+    console.error(refusal);
+    process.exit(1);
+  }
+}
 const provider: RroAiProvider =
   which === 'bedrock' ? new RroBedrockProvider() : new RroRulesProvider();
 

@@ -2,6 +2,7 @@ import { createLogger, sha256 } from '@longeny/utils';
 import { eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { safety_logs } from '../db/schema.js';
+import { DIAGNOSIS_CLAIM_PATTERNS } from './diagnosis-claim-patterns.js';
 
 const logger = createLogger('ai-content:safety');
 
@@ -52,7 +53,8 @@ const INJECTION_PATTERNS = [
 
 // ── Medical diagnosis claim patterns ──
 const DIAGNOSIS_PATTERNS = [
-  /you\s+(have|are\s+diagnosed\s+with|are\s+suffering\s+from)\s+/i,
+  // Anchored, shared with the care-plan draft validator (P-W12-3): not a bare "you have".
+  ...DIAGNOSIS_CLAIM_PATTERNS,
   /diagnosis\s*:\s*[A-Z]/i,
   /confirmed\s+(diagnosis|case)\s+of\s+/i,
   /this\s+is\s+(definitely|certainly|clearly)\s+(a\s+case\s+of|)\s*/i,

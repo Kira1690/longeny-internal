@@ -373,6 +373,14 @@ async function main() {
   const args = process.argv.slice(2);
   const forceModel = args.includes('--force-model');
   const withModel = args.includes('--with-model') || forceModel;
+  if (withModel) {
+    const { paidRunRefusal } = await import('../config/paid-run-guard.js');
+    const refusal = paidRunRefusal('gold:eval --with-model');
+    if (refusal) {
+      console.error(refusal);
+      process.exit(1);
+    }
+  }
 
   let model: ExtractionModel | null = null;
   let promptVersion: string | null = null;

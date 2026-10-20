@@ -426,3 +426,19 @@ the ai_usage rows per retried fixture (two, same `prompt_version`, the second wi
 input), and whether prompt v2 alone removed the failures (then `retried` is 0). Free tests
 cover the decision, the follow-up message and the request body on hand-written replies
 (`test/domain-assessment-retry.test.ts`) and the dead-port client (`attempts: 1`, one error row).
+
+## Prompt versions and the free CI evals (P-W12-1, 2026-10-21)
+
+**Registry.** `apps/ai-content-service/src/services/prompt-versions.ts` lists every prompt version in use. Each constant stays next to its prompt text; the registry imports them: `domain-assess-2`, `extract-2026-10-07.1`, `sections-2026-10-07.1`, `care-plan-draft-1`, `rro-2026-08-27.1` (classifier + summary), plus the rules labels `sections-rules-1`, `care-plan-rules-1`, `rules-1` (no prompt, not hashed).
+
+**Rule: a prompt text never changes without a version bump.** `test/prompt-versions.test.ts` renders each model prompt (system prompts, each user-prompt builder over a fixed input, the domain retry follow-up), hashes it and compares with the committed `test/fixtures/prompt-hashes.json` (version + sha256). It also asserts the providers and writers report exactly the registered versions.
+
+**Update procedure** when you change a prompt on purpose:
+1. Edit the prompt text and bump its version constant in the owning file (the registry follows).
+2. `set -a; source .env; set +a; UPDATE_PROMPT_HASHES=1 bun test apps/ai-content-service/test/prompt-versions.test.ts`
+3. Commit the new `prompt-hashes.json` with the prompt change. A text change with the old version fails the test with "Bump the version constant".
+Not covered: the dictionary-dependent part of the extraction system prompt (the marker code list) and the domain system prompt's config-derived lines beyond config v1; a config change shows up through the domain hash only for v1.
+
+**CI.** `.github/workflows/ci.yml` job `ai-evals` (after lint/typecheck, no AWS, placeholder env from `scripts/ci-env.sh`, one Postgres container migrated for ai-content): `bun run eval` (19 checks), `test/domain-eval.test.ts`, and `bun test test/*.test.ts` for ai-content.
+
+**Paid scripts refuse in CI.** `src/config/paid-run-guard.ts` (`paidRunRefusal`): when `CI` or `GITHUB_ACTIONS` is true the run is refused unless `ALLOW_PAID_RUN_IN_CI=1`. Applied to `eval --model --spend`, `eval:domains:model --spend`, `gold:eval --with-model`, `run-classifier-eval.ts bedrock`, `test/real-pipeline.e2e.ts` in `PIPELINE_MODE=real`, and `scripts/run-e2e.sh --real`. Dry runs (estimates) are not guarded. Tested in `test/paid-run-guard.test.ts`.

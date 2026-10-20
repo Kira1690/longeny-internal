@@ -25,6 +25,7 @@
  */
 import { join } from 'node:path';
 import { hasNarrative } from '@longeny/validators';
+import { paidRunRefusal } from '../src/config/paid-run-guard.js';
 import { screenIntake } from '../src/services/rro/guardrails.js';
 import {
   CLASSIFIER_SYSTEM_PROMPT,
@@ -254,6 +255,8 @@ export interface EvalDeps {
   /** Built only after every gate has passed. */
   createProvider: () => Promise<RroAiProvider>;
   print: (line: string) => void;
+  /** Environment for the CI refusal (default: process.env). */
+  env?: Readonly<Record<string, string | undefined>>;
 }
 
 /** The free run. Returns the process exit code. */
@@ -353,6 +356,13 @@ export async function runFree(print: (line: string) => void): Promise<number> {
 
 /** The `--model` run. Returns the process exit code. */
 export async function runModel(args: EvalArgs, deps: EvalDeps): Promise<number> {
+  if (args.spend) {
+    const refusal = paidRunRefusal('eval --model --spend', deps.env);
+    if (refusal) {
+      deps.print(refusal);
+      return 1;
+    }
+  }
   const est = estimateModelRun(deps.modelId);
   deps.print('RRO classifier + summary eval against the model: ESTIMATE\n');
   deps.print(formatEstimate(est));

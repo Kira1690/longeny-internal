@@ -786,6 +786,7 @@ function deps(over: Partial<CliDeps> = {}) {
     createProvider: NEVER('createProvider') as CliDeps['createProvider'],
     captureUsage: NEVER('captureUsage') as CliDeps['captureUsage'],
     print: (l) => out.push(l),
+    env: {}, // not CI: these tests exercise the gates behind the CI refusal
     resultsDir: mkdtempSync(join(tmpdir(), 'domain-eval-')),
     now: () => new Date('2026-10-21T00:00:00Z'),
     ...over,
