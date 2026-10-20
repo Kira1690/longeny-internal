@@ -32,3 +32,8 @@ Proposed 27–31 Oct 2026. Spec `prep/planning/13-rro-domain-level-framework.md`
 ## Exit
 Eight domain statuses on every classified profile; overall by gating; no AI-sourced
 transition rows after the gate date; a week of check-ins yields an adherence number.
+
+## Added 2026-10-20 — V-W11-9 test suites onto the testing improvement principle — 6h
+`prep/testing/README.md` first section is binding from Week 11. Convert the Week 7–10 suites:
+tokens from real auth-service login, accounts/providers/profiles via the API, DB evidence and
+cross-check per write, full negative matrix per route. Runs after V-W11-7, before Week 12.

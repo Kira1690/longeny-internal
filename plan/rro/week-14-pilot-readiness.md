@@ -7,7 +7,7 @@ Content of the old [week-12-pilot-readiness.md](./week-12-pilot-readiness.md) §
   document; domain evals re-run; continuous loop (measure → improve → retest → adjust →
   maintain, §11) verified end to end on dev.
 - **V-W14-1 Verified consent part 2 + GDPR export/erase covering every table added Weeks 6–13 — 8h.**
-- **V-W14-2 Security + RBAC pass — 8h.** V-W14-3 load test, family flows (V-W12-4) finished, docs — 6h. V-W14-4 final migration — 7h.
+- **V-W14-2 Security + RBAC pass — 8h.** Must close G42 (spoofable rate-limit key, `rate-limit.ts:80-82`). Must include **G42** (security, before any production deploy): `packages/middleware/src/rate-limit.ts:80-82` trusts `X-Forwarded-For` unconditionally; trust it only behind the gateway/ALB (trusted-proxy setting), otherwise use the socket address. auth-rbac §8 must keep passing against the production login limit. V-W14-3 load test, family flows (V-W12-4) finished, docs — 6h. V-W14-4 final migration — 7h.
 - **P-W14-1 Final prompt tuning — 12h.** **M-W14-1 Production, monitoring, runbook — 12h.**
 - **VG-W14-1 Pilot-readiness sign-off, demo, handover — 8h.**
 

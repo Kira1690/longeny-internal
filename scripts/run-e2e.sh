@@ -189,9 +189,23 @@ start_service gateway               GATEWAY_PORT               3000 gateway
 echo
 echo "${BOLD}Phase 3 — suites${OFF}"
 
-# label | base url | path — auth first, since the rest trust its tokens
+# Auth first, since the rest trust its tokens. It runs against the production login
+# limit (5 per 15 minutes): auth-rbac asserts the sixth attempt is refused.
+run_suite "auth+rbac" "http://localhost:3001" bun run apps/auth-service/test/auth-rbac.e2e.ts
+
+# Every later suite registers and logs in real accounts from one address, which the
+# production limit would throttle. Restart auth with the limit raised (LOGIN_RATE_LIMIT_MAX,
+# read by auth-service config). Only possible when this script started auth itself.
+AUTH_PID=$(ss -lptnH "sport = :3001" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
+if printf '%s\n' "${STARTED_PIDS[@]:-}" | grep -qx "$AUTH_PID"; then
+  kill "$AUTH_PID" 2>/dev/null; sleep 2
+  LOGIN_RATE_LIMIT_MAX="${E2E_LOGIN_RATE_LIMIT_MAX:-1000}" start_service auth-service AUTH_SERVICE_PORT 3001 "auth (login limit raised)"
+else
+  echo "${YELLOW}  auth was not started by this run: login limit unchanged, suites that log in many accounts may be throttled${OFF}"
+fi
+
+# label | base url | path
 for suite in \
-  "auth+rbac|http://localhost:3001|apps/auth-service/test/auth-rbac.e2e.ts" \
   "profiles+rro|http://localhost:3002|apps/user-provider-service/test/profiles-rro.e2e.ts" \
   "profile scoping|http://localhost:3002|apps/user-provider-service/test/profile-scoping.e2e.ts" \
   "compliance|http://localhost:3002|apps/user-provider-service/test/compliance.e2e.ts" \
@@ -207,6 +221,7 @@ for suite in \
   "biomarkers|http://localhost:3004|apps/ai-content-service/test/biomarkers.e2e.ts" \
   "report sections|http://localhost:3004|apps/ai-content-service/test/report-sections.e2e.ts" \
   "marker domain+config|http://localhost:3004|apps/ai-content-service/test/marker-domain.e2e.ts" \
+  "domain engine|http://localhost:3004|apps/ai-content-service/test/domain-engine.e2e.ts" \
   "usage metering|http://localhost:3004|apps/ai-content-service/test/usage.e2e.ts" \
   "booking profiles+invite|http://localhost:3003|apps/booking-service/test/booking-profile.e2e.ts" \
   "payments rbac|http://localhost:3005|apps/payment-service/test/payments-rbac.e2e.ts" \
@@ -222,6 +237,10 @@ done
 [[ -f apps/ai-content-service/test/rro-domain-config.test.ts ]] && \
   run_suite "rro domain config" "http://localhost:3004" \
     bun test apps/ai-content-service/test/rro-domain-config.test.ts
+
+[[ -f apps/ai-content-service/test/domain-engine.test.ts ]] && \
+  run_suite "domain engine unit" "http://localhost:3004" \
+    bun test apps/ai-content-service/test/domain-engine.test.ts
 
 [[ -f apps/ai-content-service/test/functional-intake.test.ts ]] && \
   run_suite "functional intake" "http://localhost:3004" \

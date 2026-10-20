@@ -38,7 +38,7 @@ import { type OpenApiFragment, bodyDoc, documented, errorDoc, okDoc } from './sw
 
 const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: config.LOGIN_RATE_LIMIT_MAX,
   keyPrefix: 'login',
 });
 

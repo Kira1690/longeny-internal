@@ -125,6 +125,11 @@ export type GatewayConfig = z.infer<typeof gatewayConfigSchema>;
 export const authConfigSchema = requireDeployedSecrets(
   baseConfigShape.extend({
     AUTH_SERVICE_PORT: z.coerce.number().default(3001),
+    // Attempts per 15 minutes per IP, shared by login / forgot-password /
+    // reset-password. Production keeps 5. The e2e runner raises it because a
+    // suite that registers and logs in dozens of real accounts from one address
+    // would otherwise be throttled by the very limiter it is not testing.
+    LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(5),
     AUTH_DATABASE_URL: z.string().min(1),
     JWT_ACCESS_SECRET: z.string().min(1),
     JWT_REFRESH_SECRET: z.string().min(1),

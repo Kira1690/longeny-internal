@@ -19,6 +19,7 @@ import { RecommendationController } from '../controllers/recommendation.controll
 import { ReportSectionsController } from '../controllers/report-sections.controller.js';
 import { ReportController } from '../controllers/report.controller.js';
 import { RroAiController } from '../controllers/rro-ai.controller.js';
+import { RroDomainController } from '../controllers/rro-domain.controller.js';
 import { SchedulingController } from '../controllers/scheduling.controller.js';
 import { SessionController } from '../controllers/session.controller.js';
 import { db } from '../db/index.js';
@@ -69,6 +70,7 @@ import { createRecommendationRoutes } from './recommendation.routes.js';
 import { createReportSectionsRoutes } from './report-sections.routes.js';
 import { createReportRoutes } from './report.routes.js';
 import { createRroAiRoutes } from './rro-ai.routes.js';
+import { createRroDomainRoutes } from './rro-domain.routes.js';
 import { createSchedulingRoutes } from './scheduling.routes.js';
 import { createSessionRoutes } from './session.routes.js';
 
@@ -159,6 +161,7 @@ export function createRoutes(reader: ReportReader | null = null) {
   const notificationController = new NotificationController(notificationService);
   const intakeController = new IntakeController(intakeService, profileAccessService);
   const rroAiController = new RroAiController(rroAiService, profileAccessService);
+  const rroDomainController = new RroDomainController(profileAccessService);
 
   return new Elysia()
     .use(createOnboardingRoutes(onboardingController))
@@ -179,5 +182,6 @@ export function createRoutes(reader: ReportReader | null = null) {
     .use(createSchedulingRoutes(schedulingController))
     .use(createNotificationRoutes(notificationController))
     .use(createIntakeRoutes(intakeController))
-    .use(createRroAiRoutes(rroAiController));
+    .use(createRroAiRoutes(rroAiController))
+    .use(createRroDomainRoutes(rroDomainController));
 }

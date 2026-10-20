@@ -1,4 +1,5 @@
 import type {
+  DomainClassification,
   FunctionalAssessment,
   ReferenceTier,
   ReportPageMethod,
@@ -612,6 +613,14 @@ export const rro_classifications = pgTable(
     transitioned: boolean('transitioned').default(false).notNull(),
     not_transitioned_reason: varchar('not_transitioned_reason', { length: 60 }),
     latency_ms: integer('latency_ms'),
+    /** Domain engine only (V-W11-6): the full DomainClassification. Null on legacy rows. */
+    domain_scores: jsonb('domain_scores').$type<DomainClassification>(),
+    /** Domain engine only: the overall state it suggests. Never applied to rro_state by this table. */
+    suggested_state: rroStateEnum('suggested_state'),
+    /** Version of the RRO domain config the scores were derived under. */
+    config_version: varchar('config_version', { length: 40 }),
+    /** Version of the evidence rules the scores were derived under. */
+    rules_version: varchar('rules_version', { length: 40 }),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({

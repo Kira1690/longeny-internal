@@ -91,6 +91,10 @@ export class ReadingsService {
   // ── Shaping ──
 
   private async referencesFor(codes: string[]): Promise<ReferenceInput[]> {
+    return ReadingsService.referencesFor(codes);
+  }
+
+  private static async referencesFor(codes: string[]): Promise<ReferenceInput[]> {
     if (codes.length === 0) return [];
     const rows = await db
       .select()
@@ -109,6 +113,15 @@ export class ReadingsService {
     refs: readonly ReferenceInput[],
     subject: Subject,
   ): BenchmarkResult {
+    return ReadingsService.benchmarkRow(row, refs, subject, this.dictionary);
+  }
+
+  private static benchmarkRow(
+    row: BiomarkerReadingRow,
+    refs: readonly ReferenceInput[],
+    subject: Subject,
+    dictionary: MarkerDictionary,
+  ): BenchmarkResult {
     return benchmark(
       {
         markerCode: row.marker_code,
@@ -125,8 +138,44 @@ export class ReadingsService {
       },
       refs,
       subject,
-      (code, value, unit) => this.dictionary.normalise(code, value, unit),
+      (code, value, unit) => dictionary.normalise(code, value, unit),
     );
+  }
+
+  /**
+   * Every CONFIRMED, current reading of a profile with its benchmark, no access check: the
+   * caller (the domain engine wrapper) has already scoped the profile. Same row filters and
+   * same `benchmark()` call as `benchmarks()`: a superseded reading and one on a removed
+   * report never appear. Proposed and rejected readings are left out; only a clinician's
+   * confirmation lets a value feed a score.
+   */
+  static async confirmedWithBenchmarks(
+    profileId: string,
+    subject: Subject,
+    dictionary: MarkerDictionary,
+  ): Promise<{ row: BiomarkerReadingRow; benchmark: BenchmarkResult }[]> {
+    const rows = await db
+      .select()
+      .from(biomarker_readings)
+      .where(
+        and(
+          eq(biomarker_readings.profile_id, profileId),
+          eq(biomarker_readings.status, 'confirmed'),
+          ReadingsService.current,
+          ReadingsService.reportKept,
+        ),
+      )
+      .orderBy(
+        sql`${biomarker_readings.measured_at} DESC NULLS LAST`,
+        desc(biomarker_readings.created_at),
+      );
+    const refs = await ReadingsService.referencesFor([
+      ...new Set(rows.map((r) => r.marker_code).filter((c): c is string => c !== null)),
+    ]);
+    return rows.map((row) => ({
+      row,
+      benchmark: ReadingsService.benchmarkRow(row, refs, subject, dictionary),
+    }));
   }
 
   private shape(row: BiomarkerReadingRow, refs: readonly ReferenceInput[], subject: Subject) {

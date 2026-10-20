@@ -6,7 +6,12 @@ file first, then the files it points to, then start. Do not re-plan.
 ## Ground rules (non-negotiable)
 1. Everything is built in **`longeny-internal/` only**. Never touch `BraveLabs/`, never deploy,
    never SSH to the dev box, never create Trello cards.
-2. Real Postgres / Redis / SMTP / LocalStack S3 in tests, no mocks. Containers: `w7pg`,
+2. **Testing improvement principle** (`prep/testing/README.md`, first section) is binding from
+   Week 11: zero mock, zero stub, zero seeding; real login tokens; DB evidence and
+   cross-check for every write; side-effect rows verified; full negative matrix per route.
+   New card **V-W11-9** (after V-W11-7, before Week 12): convert the Week 7–10 suites' setup
+   to real API calls (register → login → create profile) and remove locally signed tokens.
+   Real Postgres / Redis / SMTP / LocalStack S3 in tests, no mocks. Containers: `w7pg`,
    `w7redis`, `w7mail`, `w8s3`. Suites run through `./scripts/run-e2e.sh`; add every new suite
    to it.
 3. AWS: never the machine's `~/.aws`. Local `.env` keeps placeholder keys and
