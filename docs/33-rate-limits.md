@@ -27,7 +27,7 @@ X-RateLimit-Reset: 1792520213743
 
 ## Where limits are defined
 
-ONE module, `packages/middleware/src/rate-limit-policy.ts`. Every limiter in user-provider, auth and ai-content is `rateLimit(limit('<key>'))`; the keys and numbers are the table below, and `apps/user-provider-service/test/rate-limits.test.ts` fails if this table and the code disagree. The limiter itself is `packages/middleware/src/rate-limit.ts`; the Redis key rule (`ratelimit:<key>:account:<id>` or `ratelimit:<key>:ip:<address>`) is the single exported function `rateLimitKey`, and the address is decided by the single exported function `clientAddress`.
+ONE module, `packages/middleware/src/rate-limit-policy.ts`. Every limiter in user-provider, auth and ai-content is `rateLimit(limit('<key>'))`; the keys and numbers are the table below, and `apps/user-provider-service/test/rate-limits.test.ts` fails if this table and the code disagree. The limiter itself is `packages/middleware/src/rate-limit.ts`; the Redis key rule (`ratelimit:<key>:account:<id>`, `ratelimit:<key>:ip:<address>` or, for HMAC service routes, `ratelimit:<key>:service:<name>`) is the single exported function `rateLimitKey`, and the address is decided by the single exported function `clientAddress`.
 
 Not in the registry (kept as they were): `login` (login / forgot-password / reset-password, 5 per 15 minutes per address, `LOGIN_RATE_LIMIT_MAX`) and the gateway's own `gateway` budget (100 per minute per address, `RATE_LIMIT_MAX_REQUESTS` / `RATE_LIMIT_WINDOW_MS`).
 
@@ -126,6 +126,8 @@ Production leaves all of these unset.
 | `intake` | 60 | 60 s | account | every request | write | earlier | Intake submission is the input to a paid model call. |
 | `ai-content.read` | 120 | 60 s | account | every request | read | V-W13-7 | Document, session and notification reads. |
 | `ai-content.write` | 30 | 60 s | account | writes only | write | V-W13-7 | Writes change clinical or account state and may send mail: 30 a minute is far above a person, far below a script. |
+| `internal-ai.classify` | 60 | 60 s | service | every request | ai | V-W13-7 | Service call, a model call per request: 60 a minute per calling service. |
+| `internal-ai.summary` | 60 | 60 s | service | every request | ai | V-W13-7 | Service call, a model call per request: 60 a minute per calling service. |
 | `rro-ai.read` | 60 | 60 s | account | every request | read | V-W13-7 | Stored classification and summary reads. |
 
 ## Every route
@@ -444,8 +446,8 @@ Generated from the compiled route tables of the running code (`bun run scripts/a
 | `POST /intake` | `intake` | 60/1 min | account | yes (`intake`) |
 | `GET /intake/:profileId` | `intake` | 60/1 min | account | yes (`intake`) |
 | `GET /intake/:profileId/history` | `intake` | 60/1 min | account | yes (`intake`) |
-| `POST /internal/ai/classify` | none | HMAC-signed service call: exempt by design | - | exempt |
-| `POST /internal/ai/summary` | none | HMAC-signed service call: exempt by design | - | exempt |
+| `POST /internal/ai/classify` | `internal-ai.classify` | 60/1 min | service | **NO** |
+| `POST /internal/ai/summary` | `internal-ai.summary` | 60/1 min | service | **NO** |
 | `GET /rro/:profileId/classification` | `rro-ai.read` | 60/1 min | account | **NO** |
 | `GET /rro/:profileId/summary` | `rro-ai.read` | 60/1 min | account | **NO** |
 | `POST /profiles/:profileId/rro/domain-classification` | `rro.domain_classification` | 30/1 min | account | yes (`rro.domain_classification`) |
@@ -494,7 +496,8 @@ Generated from the compiled route tables of the running code (`bun run scripts/a
 * Before this card, 125 user-provider, 72 ai-content and 21 auth routes (outside health, docs and `/internal`) had no limiter. The Week 10 to 13 clinical routes all had a **read** budget (60 or 120 per minute) that also counted their writes; none had a smaller write budget. They now do (30 per minute per router), so a script cannot raise red flags, change a care team or approve plans at 120 a minute.
 * The user-provider account routes (`/users/me`, GDPR export and erasure), providers, marketplace, admin, progress and provider onboarding, auth `register`, `refresh`, `logout`, `google`, `verify-email`, `change-password`, the role routes (`/auth/roles`, `/auth/users/:id/roles`) and the legacy ai-content surfaces (`/ai/*`, `/documents/*`, report reads and writes) had none.
 * AI-triggering routes: care plan draft (6), outcome review narrative (6), section generation (10), biomarker extraction (10), domain classification (30) already had one; the legacy `/ai/*` model routes (knowledge-base upload, patient query, matching, document generation, embeddings) now have 10 per minute per account, onboarding and post-onboarding conversation turns 20.
-* The `/internal/ai/classify` and `/internal/ai/summary` routes make a model call per request and are HMAC-only: exempt from the account limiter by design (there is no account), protected by the signature and by the callers.
+* The `/internal/ai/classify` and `/internal/ai/summary` routes make a model call per request and are HMAC-only. There is no account, so they are counted **per calling service** (G157): 60 a minute each, keyed on `X-Service-Name` (`ratelimit:internal-ai.classify:service:<name>`). The key is read only AFTER the signature verified, so an unsigned or mis-signed request is a 401 that never reaches the limiter and cannot choose or spend a bucket (a verified call always has a name; the fallback bucket `unknown-service` exists for completeness). A refusal is the standard 429 with `Retry-After`, and every one is **logged**: a warn line (`Service rate limit hit`: service, route, count, max) and one `phi_access_log` row in ai-content (`action rate_limited`, actor `system:<service>`, status 429, `purpose rate_limit:<key>`, no body, no profile). Find them with `SELECT * FROM phi_access_log WHERE action = 'rate_limited'`. Overrides: `LIMITS_INTERNAL_AI_CLASSIFY_MAX`, `LIMITS_INTERNAL_AI_SUMMARY_MAX` (+ `_WINDOW_MS`); `LIMITS_MULTIPLIER` applies. Suite: `apps/ai-content-service/test/internal-ai-limit.e2e.ts`.
+* `/internal/embeddings/generate` is still exempt (open as G157's remainder).
 
 ## Known limits of this protection
 

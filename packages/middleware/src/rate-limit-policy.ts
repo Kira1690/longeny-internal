@@ -31,7 +31,7 @@ import type { RateLimitConfig } from './rate-limit.js';
 export interface LimitPolicy {
   max: number;
   windowMs: number;
-  by: 'ip' | 'account';
+  by: 'ip' | 'account' | 'service';
   methods?: 'all' | 'writes';
   /** False for budgets an older suite asserts at the production number. */
   relaxable: boolean;
@@ -200,6 +200,19 @@ export const LIMIT_POLICIES = {
   intake: P(60, 'write', 'Intake submission is the input to a paid model call.'),
   'ai-content.read': R(120, 'read', 'Document, session and notification reads.'),
   'ai-content.write': R(30, 'write', WRITE, { methods: 'writes' }),
+  // HMAC-only routes: one model call per request, counted per calling SERVICE (G157).
+  'internal-ai.classify': R(
+    60,
+    'ai',
+    'Service call, a model call per request: 60 a minute per calling service.',
+    { by: 'service' },
+  ),
+  'internal-ai.summary': R(
+    60,
+    'ai',
+    'Service call, a model call per request: 60 a minute per calling service.',
+    { by: 'service' },
+  ),
   'rro-ai.read': R(60, 'read', 'Stored classification and summary reads.'),
 } satisfies Record<string, LimitPolicy>;
 

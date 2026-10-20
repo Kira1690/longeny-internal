@@ -15,13 +15,28 @@ export interface RateLimitConfig {
    * escape its own by changing address. Falls back to IP when the request is
    * not authenticated.
    */
-  by?: 'ip' | 'account';
+  by?: 'ip' | 'account' | 'service';
+  /**
+   * Called once for each refused request, just before the 429 is raised (G157). A failure here
+   * is swallowed: the refusal is what matters, and it must not turn into a 500.
+   */
+  onLimited?: (info: LimitedRequest) => void | Promise<void>;
   /**
    * Which requests count. `'all'` (default) counts every request; `'writes'` counts only
    * POST / PUT / PATCH / DELETE, so one router can carry a read budget and a (smaller) write
    * budget side by side without the writes starving the reads.
    */
   methods?: 'all' | 'writes';
+}
+
+/** What `onLimited` is told: enough to log a refusal without touching the request body. */
+export interface LimitedRequest {
+  request: Request;
+  keyPrefix: string;
+  /** Requests counted in the window, this one included. */
+  count: number;
+  max: number;
+  retryAfterSeconds: number;
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -43,11 +58,20 @@ export function clientAddress(request: Request): string {
 }
 
 /**
- * The Redis key a request is counted under. `account` falls back to the address when the request
+ * The Redis key a request is counted under. `service` is the calling service of an HMAC-signed
+ * request (`requestCtx.serviceName`, set only AFTER the signature verified, so an unsigned caller
+ * cannot choose a bucket); without one it is the shared bucket `unknown-service`. `account` falls back to the address when the request
  * carries no identity (a limiter placed before authentication, or an unauthenticated caller).
  * Exported so the key rule has one definition and a test can state it.
  */
-export function rateLimitKey(request: Request, keyPrefix: string, by: 'ip' | 'account'): string {
+export function rateLimitKey(
+  request: Request,
+  keyPrefix: string,
+  by: 'ip' | 'account' | 'service',
+): string {
+  if (by === 'service') {
+    return `ratelimit:${keyPrefix}:service:${requestCtx(request).serviceName || 'unknown-service'}`;
+  }
   const accountId = by === 'account' ? requestCtx(request).userId || undefined : undefined;
   return `ratelimit:${keyPrefix}:${accountId ? `account:${accountId}` : `ip:${clientAddress(request)}`}`;
 }
@@ -58,7 +82,7 @@ export interface RateLimitMeta {
   keyPrefix: string;
   max: number;
   windowMs: number;
-  by: 'ip' | 'account';
+  by: 'ip' | 'account' | 'service';
   methods: 'all' | 'writes';
 }
 
@@ -67,7 +91,7 @@ export interface RateLimitMeta {
  * Counts with INCR + EXPIRE per key.
  */
 export const rateLimit = (config: RateLimitConfig) => {
-  const { windowMs, max, keyPrefix = 'global', by = 'ip', methods = 'all' } = config;
+  const { windowMs, max, keyPrefix = 'global', by = 'ip', methods = 'all', onLimited } = config;
   const windowSeconds = Math.ceil(windowMs / 1000);
 
   const redis = new Redis({
@@ -153,6 +177,19 @@ export const rateLimit = (config: RateLimitConfig) => {
 
     if (current > max) {
       set.headers['Retry-After'] = String(Math.max(1, ttl));
+      if (onLimited) {
+        try {
+          await onLimited({
+            request,
+            keyPrefix,
+            count: current,
+            max,
+            retryAfterSeconds: Math.max(1, ttl),
+          });
+        } catch {
+          // never turn a refusal into a 500
+        }
+      }
       throw new TooManyRequestsError('Too many requests', ttl);
     }
   };

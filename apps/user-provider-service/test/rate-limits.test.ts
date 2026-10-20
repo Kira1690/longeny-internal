@@ -169,6 +169,21 @@ describe('the key function (G42 / V-W14-2 changes clientAddress and nothing else
     );
   });
 
+  test('service budget: keyed on the verified service name; none means the shared unknown bucket (G157)', () => {
+    const a = req();
+    requestCtx(a).serviceName = 'user-provider-service';
+    expect(rateLimitKey(a, 'internal-ai.classify', 'service')).toBe(
+      'ratelimit:internal-ai.classify:service:user-provider-service',
+    );
+    expect(rateLimitKey(req(), 'internal-ai.classify', 'service')).toBe(
+      'ratelimit:internal-ai.classify:service:unknown-service',
+    );
+    // a claimed header is not an identity: only the verified context counts
+    expect(
+      rateLimitKey(req({ 'X-Service-Name': 'forged' }), 'internal-ai.classify', 'service'),
+    ).toBe('ratelimit:internal-ai.classify:service:unknown-service');
+  });
+
   test('two accounts never share a counter; the prefix separates budgets', () => {
     const a = req();
     const b = req();
@@ -184,7 +199,7 @@ describe('docs/33 states the registry', () => {
   const rows = new Map<string, string[]>();
   for (const line of doc.split('\n')) {
     const m =
-      /^\| `([^`]+)` \| (\d+) \| (\d+) s \| (ip|account) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|/.exec(
+      /^\| `([^`]+)` \| (\d+) \| (\d+) s \| (ip|account|service) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|/.exec(
         line,
       );
     if (m)
