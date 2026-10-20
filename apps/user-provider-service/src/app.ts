@@ -26,6 +26,7 @@ import { ProgressController } from './controllers/progress.controller.js';
 import { ProviderController } from './controllers/provider.controller.js';
 import { RedFlagController } from './controllers/red-flag.controller.js';
 import { RroConfirmController } from './controllers/rro-confirm.controller.js';
+import { TransitionReviewController } from './controllers/transition-review.controller.js';
 // Controllers
 import { UserController } from './controllers/user.controller.js';
 import { AdherenceService } from './services/adherence.service.js';
@@ -38,6 +39,7 @@ import { ClinicianNoteService } from './services/clinician-note.service.js';
 import { RedFlagService } from './services/red-flag.service.js';
 import { RroConfirmService } from './services/rro-confirm.service.js';
 import { RroDomainService } from './services/rro-domain.service.js';
+import { TransitionReviewService } from './services/transition-review.service.js';
 
 // Routes
 import { buildRoutes } from './routes/index.js';
@@ -68,8 +70,15 @@ export function createApp() {
   const carePlanController = new CarePlanController(new CarePlanService(profileService));
   const careTeam = new CareTeamService();
   const careTeamController = new CareTeamController(careTeam, profileService);
+  const transitionReview = new TransitionReviewService();
+  const transitionReviewController = new TransitionReviewController(transitionReview);
   const rroConfirmController = new RroConfirmController(
-    new RroConfirmService(careTeam, profileService, new RroDomainService(profileService)),
+    new RroConfirmService(
+      careTeam,
+      profileService,
+      new RroDomainService(profileService),
+      transitionReview,
+    ),
   );
   const redFlagController = new RedFlagController(new RedFlagService(mailerService));
 
@@ -198,6 +207,7 @@ export function createApp() {
         careTracking: careTrackingController,
         rroConfirm: rroConfirmController,
         redFlag: redFlagController,
+        transitionReview: transitionReviewController,
         profileService,
       }),
     );

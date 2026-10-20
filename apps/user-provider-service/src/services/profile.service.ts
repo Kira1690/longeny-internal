@@ -600,6 +600,16 @@ export class ProfileService {
       source?: string;
       goal?: string;
       metadata?: Record<string, unknown>;
+      /** V-W12-6: the transition review the lead saw; stored on the transition row. */
+      reviewSnapshot?: unknown;
+      /** V-W12-6: the lead confirmed a stage the review did not support. */
+      overrideOfReview?: boolean;
+      /**
+       * Carry-forward D19, passed only by the lead's confirm: while a red flag is open,
+       * optimise may fall back to reverse in one step, and that one move is not refused by the
+       * clinical-review gate (it is the answer to the flag).
+       */
+      redFlagStepBack?: boolean;
     },
     /** Run inside the caller's transaction (the physician confirm), otherwise on its own. */
     tx?: DbTx,
@@ -623,13 +633,25 @@ export class ProfileService {
         .for('update')
         .limit(1);
       // Framework section 8: no routine stage change while a red flag is open, whoever asks.
-      if (current) await assertNoOpenRedFlags(q, data.profileId);
+      // The one exception is D19: the lead's step back from optimise to reverse under an open flag.
       const fromState = current?.current_state ?? null;
+      let openFlagStepBack = false;
+      if (current) {
+        if (
+          data.redFlagStepBack === true &&
+          data.source === 'clinician' &&
+          fromState === 'optimise' &&
+          data.toState === 'reverse'
+        ) {
+          openFlagStepBack = (await openRedFlags(q, data.profileId)).length > 0;
+        }
+        if (!openFlagStepBack) await assertNoOpenRedFlags(q, data.profileId);
+      }
 
       if (
         fromState &&
         fromState !== data.toState &&
-        !isValidRroTransition(fromState, data.toState)
+        !isValidRroTransition(fromState, data.toState, { openRedFlag: openFlagStepBack })
       ) {
         throw new UnprocessableEntityError(
           `RRO state cannot move from '${fromState}' to '${data.toState}'`,
@@ -671,6 +693,8 @@ export class ProfileService {
           reason: data.reason ?? null,
           source: data.source ?? 'system',
           metadata: data.metadata ?? null,
+          review_snapshot: data.reviewSnapshot ?? null,
+          override_of_review: data.overrideOfReview ?? false,
         })
         .returning();
       if (!transition) throw new Error('rro_transition insert returned no row');
@@ -764,7 +788,8 @@ export class ProfileService {
           currentState: current.current_state,
         };
       }
-      if (!isValidRroTransition(current.current_state, target)) {
+      // D19: with a flag open, optimise may fall back to reverse in one step.
+      if (!isValidRroTransition(current.current_state, target, { openRedFlag: flagged })) {
         // A flagged profile is still flagged: say the suggestion was not placed, do not fail.
         if (flagged) {
           return {

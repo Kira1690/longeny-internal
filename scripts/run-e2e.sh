@@ -362,6 +362,7 @@ for suite in \
   "check-ins+reminders|http://localhost:3002|apps/user-provider-service/test/check-ins.e2e.ts" \
   "adherence+outcomes|http://localhost:3002|apps/user-provider-service/test/adherence.e2e.ts" \
   "red flags|http://localhost:3002|apps/user-provider-service/test/red-flags.e2e.ts" \
+  "transition review|http://localhost:3002|apps/user-provider-service/test/transition-review.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
   "ai guardrails|http://localhost:3004|apps/ai-content-service/test/guardrails.e2e.ts" \
@@ -423,6 +424,10 @@ run_suite "ai-content unit tests" "http://localhost:3004" \
 [[ -f apps/user-provider-service/test/red-flags.test.ts ]] && \
   run_suite "red flags unit" "http://localhost:3002" \
     bun test apps/user-provider-service/test/red-flags.test.ts
+
+[[ -f apps/user-provider-service/test/transition-criteria.test.ts ]] && \
+  run_suite "transition criteria unit" "http://localhost:3002" \
+    bun test apps/user-provider-service/test/transition-criteria.test.ts
 
 [[ -f apps/booking-service/test/calendar-oauth-state.test.ts ]] && \
   run_suite "calendar oauth state" "http://localhost:3003" \

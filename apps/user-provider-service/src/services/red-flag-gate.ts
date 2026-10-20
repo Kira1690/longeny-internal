@@ -157,7 +157,8 @@ export async function syncReviewState(
   if (
     state.current_state !== 'reverse' &&
     state.suggested_state !== 'reverse' &&
-    isValidRroTransition(state.current_state, 'reverse')
+    // D19: an open flag makes Reverse reachable from optimise in one step.
+    isValidRroTransition(state.current_state, 'reverse', { openRedFlag: true })
   ) {
     set.suggested_state = 'reverse';
     set.suggested_by = 'rules';

@@ -6,6 +6,8 @@ import {
   type RroDomainScore,
   type RroDomainStatus,
   type RroState,
+  type TransitionReview,
+  reviewSupportsTarget,
 } from '@longeny/types';
 import { ServiceCallError, createLogger, createServiceClient } from '@longeny/utils';
 import type { RroConfirmInput } from '@longeny/validators';
@@ -13,15 +15,17 @@ import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { config } from '../config/index.js';
 import { db } from '../db/index.js';
-import { rro_domain_state, rro_state } from '../db/schema.js';
+import { care_team_audit, rro_domain_state, rro_state } from '../db/schema.js';
 import type { CareTeamActor, CareTeamService } from './care-team.service.js';
 import type { ProfileService } from './profile.service.js';
 import {
   assertNoOpenRedFlags,
   isClinicalReviewRequired,
+  openRedFlags,
   recordBlockedAttempt,
 } from './red-flag-gate.js';
 import type { RroDomainService } from './rro-domain.service.js';
+import type { TransitionReviewService } from './transition-review.service.js';
 
 const logger = createLogger('rro-confirm');
 
@@ -90,6 +94,7 @@ export class RroConfirmService {
     private readonly careTeam: CareTeamService,
     private readonly profileService: ProfileService,
     private readonly rroDomain: RroDomainService,
+    private readonly transitionReview: TransitionReviewService,
     private readonly aiContent: ClassificationClient = createServiceClient(
       'user-provider-service',
       config.AI_CONTENT_SERVICE_URL,
@@ -198,9 +203,29 @@ export class RroConfirmService {
     // Framework section 8: a stage decision waits for the red flag to be cleared. Checked
     // before the call to ai-content (nothing to fetch for a refused request), and again under
     // the lock below.
-    await assertNoOpenRedFlags(db, profileId);
+    // Exception (D19): the lead's step back from optimise to reverse is the answer to an open flag.
+    const [stateNow] = await db
+      .select({ current_state: rro_state.current_state })
+      .from(rro_state)
+      .where(eq(rro_state.profile_id, profileId))
+      .limit(1);
+    if (!(stateNow?.current_state === 'optimise' && input.state === 'reverse')) {
+      await assertNoOpenRedFlags(db, profileId);
+    }
     const classification = await this.fetchClassification(profileId, input.classificationId);
     const { decisions, modified } = this.mergeDomains(classification, input.domains);
+
+    // The review the lead is deciding against (V-W12-6). Computed before the transaction so a
+    // slow ai-content cannot hold a lock; when ai-content cannot answer, the confirm still works
+    // (it never needed ai-content without a classificationId) and the snapshot says so.
+    let review: { evaluated_at: string; review: TransitionReview } | null = null;
+    let reviewUnavailable: string | null = null;
+    try {
+      review = await this.transitionReview.compute(profileId);
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      reviewUnavailable = error.code;
+    }
 
     const result = await db.transaction(async (tx) => {
       // Serialise concurrent confirms on this profile, and judge the lead's seat again.
@@ -212,7 +237,16 @@ export class RroConfirmService {
         .limit(1);
       if (!current) throw new NotFoundError('RRO state');
       await this.careTeam.assertStillActiveLead(tx, profileId, lead.actorUserId);
-      await assertNoOpenRedFlags(tx, profileId);
+      const flagsOpen = await openRedFlags(tx, profileId);
+      const redFlagStepBack =
+        current.current_state === 'optimise' && input.state === 'reverse' && flagsOpen.length > 0;
+      if (!redFlagStepBack) await assertNoOpenRedFlags(tx, profileId);
+      if (review && review.review.current_state !== current.current_state) {
+        throw new ConflictError(
+          'The stage changed while this confirmation was being prepared; read the review again',
+          'STATE_CHANGED',
+        );
+      }
 
       const existingRows = await tx
         .select()
@@ -227,15 +261,32 @@ export class RroConfirmService {
 
       // The existing move, unchanged: taxonomy check (422), state row, transition row.
       let transitionId: string | null = null;
+      let overrideOfReview = false;
       if (stateChanged) {
+        // Intake to reverse is the first classification, not a judgement against a review.
+        overrideOfReview =
+          review !== null &&
+          current.current_state !== 'intake' &&
+          !reviewSupportsTarget(review.review, input.state);
+        const reviewSnapshot = review
+          ? { evaluated_at: review.evaluated_at, ...review.review }
+          : { unavailable: true, reason: reviewUnavailable };
         const moved = await this.profileService.recordTransition(
           {
             profileId,
             toState: input.state,
-            reason: input.reason,
+            reason: redFlagStepBack
+              ? `Open red flag ${flagsOpen.map((f) => f.id).join(', ')}: ${input.reason}`
+              : input.reason,
             source: 'clinician',
+            reviewSnapshot,
+            overrideOfReview,
+            redFlagStepBack,
             metadata: {
               via: 'physician_confirm',
+              ...(redFlagStepBack
+                ? { red_flag_step_back: true, red_flag_ids: flagsOpen.map((f) => f.id) }
+                : {}),
               actorUserId: lead.actorUserId,
               careTeamMemberId: lead.membership.id,
               classificationId: input.classificationId ?? current.suggested_classification_id,
@@ -249,6 +300,24 @@ export class RroConfirmService {
           tx,
         );
         transitionId = moved.transitionId;
+        if (overrideOfReview || redFlagStepBack) {
+          await tx.insert(care_team_audit).values({
+            membership_id: lead.membership.id,
+            profile_id: profileId,
+            action: redFlagStepBack ? 'red_flag_step_back' : 'transition_override',
+            actor_user_id: lead.actorUserId,
+            metadata: {
+              transition_id: moved.transitionId,
+              from: current.current_state,
+              to: input.state,
+              note: input.reason,
+              review_outcome: review?.review.outcome ?? null,
+              classification_id: review?.review.basis.classification_id ?? null,
+              ...(redFlagStepBack ? { red_flag_ids: flagsOpen.map((f) => f.id) } : {}),
+              override_of_review: overrideOfReview,
+            },
+          });
+        }
       } else if (current.suggested_state !== null) {
         // Same stage, but the lead has now decided: the pending suggestion is answered.
         await tx
@@ -309,7 +378,14 @@ export class RroConfirmService {
         .from(rro_domain_state)
         .where(eq(rro_domain_state.profile_id, profileId))
         .orderBy(asc(rro_domain_state.domain));
-      return { state, domains, transitionId, previousState: current.current_state, stateChanged };
+      return {
+        state,
+        domains,
+        transitionId,
+        previousState: current.current_state,
+        stateChanged,
+        overrideOfReview,
+      };
     });
 
     logger.info(
@@ -328,6 +404,7 @@ export class RroConfirmService {
       transitionId: result.transitionId,
       previousState: result.previousState,
       stateChanged: result.stateChanged,
+      overrideOfReview: result.overrideOfReview,
     };
   }
 }

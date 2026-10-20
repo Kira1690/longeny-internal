@@ -74,7 +74,22 @@ const ALLOWED_TRANSITIONS: Record<RroState, readonly RroState[]> = {
   optimise: ['restore'],
 };
 
-export function isValidRroTransition(from: RroState, to: RroState): boolean {
+/**
+ * Carry-forward D19 (framework section 11: any stage may step back; an acute flag is the one
+ * case where Reverse must be reachable from Optimise directly): while a red flag or acute domain
+ * is OPEN, `optimise` may fall back to `reverse` in one step. Without an open flag the
+ * taxonomy above is exactly as it was.
+ */
+export interface RroTransitionContext {
+  openRedFlag?: boolean;
+}
+
+export function isValidRroTransition(
+  from: RroState,
+  to: RroState,
+  context: RroTransitionContext = {},
+): boolean {
+  if (from === 'optimise' && to === 'reverse' && context.openRedFlag === true) return true;
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
 

@@ -9,7 +9,7 @@ A **red flag** is a clinical warning on one patient (a profile): a section 8 ter
 | While a flag is open | Result |
 |---|---|
 | Approve a care plan version (`POST /profiles/{id}/care-plans/{planId}/approve`) | **409 `CLINICAL_REVIEW_REQUIRED`** |
-| Confirm / change the RRO stage (`POST /profiles/{id}/rro-state/confirm`, and every internal stage transition) | **409 `CLINICAL_REVIEW_REQUIRED`** |
+| Confirm / change the RRO stage (`POST /profiles/{id}/rro-state/confirm`, and every internal stage transition) | **409 `CLINICAL_REVIEW_REQUIRED`**, with one exception: the lead's step back from `optimise` to `reverse` (see "Step back from Optimise under an open flag") |
 | Read anything, clinician notes, tasks, check-ins, draft a new care plan version, raise more flags | Work as usual |
 
 The 409 lists what is blocking, so the screen can say why:
@@ -167,9 +167,19 @@ When the classifier (rules or model) detects a section 8 term, or scores a domai
 
 * The same classification and flag is one row, however often it is delivered.
 * A flag still open from an earlier classification is not stacked a second time; once it is cleared, a new classification that finds it again raises a new one.
-* While any flag is open the suggestion is Reverse whatever the classification said. If the profile is in `optimise` the taxonomy cannot offer Reverse in one step; the flag is still recorded and `review_required` set.
+* While any flag is open the suggestion is Reverse whatever the classification said. This includes a profile in `optimise`: with a flag open Reverse is reachable from Optimise in one step (carry-forward D19, below), so the suggestion is placed (`recorded: true`). Without an open flag a suggestion of Reverse for a profile in `optimise` is refused 422 `INVALID_TRANSITION`, as before.
 
 Frontend engineers do not call this route. The lead sees the result in `GET /profiles/{id}/red-flags`.
+
+## Step back from Optimise under an open flag
+
+Framework section 11 lets any stage step back, and an acute flag (a domain scored 4, or any open red flag) is the one case where Reverse must be reachable from Optimise directly. Rule (carry-forward D19):
+
+* **With an open flag**, `optimise` to `reverse` is a permitted transition for the **lead's** `POST /profiles/{id}/rro-state/confirm`, and that one move is not refused by the clinical-review gate: it is the answer to the flag. Nothing else is opened up: `optimise` to `restore` and every other stage change stay **409 `CLINICAL_REVIEW_REQUIRED`** until the flag is cleared.
+* The transition row's `reason` is `Open red flag <flag id(s)>: <the lead's note>` and its `metadata` holds `red_flag_step_back: true` and `red_flag_ids`. A `red_flag_step_back` row is written to the care team audit (lead, transition id, flag ids, note). The flag itself stays open; the lead clears it separately.
+* The classifier suggestion route places the Reverse suggestion for a flagged profile in `optimise` instead of answering `not_reachable_from_current`.
+* **Without an open flag** the taxonomy is unchanged: `optimise` to `reverse` is 422 `INVALID_TRANSITION`. A non-lead (member, account holder) is 403.
+* `GET /profiles/{id}/rro-state/transition-review` ([24](./24-transition-criteria.md)) shows this as `step_back.target: "reverse"` with reason `open_red_flag`.
 
 ## The lead's notification
 
@@ -178,7 +188,7 @@ Every new flag, from a classifier or from a team member other than the lead, sen
 ## Audit
 
 * PHI access log: every call to the three routes above, refusals included, and the 409s on approve and confirm.
-* Care team audit (`care_team_audit`): `red_flag_raised`, `red_flag_cleared`, and `red_flag_blocked` for each refused approval, confirmation or transition (what was attempted and which flags blocked it).
+* Care team audit (`care_team_audit`): `red_flag_raised`, `red_flag_cleared`, `red_flag_step_back` (the lead's Optimise to Reverse under an open flag), and `red_flag_blocked` for each refused approval, confirmation or transition (what was attempted and which flags blocked it).
 * The flags themselves are append-only in the database: the only change a row accepts is `open` to `cleared`, once; nothing is deleted.
 
 ## Environment

@@ -1103,9 +1103,20 @@ export const rro_transition = pgTable(
     reason: text('reason'),
     source: varchar('source', { length: 50 }).default('system').notNull(), // 'clinician' | 'system' | 'patient' | 'admin'; 'ai_classifier' only in history, CHECK rro_transition_no_ai_source refuses new rows
     metadata: jsonb('metadata'),
+    /** V-W12-6: the transition review the lead was shown when this stage was confirmed (null before it existed and for non-confirm moves). */
+    review_snapshot: jsonb('review_snapshot'),
+    /** V-W12-6: true when the lead confirmed a stage the review did not support (clinical judgement, note required). */
+    override_of_review: boolean('override_of_review').default(false).notNull(),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('rro_transition_profile_idx').on(table.profile_id, table.created_at)],
+  (table) => [
+    index('rro_transition_profile_idx').on(table.profile_id, table.created_at),
+    // An override is judged against a review, so the review it was judged against must be kept.
+    check(
+      'rro_transition_override_has_snapshot',
+      sql`NOT ${table.override_of_review} OR ${table.review_snapshot} IS NOT NULL`,
+    ),
+  ],
 );
 
 // Per-domain status for a profile: one row per profile per domain. A domain with

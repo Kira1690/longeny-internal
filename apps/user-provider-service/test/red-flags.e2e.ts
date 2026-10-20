@@ -1202,7 +1202,7 @@ section(
 }
 
 section(
-  '8d. A suggestion without flags is unchanged; a flagged profile that cannot be offered Reverse is still flagged',
+  '8d. A suggestion without flags is unchanged; a flagged profile in optimise is offered Reverse directly (D19)',
 );
 {
   r = await hmac('POST', SUGGEST, {
@@ -1239,17 +1239,20 @@ section(
     redFlags: [{ code: 'major_deterioration', matched: 'collapsed at home' }],
   });
   check(
-    'flag from optimise -> 200, suggestion not placed (the taxonomy steps back one at a time)',
+    'flag from optimise -> 200, the Reverse suggestion IS placed (D19: an open flag makes Reverse reachable from optimise)',
     r.status === 200 &&
-      r.body.data?.recorded === false &&
-      r.body.data?.reason === 'not_reachable_from_current' &&
+      r.body.data?.recorded === true &&
+      r.body.data?.suggestedState === 'reverse' &&
       r.body.data?.redFlags?.raised === 1,
     r.body.data,
   );
   const s = await stateRow(PO);
   check(
-    'PO: flagged, review_required, still optimise, no suggestion',
-    s.review_required === true && s.current_state === 'optimise' && s.suggested_state === null,
+    'PO: flagged, review_required, still optimise, Reverse pending (the stage moves only on the lead’s confirm)',
+    s.review_required === true &&
+      s.current_state === 'optimise' &&
+      s.suggested_state === 'reverse' &&
+      s.suggested_classification_id === clsO,
     s,
   );
   r = await http('POST', `/profiles/${PO}/rro-state/confirm`, p1.token, {
