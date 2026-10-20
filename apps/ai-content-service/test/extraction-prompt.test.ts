@@ -11,16 +11,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readingExtractionOutputSchema } from '@longeny/validators';
 import { getDictionary } from '../src/services/biomarkers/dictionary.js';
-import {
-  createFakeExtractionModel,
-  parseJsonObject,
-} from '../src/services/biomarkers/extraction-model.js';
+import { validateModelOutput } from '../src/services/biomarkers/extraction-logic.js';
+import { parseJsonObject } from '../src/services/biomarkers/extraction-model.js';
 import {
   EXTRACTION_PROMPT_VERSION,
   buildSystemPrompt,
 } from '../src/services/biomarkers/extraction-prompt.js';
-import { createExtractionService } from '../src/services/biomarkers/extraction.service.js';
-import type { ExistingReading, NewReading } from '../src/services/biomarkers/extraction.service.js';
 import { checkReading } from '../src/services/biomarkers/shared-checks.js';
 import type { ReportPageInput } from '../src/services/biomarkers/types.js';
 
@@ -104,37 +100,14 @@ describe('a canned reply for a page with value and unit run together', () => {
     expect(() => parseJsonObject('{ "contract": ')).toThrow();
   });
 
-  test('a reply that invents a range or edits the snippet is dropped and declared', async () => {
-    const bad = {
+  test('a reply that invents a range or edits the snippet is dropped and declared', () => {
+    const bad = readingExtractionOutputSchema.parse({
       ...reply,
       readings: [{ ...reply.readings[0], snippet: 'GLYCOSYLATED HEMOGLOBIN, HbA1c 8.90 %  High' }],
-    };
-    const rows: NewReading[] = [];
-    const service = createExtractionService({
-      store: {
-        loadPages: async () => [page],
-        storeNew: async (_id, build) => {
-          rows.push(...build([] as ExistingReading[]));
-        },
-      },
-      dictionary,
-      model: createFakeExtractionModel({ answer: () => bad as never }),
-      loadReport: async () => ({
-        id: 'r1',
-        profile_id: 'p1',
-        processing_status: 'read',
-        rro_state_at_upload: null,
-      }),
-      audit: async () => {},
     });
-    const s = await service.extractReport({
-      documentId: 'r1',
-      profileId: 'p1',
-      actorAuthId: 'a1',
-      actorType: 'system',
-    });
-    expect(s.pagesFallback).toBe(1);
-    expect(rows.length).toBe(0);
-    expect(s.unreadable.join(' ')).toContain('snippet is not in the page text');
+    // The same validation the orchestrator applies to a live reply, over a recorded one.
+    const v = validateModelOutput(bad, [page], new Set([page.pageNumber]), dictionary);
+    expect(v.candidates.length).toBe(0);
+    expect(v.unreadable.join(' ')).toContain('snippet is not in the page text');
   });
 });

@@ -2,17 +2,25 @@ import { ConflictError, NotFoundError } from '@longeny/errors';
 import type { AuditEntry } from '@longeny/middleware';
 import type { RroState } from '@longeny/types';
 import { createLogger } from '@longeny/utils';
-import type { ExtractedReading } from '@longeny/validators';
-import type { biomarker_readings } from '../../db/schema.js';
+import {
+  type BuiltRows,
+  type Candidate,
+  type ExistingReading,
+  type ModelProvenance,
+  type NewReading,
+  buildNewRows,
+  routePages,
+  validateModelOutput,
+} from './extraction-logic.js';
 import type { ExtractionModel, ExtractionUsage } from './extraction-model.js';
-import { parsePages } from './parser.js';
-import { checkReading } from './shared-checks.js';
 import {
   DEFAULT_EXTRACTION_POLICY,
   type ExtractionPolicy,
   type MarkerDictionary,
   type ReportPageInput,
 } from './types.js';
+
+export type { ExistingReading, NewReading };
 
 const logger = createLogger('biomarker-extraction');
 
@@ -28,8 +36,6 @@ const logger = createLogger('biomarker-extraction');
  * model's 503: a half-extracted report would look complete.
  */
 
-export type NewReading = typeof biomarker_readings.$inferInsert;
-
 /** The report row as far as extraction needs it. Access has already been decided. */
 export interface ReportRef {
   id: string;
@@ -38,15 +44,7 @@ export interface ReportRef {
   rro_state_at_upload: RroState | null;
 }
 
-export interface ExistingReading {
-  marker_code: string | null;
-  value: string;
-  unit: string;
-  page_number: number | null;
-  source_snippet: string | null;
-}
-
-/** Persistence, so the logic above can be tested without a database. */
+/** Persistence behind the orchestrator. The decisions themselves are pure: extraction-logic.ts. */
 export interface ExtractionStore {
   loadPages(documentId: string): Promise<ReportPageInput[]>;
   /**
@@ -94,17 +92,6 @@ export interface ExtractionSummary {
   usage: ExtractionUsage;
 }
 
-const keyOf = (r: {
-  markerCode: string | null;
-  value: number;
-  unit: string;
-  page: number | null;
-  snippet: string | null;
-}) =>
-  [r.markerCode ?? '', r.value, r.unit, r.page ?? '', (r.snippet ?? '').replace(/\s+/g, ' ')].join(
-    '|',
-  );
-
 export class ExtractionService {
   constructor(private readonly deps: ExtractionDeps) {}
 
@@ -137,34 +124,17 @@ export class ExtractionService {
     }
 
     const pages = await store.loadPages(report.id);
-    const textOf = new Map(pages.map((p) => [p.pageNumber, p.text]));
-    const unreadable: string[] = [];
-    const unmapped: string[] = [];
-
-    type Candidate = { reading: ExtractedReading; method: 'parser' | 'model' };
-    const candidates: Candidate[] = [];
 
     // 1. Parser. A page whose parsed readings do not trace back to its own text is not trusted.
-    const parsed = parsePages(pages, dictionary, policy);
-    const fallbackPageNumbers = new Set<number>();
-    for (const page of parsed.pages) {
-      if (!page.readable) {
-        fallbackPageNumbers.add(page.pageNumber);
-        continue;
-      }
-      const text = textOf.get(page.pageNumber) ?? '';
-      const checks = page.readings.map((r) => ({ r, result: checkReading(r, text) }));
-      if (checks.some((c) => !c.result.ok)) {
-        fallbackPageNumbers.add(page.pageNumber);
-        continue;
-      }
-      for (const c of checks) candidates.push({ reading: c.r, method: 'parser' });
-    }
+    const { parserCandidates, fallbackPageNumbers } = routePages(pages, dictionary, policy);
+    const candidates: Candidate[] = [...parserCandidates];
+    const unreadable: string[] = [];
+    const unmapped: string[] = [];
 
     // 2. Fallback, only for the pages the parser could not read. Failure here writes nothing.
     const fallbackPages = pages.filter((p) => fallbackPageNumbers.has(p.pageNumber));
     const usage: ExtractionUsage = { inputTokens: 0, outputTokens: 0 };
-    let modelInfo: { modelId: string; promptVersion: string } | null = null;
+    let modelInfo: ModelProvenance | null = null;
 
     if (fallbackPages.length > 0) {
       const result = await model.extract(fallbackPages, dictionary, {
@@ -176,102 +146,36 @@ export class ExtractionService {
       usage.inputTokens += result.usage.inputTokens;
       usage.outputTokens += result.usage.outputTokens;
 
-      const returnedPages = new Set<number>();
-      for (const reading of result.output.readings) {
-        const text = textOf.get(reading.page);
-        if (!fallbackPageNumbers.has(reading.page) || text === undefined) {
-          unreadable.push(`${reading.printedName}: page ${reading.page} was not one that was sent`);
-          continue;
-        }
-        // The model's code is only trusted if it is on the list; otherwise the dictionary decides.
-        const byCode = reading.markerCode ? dictionary.get(reading.markerCode) : null;
-        const resolved = byCode ?? dictionary.resolve(reading.printedName);
-        const markerCode = resolved && resolved.kind === 'numeric' ? resolved.code : null;
-        const checked: ExtractedReading = { ...reading, markerCode };
-        const verdict = checkReading(checked, text);
-        if (!verdict.ok) {
-          unreadable.push(`${reading.printedName} (page ${reading.page}): ${verdict.reason}`);
-          continue;
-        }
-        returnedPages.add(reading.page);
-        candidates.push({ reading: checked, method: 'model' });
-      }
-      unmapped.push(...result.output.unmapped);
-      unreadable.push(...result.output.unreadable);
-      for (const p of fallbackPages) {
-        if (!returnedPages.has(p.pageNumber))
-          unreadable.push(`page ${p.pageNumber}: no values could be read`);
-      }
+      const validated = validateModelOutput(result.output, pages, fallbackPageNumbers, dictionary);
+      candidates.push(...validated.candidates);
+      unmapped.push(...validated.unmapped);
+      unreadable.push(...validated.unreadable);
     }
 
     // 3. Store what is new. Nothing already stored is touched.
-    const rows: NewReading[] = [];
-    let alreadyStored = 0;
-    const byMethod = { parser: 0, model: 0 };
+    let built: BuiltRows = {
+      rows: [],
+      alreadyStored: 0,
+      byMethod: { parser: 0, model: 0 },
+      unmapped: [],
+    };
     await store.storeNew(report.id, (existing) => {
-      const seen = new Set(
-        existing.map((e) =>
-          keyOf({
-            markerCode: e.marker_code,
-            value: Number(e.value),
-            unit: e.unit,
-            page: e.page_number,
-            snippet: e.source_snippet,
-          }),
-        ),
+      built = buildNewRows(
+        candidates,
+        existing,
+        {
+          profileId: report.profile_id,
+          documentId: report.id,
+          rroStateAtUpload: report.rro_state_at_upload,
+          actorAuthId: input.actorAuthId,
+          model: modelInfo,
+        },
+        dictionary,
       );
-
-      for (const { reading, method } of candidates) {
-        const key = keyOf({
-          markerCode: reading.markerCode,
-          value: reading.value,
-          unit: reading.unit,
-          page: reading.page,
-          snippet: reading.snippet,
-        });
-        if (seen.has(key)) {
-          alreadyStored++;
-          continue;
-        }
-        seen.add(key);
-
-        const normalised = reading.markerCode
-          ? dictionary.normalise(reading.markerCode, reading.value, reading.unit)
-          : null;
-        if (reading.markerCode === null) unmapped.push(reading.printedName);
-
-        rows.push({
-          profile_id: report.profile_id,
-          document_id: report.id,
-          page_number: reading.page,
-          source_snippet: reading.snippet,
-          printed_name: reading.printedName,
-          marker_code: reading.markerCode,
-          raw_value: reading.rawValue,
-          comparator: reading.comparator,
-          value: String(reading.value),
-          unit: reading.unit,
-          normalised_value: normalised ? String(normalised.value) : null,
-          normalised_unit: normalised ? normalised.unit : null,
-          lab_range_low: reading.labRange?.low == null ? null : String(reading.labRange.low),
-          lab_range_high: reading.labRange?.high == null ? null : String(reading.labRange.high),
-          lab_range_text: reading.labRange?.text ?? null,
-          measured_at: reading.measuredAt ? new Date(reading.measuredAt) : null,
-          status: 'proposed',
-          entry_method: 'extracted',
-          extraction_method: method,
-          confidence: reading.confidence.toFixed(3),
-          uncertain: reading.uncertain,
-          uncertain_reason: reading.uncertainReason,
-          model_id: method === 'model' ? (modelInfo?.modelId ?? null) : null,
-          prompt_version: method === 'model' ? (modelInfo?.promptVersion ?? null) : null,
-          rro_state_at_reading: report.rro_state_at_upload,
-          created_by_auth_id: input.actorAuthId,
-        });
-        byMethod[method]++;
-      }
-      return rows;
+      return built.rows;
     });
+    const { rows, alreadyStored, byMethod } = built;
+    unmapped.push(...built.unmapped);
 
     logger.info(
       {

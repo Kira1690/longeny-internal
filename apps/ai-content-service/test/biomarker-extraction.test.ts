@@ -1,27 +1,61 @@
 /**
- * Report → proposed readings: the checks every reading passes, and the
- * orchestrator that sends only unreadable pages to the model. In-memory store,
- * fake model, no network.
+ * Report → proposed readings: the checks every reading passes, and the pure
+ * decisions of the extraction orchestrator (page routing, validating a model
+ * reply, which rows are new). No client, no database, no stub: the inputs are
+ * the REAL dictionary, REAL parser output from the real fixture PDFs, and
+ * hand-written model replies (test data: a recorded reply is not a stub of a system).
+ *
+ * The database half (real store, real service, real Bedrock client on a dead port)
+ * is test/extraction-store.test.ts.
  *
  *   bun test apps/ai-content-service/test/biomarker-extraction.test.ts
+ *
+ * COVERAGE MAP, the 14 orchestrator tests that ran on a fake model, an in-memory
+ * store, a stub dictionary and fake callbacks -> where each is proved now.
+ * (P = this file, S = test/extraction-store.test.ts, PAID = real-pipeline.e2e only)
+ *
+ *  1  parser reads everything, model never called
+ *       P 'routing: the five real PDFs ...' (no fallback page => no model call is possible)
+ *       S 'parser-only run ...' (the service runs on the dead-port Bedrock model and succeeds,
+ *         and ai_usage has no row for the document: the model was never called)
+ *  2  only the unreadable page goes to the model; both paths store their method
+ *       P 'routing: old-order pages ...', P 'rows: provenance ...'
+ *       S 'a model-path reading ... through the real store'
+ *       PAID  the model ANSWERING for those pages: real-pipeline.e2e fallback stage
+ *  3  model reading traced to the page text is stored with model, version and tokens
+ *       P 'validate: a reading that is on the page is kept', P 'rows: provenance ...'
+ *       S 'a model-path reading ... through the real store' (model_id + prompt_version, CHECKs)
+ *       PAID  tokens, cost and the ai_usage row of an ANSWERED call (see plan/rro/real-pipeline.md)
+ *  4  fabricated model output is dropped and declared    P 'validate: fabricated ...'
+ *  5  invented code not trusted, dictionary decides      P 'validate: a code ...'
+ *  6  parsed page whose snippets do not trace -> model   P 'routing: a parsed page ...'
+ *  7  unmapped printed names reported                    P 'rows: unmapped ...', S 'parser-only run'
+ *  8  model unreachable: 503, nothing written, audit     S 'model unreachable ...'
+ *  9  re-running is safe                                 P 'rows: a second pass ...', S 'rerun ...'
+ * 10  already-stored reading skipped, new one added      P 'rows: already stored ...', S 'rerun ...'
+ * 11  report not read: 409, audited                      S 'refusals ...'
+ * 12  another profile's report: 404, audited             S 'refusals ...'
+ * 13  loader refuses: 404, audited                       S 'refusals ...'
+ * 14  success writes one audit row                       S 'parser-only run'
+ * 'with the real dictionary' (kept; its in-memory store is gone) -> P 'with the real dictionary'
  */
 import { describe, expect, test } from 'bun:test';
-import { NotFoundError, ServiceUnavailableError } from '@longeny/errors';
-import type { AuditEntry } from '@longeny/middleware';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ExtractedReading, ReadingExtractionOutput } from '@longeny/validators';
-import { createFakeExtractionModel } from '../src/services/biomarkers/extraction-model.js';
-import { EXTRACTION_PROMPT_VERSION } from '../src/services/biomarkers/extraction-prompt.js';
+import { getDictionary } from '../src/services/biomarkers/dictionary.js';
 import {
+  type Candidate,
   type ExistingReading,
-  type ExtractionStore,
-  type NewReading,
-  type ReportRef,
-  createExtractionService,
-} from '../src/services/biomarkers/extraction.service.js';
+  buildNewRows,
+  routePages,
+  validateModelOutput,
+} from '../src/services/biomarkers/extraction-logic.js';
+import { EXTRACTION_PROMPT_VERSION } from '../src/services/biomarkers/extraction-prompt.js';
 import { checkReading } from '../src/services/biomarkers/shared-checks.js';
 import type { ReportPageInput } from '../src/services/biomarkers/types.js';
+import { readTextLayer } from '../src/services/report-reader/pdf.js';
 import { CLEAN_PAGE, page } from './fixtures/biomarkers/pages.js';
-import { stubDictionary } from './fixtures/biomarkers/stub-dictionary.js';
 
 const reading = (over: Partial<ExtractedReading> = {}): ExtractedReading => ({
   markerCode: 'hba1c',
@@ -95,74 +129,30 @@ describe('shared checks', () => {
   });
 });
 
-// ── Orchestrator ────────────────────────────────────────────────────────────
+// ── Pure decisions of the orchestrator ──────────────────────────────────────
 
-const DOC = '11111111-1111-4111-8111-111111111111';
-const PROFILE = '22222222-2222-4222-8222-222222222222';
-const ACTOR = '33333333-3333-4333-8333-333333333333';
+const dictionary = getDictionary();
+const LAYOUTS = join(import.meta.dir, 'fixtures', 'real-layouts');
+const PDFS = [
+  'drlogy-fbs',
+  'drlogy-fpg-abnormal',
+  'drlogy-hba1c',
+  'drlogy-lipid-normal',
+  'drlogy-lipid',
+];
 
-function memoryStore(pages: ReportPageInput[], existing: ExistingReading[] = []) {
-  const rows: NewReading[] = [];
-  let inserts = 0;
-  const store: ExtractionStore = {
-    loadPages: async () => pages,
-    storeNew: async (_documentId, build) => {
-      const batch = build([
-        ...existing,
-        ...rows.map((r) => ({
-          marker_code: r.marker_code ?? null,
-          value: r.value,
-          unit: r.unit,
-          page_number: r.page_number ?? null,
-          source_snippet: r.source_snippet ?? null,
-        })),
-      ]);
-      if (batch.length === 0) return;
-      inserts++;
-      rows.push(...batch);
-    },
-  };
-  return { store, rows, inserts: () => inserts };
+async function pdfPage(name: string): Promise<ReportPageInput> {
+  const layer = await readTextLayer(new Uint8Array(readFileSync(join(LAYOUTS, `${name}.pdf`))));
+  return page(1, layer.pages[0] as string);
 }
 
-const READ: ReportRef = {
-  id: DOC,
-  profile_id: PROFILE,
-  processing_status: 'read',
-  rro_state_at_upload: 'reverse',
-};
-
-function setup(opts: {
-  pages: ReportPageInput[];
-  report?: ReportRef | Error;
-  answer?: (pages: ReportPageInput[]) => ReadingExtractionOutput;
-  failWith?: Error;
-  existing?: ExistingReading[];
-}) {
-  const mem = memoryStore(opts.pages, opts.existing);
-  const model = createFakeExtractionModel({ answer: opts.answer, failWith: opts.failWith });
-  const audits: AuditEntry[] = [];
-  const service = createExtractionService({
-    store: mem.store,
-    dictionary: stubDictionary,
-    model,
-    loadReport: async () => {
-      if (opts.report instanceof Error) throw opts.report;
-      return opts.report ?? READ;
-    },
-    audit: async (e) => {
-      audits.push(e);
-    },
-  });
-  const run = () =>
-    service.extractReport({
-      documentId: DOC,
-      profileId: PROFILE,
-      actorAuthId: ACTOR,
-      actorType: 'user',
-    });
-  return { ...mem, model, audits, run };
-}
+/** The text the old extractor stored (content-stream order): the parser hands page 1 over fully, pages 2-5 to the model. */
+const oldOrderPages = (): ReportPageInput[] =>
+  (
+    JSON.parse(readFileSync(join(LAYOUTS, 'drlogy-sample-pages.json'), 'utf8')) as {
+      text: string;
+    }[]
+  ).map((p, i) => page(i + 1, p.text));
 
 const out = (
   readings: ExtractedReading[],
@@ -175,172 +165,52 @@ const out = (
   ...extra,
 });
 
-describe('extraction orchestrator', () => {
-  test('parser reads everything: the model is never called', async () => {
-    const t = setup({ pages: [page(1, CLEAN_PAGE)] });
-    const s = await t.run();
-
-    expect(t.model.calls).toEqual([]);
-    expect(s).toMatchObject({
-      readingsProposed: 5,
-      byMethod: { parser: 5, model: 0 },
-      pagesParsed: 1,
-      pagesFallback: 0,
-      usage: { inputTokens: 0, outputTokens: 0 },
-    });
-    const hba1c = t.rows.find((r) => r.marker_code === 'hba1c');
-    expect(hba1c).toMatchObject({
-      profile_id: PROFILE,
-      document_id: DOC,
-      status: 'proposed',
-      entry_method: 'extracted',
-      extraction_method: 'parser',
-      model_id: null,
-      prompt_version: null,
-      rro_state_at_reading: 'reverse',
-      created_by_auth_id: ACTOR,
-      page_number: 1,
-      raw_value: '5.8',
-      unit: '%',
-      normalised_value: '5.8',
-      normalised_unit: '%',
-      lab_range_low: '4',
-      lab_range_high: '5.6',
-      lab_range_text: '4.0 - 5.6',
-      uncertain: false,
-    });
-    expect(hba1c?.source_snippet).toBe('HbA1c (Glycosylated Haemoglobin) 5.8 % 4.0 - 5.6');
+/** A recorded model reply for page 4 of the old-order pages (lipid): the line is really on that page. */
+const LIPID_LINE = 'Spectrophotometry 150.00 Normal < 200.00 mg/dL';
+const lipidReading = (over: Partial<ExtractedReading> = {}): ExtractedReading =>
+  reading({
+    markerCode: 'total_cholesterol',
+    printedName: 'Cholesterol Total',
+    rawValue: '150.00',
+    value: 150,
+    unit: 'mg/dL',
+    labRange: { low: null, high: 200, text: '< 200.00' },
+    page: 4,
+    snippet: LIPID_LINE,
+    confidence: 0.82,
+    ...over,
   });
 
-  test('only the page the parser could not read goes to the model; both paths store their method', async () => {
-    const scan = 'HbA1c  five point eight percent\nFBS  one oh four';
-    const t = setup({
-      pages: [
-        page(1, CLEAN_PAGE),
-        page(2, scan),
-        page(3, 'Triglycerides 150 mg/dL < 150\nHDL Cholesterol 38 mg/dL > 40'),
-      ],
-      answer: () =>
-        out([
-          reading({
-            markerCode: 'fasting_blood_sugar',
-            printedName: 'FBS',
-            rawValue: '104',
-            value: 104,
-            unit: 'mg/dL',
-            labRange: null,
-            page: 2,
-            snippet: 'FBS one oh four',
-          }),
-        ]),
-    });
-    // Page 2 has no numeric tokens: "no readings found".
-    const s = await t.run();
+const ctx = {
+  profileId: '22222222-2222-4222-8222-222222222222',
+  documentId: '11111111-1111-4111-8111-111111111111',
+  rroStateAtUpload: 'reverse' as const,
+  actorAuthId: '33333333-3333-4333-8333-333333333333',
+  model: null,
+};
+const MODEL = { modelId: 'recorded.reply-model', promptVersion: EXTRACTION_PROMPT_VERSION };
 
-    expect(t.model.calls).toEqual([[2]]);
-    expect(s).toMatchObject({
-      pagesParsed: 2,
-      pagesFallback: 1,
-      byMethod: { parser: 7, model: 0 },
-    });
-    // "one oh four" is not the printed number 104: the check rejects it.
-    expect(s.unreadable.some((u) => u.includes('FBS'))).toBe(true);
-    expect(t.rows.filter((r) => r.page_number === 2)).toHaveLength(0);
+describe('routing: which pages the parser keeps and which go to the model', () => {
+  test('the five real PDFs are read by the parser alone: 15 readings, no page for the model', async () => {
+    let total = 0;
+    for (const name of PDFS) {
+      const r = routePages([await pdfPage(name)], dictionary);
+      expect(r.fallbackPageNumbers.size).toBe(0);
+      expect(r.parserCandidates.every((c) => c.method === 'parser')).toBe(true);
+      total += r.parserCandidates.length;
+    }
+    expect(total).toBe(15);
   });
 
-  test('a model reading that traces to the page text is stored with model, version and tokens', async () => {
-    const scan = 'Lab\nFBS    104   mg/dL\nHbA1c    five point eight';
-    const t = setup({
-      pages: [page(1, CLEAN_PAGE), page(2, scan, { method: 'ocr', ocrConfidence: 40 })],
-      answer: () =>
-        out([
-          reading({
-            markerCode: 'fasting_blood_sugar',
-            printedName: 'FBS',
-            rawValue: '104',
-            value: 104,
-            unit: 'mg/dL',
-            labRange: null,
-            page: 2,
-            snippet: 'FBS 104 mg/dL',
-            confidence: 0.7,
-          }),
-        ]),
-    });
-    const s = await t.run();
-
-    expect(t.model.calls).toEqual([[2]]);
-    expect(s.byMethod).toEqual({ parser: 5, model: 1 });
-    expect(s.usage).toEqual({ inputTokens: 100, outputTokens: 10 });
-    const row = t.rows.find((r) => r.extraction_method === 'model');
-    expect(row).toMatchObject({
-      marker_code: 'fasting_blood_sugar',
-      status: 'proposed',
-      model_id: 'fake.extraction-model',
-      prompt_version: EXTRACTION_PROMPT_VERSION,
-      confidence: '0.700',
-      page_number: 2,
-    });
+  test('old-order pages: only the pages the parser did not understand are for the model', () => {
+    const r = routePages(oldOrderPages(), dictionary);
+    expect([...r.fallbackPageNumbers].sort()).toEqual([2, 3, 4, 5]);
+    // The page it did read is kept, with its own readings.
+    expect(r.parserCandidates.length).toBeGreaterThan(0);
+    expect(r.parserCandidates.every((c) => c.reading.page === 1)).toBe(true);
   });
 
-  test('fabricated model output is dropped and declared, never saved', async () => {
-    const t = setup({
-      pages: [page(1, 'Lab report\nHbA1c five point eight\nNo digits at all here')],
-      answer: () =>
-        out(
-          [
-            // snippet not in the page
-            reading({ snippet: 'HbA1c 5.8 % 4.0 - 5.6' }),
-            // value not in its snippet
-            reading({ rawValue: '9.9', value: 9.9, snippet: 'HbA1c five point eight' }),
-            // a page that was not sent
-            reading({ page: 7 }),
-          ],
-          { unreadable: ['the footer'] },
-        ),
-    });
-    const s = await t.run();
-
-    expect(s.readingsProposed).toBe(0);
-    expect(t.inserts()).toBe(0);
-    expect(s.unreadable.length).toBeGreaterThanOrEqual(4);
-    expect(s.unreadable).toContain('the footer');
-    expect(s.unreadable.some((u) => u.includes('page 7 was not one that was sent'))).toBe(true);
-    expect(s.unreadable).toContain('page 1: no values could be read');
-  });
-
-  test('a code the model invents is not trusted: the dictionary decides from the printed name', async () => {
-    const t = setup({
-      pages: [page(1, 'Lab\nGlycated Hemoglobin = 5.8 percent')],
-      answer: () =>
-        out([
-          reading({
-            markerCode: 'made_up_marker',
-            printedName: 'Glycated Hemoglobin',
-            snippet: 'Glycated Hemoglobin = 5.8 percent',
-            unit: 'percent',
-            labRange: null,
-          }),
-          reading({
-            markerCode: 'urinary_glucose',
-            printedName: 'Urinary Glucose',
-            rawValue: '5.8',
-            value: 5.8,
-            snippet: 'Glycated Hemoglobin = 5.8 percent',
-            unit: 'percent',
-            labRange: null,
-          }),
-        ]),
-    });
-    const s = await t.run();
-    const byName = new Map(t.rows.map((r) => [r.printed_name, r.marker_code]));
-    expect(byName.get('Glycated Hemoglobin')).toBe('hba1c');
-    // A qualitative marker is never stored as a numeric reading under its code.
-    expect(byName.get('Urinary Glucose')).toBeNull();
-    expect(s.unmapped).toContain('Urinary Glucose');
-  });
-
-  test('a parsed page whose snippets do not trace to its text is sent to the model instead', async () => {
+  test('a parsed page whose snippets do not trace to its text is sent to the model instead', () => {
     // The row exists only in the table; the page text does not carry it.
     const p = page(1, 'Diabetes Panel', {
       tables: [
@@ -352,147 +222,240 @@ describe('extraction orchestrator', () => {
         },
       ],
     });
-    const t = setup({ pages: [p] });
-    const s = await t.run();
-    expect(t.model.calls).toEqual([[1]]);
-    expect(s.pagesFallback).toBe(1);
-    expect(s.readingsProposed).toBe(0);
+    const r = routePages([p], dictionary);
+    expect([...r.fallbackPageNumbers]).toEqual([1]);
+    expect(r.parserCandidates).toHaveLength(0);
   });
 
-  test('unmapped printed names are reported', async () => {
-    const t = setup({ pages: [page(1, 'HbA1c 5.8 % 4.0 - 5.6\nZorblax Index 12.5 mg/dL 1 - 20')] });
-    const s = await t.run();
-    expect(s.unmapped).toEqual(['Zorblax Index']);
-    expect(t.rows.find((r) => r.printed_name === 'Zorblax Index')).toMatchObject({
+  test('a page of words with no numbers goes to the model', () => {
+    const r = routePages([page(2, 'no numbers on this page')], dictionary);
+    expect([...r.fallbackPageNumbers]).toEqual([2]);
+  });
+});
+
+describe('validate: what is kept of a model reply', () => {
+  const pages = oldOrderPages();
+  const sent = new Set([2, 3, 4, 5]);
+
+  test('a reading that is on the page is kept, with the dictionary code', () => {
+    const v = validateModelOutput(out([lipidReading()]), pages, sent, dictionary);
+    expect(v.candidates).toHaveLength(1);
+    expect(v.candidates[0]).toMatchObject({
+      method: 'model',
+      reading: { markerCode: 'total_cholesterol', page: 4, value: 150 },
+    });
+    // The pages the model said nothing about are declared, not silently empty.
+    expect(v.unreadable).toContain('page 2: no values could be read');
+    expect(v.unreadable).not.toContain('page 4: no values could be read');
+  });
+
+  test('fabricated output is dropped and declared, never kept', () => {
+    const v = validateModelOutput(
+      out(
+        [
+          // snippet not on the page
+          lipidReading({ snippet: 'Spectrophotometry 150.00 Normal < 999.00 mg/dL' }),
+          // value not in its snippet
+          lipidReading({ rawValue: '9.9', value: 9.9 }),
+          // a page that was not sent (page 1 was read by the parser)
+          lipidReading({ page: 1 }),
+          // a page that does not exist
+          lipidReading({ page: 7 }),
+        ],
+        { unreadable: ['the footer'] },
+      ),
+      pages,
+      sent,
+      dictionary,
+    );
+    expect(v.candidates).toHaveLength(0);
+    expect(v.unreadable).toContain('the footer');
+    expect(v.unreadable.some((u) => u.includes('page 7 was not one that was sent'))).toBe(true);
+    expect(v.unreadable.some((u) => u.includes('page 1 was not one that was sent'))).toBe(true);
+    expect(v.unreadable.some((u) => u.includes('snippet is not in the page text'))).toBe(true);
+    for (const n of sent) expect(v.unreadable).toContain(`page ${n}: no values could be read`);
+  });
+
+  test('a code the model invents is not trusted: the dictionary decides from the printed name', () => {
+    const v = validateModelOutput(
+      out([lipidReading({ markerCode: 'made_up_marker' })]),
+      pages,
+      sent,
+      dictionary,
+    );
+    expect(v.candidates[0]?.reading.markerCode).toBe('total_cholesterol');
+  });
+
+  test('a name the dictionary does not know is kept as unmapped (code null), not guessed', () => {
+    const v = validateModelOutput(
+      out([lipidReading({ markerCode: 'made_up_marker', printedName: 'Zorblax Index' })]),
+      pages,
+      sent,
+      dictionary,
+    );
+    expect(v.candidates[0]?.reading.markerCode).toBeNull();
+  });
+
+  test('a qualitative marker is never kept as a numeric reading under its code', () => {
+    const v = validateModelOutput(
+      out([lipidReading({ markerCode: 'urinary_glucose', printedName: 'Urinary Glucose' })]),
+      pages,
+      sent,
+      dictionary,
+    );
+    expect(v.candidates[0]?.reading.markerCode).toBeNull();
+  });
+
+  test('the model’s own unmapped list is passed on', () => {
+    const v = validateModelOutput(
+      out([], { unmapped: ['Mystery Panel'] }),
+      pages,
+      sent,
+      dictionary,
+    );
+    expect(v.unmapped).toEqual(['Mystery Panel']);
+  });
+});
+
+describe('rows: new readings, provenance, nothing stored twice', () => {
+  const parserCandidates = async (): Promise<Candidate[]> =>
+    routePages([page(1, CLEAN_PAGE)], dictionary).parserCandidates;
+
+  test('provenance: parser rows carry no model; model rows carry model id and prompt version', async () => {
+    const modelCandidate: Candidate = { reading: lipidReading(), method: 'model' };
+    const built = buildNewRows(
+      [...(await parserCandidates()), modelCandidate],
+      [],
+      { ...ctx, model: MODEL },
+      dictionary,
+    );
+    expect(built.byMethod).toEqual({ parser: 5, model: 1 });
+    const hba1c = built.rows.find((r) => r.marker_code === 'hba1c');
+    expect(hba1c).toMatchObject({
+      profile_id: ctx.profileId,
+      document_id: ctx.documentId,
+      status: 'proposed',
+      entry_method: 'extracted',
+      extraction_method: 'parser',
+      model_id: null,
+      prompt_version: null,
+      rro_state_at_reading: 'reverse',
+      created_by_auth_id: ctx.actorAuthId,
+      page_number: 1,
+      raw_value: '5.8',
+      unit: '%',
+      normalised_value: '5.8',
+      normalised_unit: '%',
+      lab_range_low: '4',
+      lab_range_high: '5.6',
+      lab_range_text: '4.0 - 5.6',
+      uncertain: false,
+    });
+    expect(hba1c?.source_snippet).toBe('HbA1c (Glycosylated Haemoglobin) 5.8 % 4.0 - 5.6');
+    const m = built.rows.find((r) => r.extraction_method === 'model');
+    expect(m).toMatchObject({
+      marker_code: 'total_cholesterol',
+      status: 'proposed',
+      entry_method: 'extracted',
+      model_id: 'recorded.reply-model',
+      prompt_version: EXTRACTION_PROMPT_VERSION,
+      confidence: '0.820',
+      page_number: 4,
+      source_snippet: LIPID_LINE,
+    });
+    // Every extracted row has what the DB CHECKs demand.
+    for (const r of built.rows) {
+      expect(r.page_number).not.toBeNull();
+      expect(r.source_snippet).toBeTruthy();
+      if (r.extraction_method === 'model') {
+        expect(r.model_id).toBeTruthy();
+        expect(r.prompt_version).toBeTruthy();
+      }
+    }
+  });
+
+  test('unmapped printed names are reported and stored with no code and no normalisation', () => {
+    const { parserCandidates: c } = routePages(
+      [page(1, 'HbA1c 5.8 % 4.0 - 5.6\nZorblax Index 12.5 mg/dL 1 - 20')],
+      dictionary,
+    );
+    const built = buildNewRows(c, [], ctx, dictionary);
+    expect(built.unmapped).toEqual(['Zorblax Index']);
+    expect(built.rows.find((r) => r.printed_name === 'Zorblax Index')).toMatchObject({
       marker_code: null,
       uncertain: true,
       normalised_value: null,
     });
   });
 
-  test('model unreachable: 503, nothing written, the audit row says it failed', async () => {
-    const t = setup({
-      pages: [page(1, CLEAN_PAGE), page(2, 'no numbers on this page')],
-      failWith: new ServiceUnavailableError('bedrock'),
-    });
-    await expect(t.run()).rejects.toBeInstanceOf(ServiceUnavailableError);
-    expect(t.inserts()).toBe(0);
-    expect(t.rows).toHaveLength(0);
-    expect(t.audits).toHaveLength(1);
-    expect(t.audits[0]).toMatchObject({
-      statusCode: 503,
-      success: false,
-      action: 'biomarkers.extract',
-    });
+  test('already stored (any status, numeric text from the DB, spacing aside) is skipped; a new one is added', () => {
+    const { parserCandidates: c } = routePages(
+      [page(1, 'HbA1c 5.8 % 4.0 - 5.6\nFasting Blood Sugar 104 mg/dL 70 - 99')],
+      dictionary,
+    );
+    const existing: ExistingReading[] = [
+      {
+        marker_code: 'hba1c',
+        value: '5.8000',
+        unit: '%',
+        page_number: 1,
+        source_snippet: 'HbA1c  5.8 %   4.0 - 5.6',
+      },
+    ];
+    const built = buildNewRows(c, existing, ctx, dictionary);
+    expect(built).toMatchObject({ alreadyStored: 1 });
+    expect(built.rows).toHaveLength(1);
+    expect(built.rows[0]?.marker_code).toBe('fasting_blood_sugar');
   });
 
-  test('re-running is safe: nothing is stored twice and nothing stored is touched', async () => {
-    const t = setup({ pages: [page(1, CLEAN_PAGE)] });
-    const first = await t.run();
-    const before = structuredClone(t.rows);
-    const second = await t.run();
-
-    expect(first.readingsProposed).toBe(5);
-    expect(second).toMatchObject({ readingsProposed: 0, alreadyStored: 5 });
-    expect(t.rows).toEqual(before);
-    expect(t.inserts()).toBe(1);
+  test('a second pass over what the first stored adds nothing and changes nothing', async () => {
+    const c = await parserCandidates();
+    const first = buildNewRows(c, [], ctx, dictionary);
+    const stored: ExistingReading[] = first.rows.map((r) => ({
+      marker_code: r.marker_code ?? null,
+      value: r.value,
+      unit: r.unit,
+      page_number: r.page_number ?? null,
+      source_snippet: r.source_snippet ?? null,
+    }));
+    const before = structuredClone(first.rows);
+    const second = buildNewRows(c, stored, ctx, dictionary);
+    expect(first.rows).toHaveLength(5);
+    expect(second).toMatchObject({ rows: [], alreadyStored: 5 });
+    expect(first.rows).toEqual(before);
   });
 
-  test('a reading already stored (even confirmed) is skipped, a new one is added', async () => {
-    const t = setup({
-      pages: [page(1, 'HbA1c 5.8 % 4.0 - 5.6\nFasting Blood Sugar 104 mg/dL 70 - 99')],
-      existing: [
-        {
-          marker_code: 'hba1c',
-          value: '5.8000',
-          unit: '%',
-          page_number: 1,
-          source_snippet: 'HbA1c 5.8 % 4.0 - 5.6',
-        },
-      ],
-    });
-    const s = await t.run();
-    expect(s).toMatchObject({ readingsProposed: 1, alreadyStored: 1 });
-    expect(t.rows[0]?.marker_code).toBe('fasting_blood_sugar');
-  });
-
-  test('a report that has not been read is a 409, nothing is attempted, the attempt is audited', async () => {
-    const t = setup({
-      pages: [page(1, CLEAN_PAGE)],
-      report: { ...READ, processing_status: 'reading' },
-    });
-    await expect(t.run()).rejects.toMatchObject({ statusCode: 409, code: 'REPORT_STATE' });
-    expect(t.model.calls).toEqual([]);
-    expect(t.inserts()).toBe(0);
-    expect(t.audits[0]).toMatchObject({ statusCode: 409, success: false, profileId: PROFILE });
-  });
-
-  test('another profile’s report is a 404, same as a stranger’s', async () => {
-    const t = setup({ pages: [page(1, CLEAN_PAGE)], report: { ...READ, profile_id: ACTOR } });
-    await expect(t.run()).rejects.toBeInstanceOf(NotFoundError);
-    expect(t.inserts()).toBe(0);
-    // The audit row names the report's own profile, so the refused attempt shows whose report was tried.
-    expect(t.audits[0]).toMatchObject({ statusCode: 404, success: false, profileId: ACTOR });
-  });
-
-  test('access refused by the caller’s loader: 404, audited, nothing read', async () => {
-    const t = setup({ pages: [page(1, CLEAN_PAGE)], report: new NotFoundError('Report') });
-    await expect(t.run()).rejects.toBeInstanceOf(NotFoundError);
-    expect(t.inserts()).toBe(0);
-    expect(t.audits[0]).toMatchObject({ statusCode: 404, success: false, resourceId: DOC });
-  });
-
-  test('a successful extraction writes one audit row', async () => {
-    const t = setup({ pages: [page(1, CLEAN_PAGE)] });
-    await t.run();
-    expect(t.audits).toHaveLength(1);
-    expect(t.audits[0]).toMatchObject({
-      statusCode: 200,
-      success: true,
-      profileId: PROFILE,
-      resourceId: DOC,
-      actorId: ACTOR,
-      purpose: 'extraction',
-    });
+  test('the same reading twice in one pass is stored once', async () => {
+    const [one] = await parserCandidates();
+    const built = buildNewRows([one as Candidate, one as Candidate], [], ctx, dictionary);
+    expect(built.rows).toHaveLength(1);
   });
 });
 
 describe('with the real dictionary', () => {
-  test('a report in the client’s own marker names is read by the parser, mapped and normalised', async () => {
-    const { getDictionary } = await import('../src/services/biomarkers/dictionary.js');
-    const mem = memoryStore([
-      page(
-        1,
-        [
-          'City Diagnostics Laboratory',
-          'Test Result Unit Reference Range',
-          'HbA1c 5.8 % 4.0 - 5.6',
-          'Fasting Blood Sugar 104 mg/dL 70 - 99',
-          'Triglycerides 150 mg/dL < 150',
-        ].join('\n'),
-      ),
-    ]);
-    const service = createExtractionService({
-      store: mem.store,
-      dictionary: getDictionary(),
-      model: createFakeExtractionModel({}),
-      loadReport: async () => READ,
-      audit: async () => {},
-    });
-    const s = await service.extractReport({
-      documentId: DOC,
-      profileId: PROFILE,
-      actorAuthId: ACTOR,
-      actorType: 'user',
-    });
-    expect(s).toMatchObject({
-      readingsProposed: 3,
-      byMethod: { parser: 3, model: 0 },
-      unmapped: [],
-    });
-    for (const r of mem.rows) {
-      expect(r.marker_code).not.toBeNull();
-      expect(r.normalised_unit).not.toBeNull();
+  test('a report in the client’s own marker names is read by the parser, mapped and normalised', () => {
+    const r = routePages(
+      [
+        page(
+          1,
+          [
+            'City Diagnostics Laboratory',
+            'Test Result Unit Reference Range',
+            'HbA1c 5.8 % 4.0 - 5.6',
+            'Fasting Blood Sugar 104 mg/dL 70 - 99',
+            'Triglycerides 150 mg/dL < 150',
+          ].join('\n'),
+        ),
+      ],
+      dictionary,
+    );
+    expect(r.fallbackPageNumbers.size).toBe(0);
+    const built = buildNewRows(r.parserCandidates, [], ctx, dictionary);
+    expect(built).toMatchObject({ byMethod: { parser: 3, model: 0 }, unmapped: [] });
+    expect(built.rows).toHaveLength(3);
+    for (const row of built.rows) {
+      expect(row.marker_code).not.toBeNull();
+      expect(row.normalised_unit).not.toBeNull();
     }
   });
 });
