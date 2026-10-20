@@ -1,4 +1,5 @@
 import { BadRequestError } from '@longeny/errors';
+import { uuidSchema } from '@longeny/validators';
 import type { z } from 'zod';
 import type { CareTeamActor, CareTeamService } from '../services/care-team.service.js';
 import type { ProfileService } from '../services/profile.service.js';
@@ -90,6 +91,8 @@ export class CareTeamController {
   providerAccess = async ({ params, query }: { params: Params; query: unknown }) => {
     const parsed = providerAccessQuerySchema.safeParse(query);
     if (!parsed.success) throw new BadRequestError('providerId must be a UUID');
+    if (!uuidSchema.safeParse(params.profileId).success)
+      throw new BadRequestError('profileId must be a UUID');
 
     await this.profileService.assertActiveProfileForService(params.profileId);
     const data = await this.careTeam.resolveProviderAccess(

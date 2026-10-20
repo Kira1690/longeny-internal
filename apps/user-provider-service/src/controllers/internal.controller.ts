@@ -1,3 +1,5 @@
+import { BadRequestError } from '@longeny/errors';
+import { uuidSchema } from '@longeny/validators';
 import type { ProviderService } from '../services/provider.service.js';
 import type { UserService } from '../services/user.service.js';
 
@@ -53,11 +55,15 @@ export class InternalController {
   };
 
   getGdprUserData = async ({ params }: any) => {
+    if (!uuidSchema.safeParse(params.userId).success)
+      throw new BadRequestError('userId must be a UUID');
     const data = await this.userService.getAllUserDataForGdpr(params.userId);
     return { success: true, data };
   };
 
   deleteGdprUserData = async ({ params }: any) => {
+    if (!uuidSchema.safeParse(params.userId).success)
+      throw new BadRequestError('userId must be a UUID');
     const result = await this.userService.deleteAllUserData(params.userId);
     return { success: true, data: result };
   };

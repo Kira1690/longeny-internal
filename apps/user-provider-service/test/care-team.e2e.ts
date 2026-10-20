@@ -651,12 +651,7 @@ section('3.3 Neither -> no access');
     'GET',
     `/internal/profiles/not-a-uuid/provider-access?providerId=${p2.account.credentialId}`,
   );
-  check('a malformed profile id is refused (>= 400)', badProfile.status >= 400, badProfile.status);
-  if (badProfile.status >= 500)
-    skip(
-      'a malformed profile id -> 400',
-      'KNOWN DEFECT: GET /internal/profiles/:profileId/provider-access with a non-uuid profile id answers 500 INTERNAL_ERROR (the cast reaches Postgres); expected 400',
-    );
+  check('a malformed profile id -> 400', badProfile.status === 400, badProfile.status);
 }
 acc = await access(p3.account.credentialId, A2);
 check(

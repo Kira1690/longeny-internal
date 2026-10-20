@@ -1,5 +1,6 @@
-import { InternalError } from '@longeny/errors';
+import { BadRequestError, InternalError } from '@longeny/errors';
 import type { RequestContext } from '@longeny/middleware';
+import { uuidSchema } from '@longeny/validators';
 import type { ProgressService } from '../services/progress.service.js';
 
 /**
@@ -77,6 +78,7 @@ export class ProgressController {
 
   deleteEntry = async ({ store, params }: { store: ProgressStore; params: Params }) => {
     const { accountId, profileId } = actor(store);
+    if (!uuidSchema.safeParse(params.id).success) throw new BadRequestError('id must be a UUID');
     const result = await this.progressService.deleteEntry(accountId, profileId, params.id);
     return { success: true, data: result };
   };

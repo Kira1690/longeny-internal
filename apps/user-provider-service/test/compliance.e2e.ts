@@ -603,12 +603,7 @@ check(
   r.status,
 );
 r = await hmac('DELETE', '/internal/gdpr/user-data/not-a-uuid');
-check('internal erase: malformed user id is refused (>= 400)', r.status >= 400, r);
-if (r.status >= 500)
-  skip(
-    'internal erase: malformed user id -> 400',
-    'KNOWN DEFECT: DELETE /internal/gdpr/user-data/:userId with a non-uuid id answers 500 INTERNAL_ERROR (the cast reaches Postgres); expected 400',
-  );
+check('internal erase: malformed user id -> 400', r.status === 400, r);
 r = await hmac('DELETE', gdprPath, undefined, { omitHeaders: true });
 check('internal erase: no signature -> 401', r.status === 401, r.status);
 check(

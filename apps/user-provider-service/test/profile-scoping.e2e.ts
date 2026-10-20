@@ -494,18 +494,7 @@ check('no token -> 401', r.status === 401, r.status);
 r = await api('DELETE', `/progress/entries/${fatherEntryId}`, readOnlyToken);
 check('token without progress:write -> 403', r.status === 403, r.status);
 r = await api('DELETE', '/progress/entries/not-a-uuid', owner.token, fatherId);
-check('malformed entry id is refused (>= 400) and deletes nothing', r.status >= 400, r);
-if (r.status === 500)
-  skip(
-    'malformed entry id -> 400',
-    'KNOWN DEFECT: DELETE /progress/entries/:id with a non-uuid id answers 500 INTERNAL_ERROR (the cast reaches Postgres); expected 400',
-  );
-else
-  check(
-    'malformed entry id answers 400 or 404, not a server fault',
-    r.status === 400 || r.status === 404,
-    r.status,
-  );
+check('malformed entry id -> 400 and deletes nothing', r.status === 400, r);
 await expectRevoked(
   owner,
   'DELETE',
