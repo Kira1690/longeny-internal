@@ -21,6 +21,7 @@ import { CareReviewController } from './controllers/care-review.controller.js';
 import { CareTeamController } from './controllers/care-team.controller.js';
 import { CareTrackingController } from './controllers/care-tracking.controller.js';
 import { CaseDetailController } from './controllers/case-detail.controller.js';
+import { ConsentVerificationController } from './controllers/consent-verification.controller.js';
 import { DashboardController } from './controllers/dashboard.controller.js';
 import { HealthMapController } from './controllers/health-map.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
@@ -44,6 +45,7 @@ import { CaseDetailService } from './services/case-detail.service.js';
 import { CheckInReminderService } from './services/check-in-reminder.service.js';
 import { CheckInService } from './services/check-in.service.js';
 import { ClinicianNoteService } from './services/clinician-note.service.js';
+import { ConsentVerificationService } from './services/consent-verification.service.js';
 import { DashboardService } from './services/dashboard.service.js';
 import { HealthMapService } from './services/health-map.service.js';
 import { OutcomeReviewService } from './services/outcome-review.service.js';
@@ -100,6 +102,9 @@ export function createApp() {
     new OutcomesReportingService(),
   );
   const adminConsoleController = new AdminConsoleController(new AdminConsoleService());
+  const consentVerificationController = new ConsentVerificationController(
+    new ConsentVerificationService(profileService, mailerService, config.ENCRYPTION_KEY),
+  );
   const careReviewController = new CareReviewController(
     new OutcomeReviewService(careTeam, transitionReview),
     new ReassessmentService(careTeam, profileService, transitionReview),
@@ -184,6 +189,16 @@ export function createApp() {
               name: 'Reports',
               description:
                 "Outcomes and reporting: a provider's transitions and adherence across their patients, and the admin aggregates with small-cell suppression",
+            },
+            {
+              name: 'Verified Consent',
+              description:
+                'A person’s own word by email: request, read, re-send once (account holder)',
+            },
+            {
+              name: 'Verified Consent (public link)',
+              description:
+                'The emailed link: what it asks, agree, decline or withdraw. No login; the signed token is the credential',
             },
             {
               name: 'Care Plans',
@@ -271,6 +286,7 @@ export function createApp() {
         dashboard: dashboardController,
         outcomesReporting: outcomesReportingController,
         adminConsole: adminConsoleController,
+        consentVerification: consentVerificationController,
         profileService,
       }),
     );

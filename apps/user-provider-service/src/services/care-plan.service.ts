@@ -16,6 +16,7 @@ import {
   carePlanItemSchema,
 } from '../validators/index.js';
 import { createTasksForVersion, supersedePlanTasks } from './care-plan-task.service.js';
+import { assertConsentOpen } from './consent-state.js';
 import type { ProfileService } from './profile.service.js';
 import {
   assertNoOpenRedFlags,
@@ -146,6 +147,8 @@ export class CarePlanService {
     const membership = account ? await this.findActiveMembership(account.id, profileId) : null;
 
     if (!isOwner && !isAdmin && !membership) throw new NotFoundError('Profile');
+    // V-W13-4: care plans are read and drafted by the care team only once consent is verified.
+    if (!isOwner) await assertConsentOpen(profileId);
     return { userId: account?.id ?? null, isOwner, isAdmin, membership };
   }
 
@@ -592,6 +595,8 @@ export class CarePlanService {
   async createAiDraft(profileId: string, input: CarePlanDraftInput) {
     this.assertUuid(profileId, 'profileId');
     await this.profileService.assertActiveProfileForService(profileId);
+    // V-W13-4: the AI draft and what feeds it wait for the patient's verified consent.
+    await assertConsentOpen(profileId);
 
     const [account] = await db
       .select({ id: users.id })
@@ -693,6 +698,8 @@ export class CarePlanService {
   async getDraftStateForService(profileId: string) {
     this.assertUuid(profileId, 'profileId');
     await this.profileService.assertActiveProfileForService(profileId);
+    // V-W13-4: the AI draft and what feeds it wait for the patient's verified consent.
+    await assertConsentOpen(profileId);
     const [plan] = await db
       .select()
       .from(care_plans)
@@ -719,6 +726,8 @@ export class CarePlanService {
   async getActiveForService(profileId: string) {
     this.assertUuid(profileId, 'profileId');
     await this.profileService.assertActiveProfileForService(profileId);
+    // V-W13-4: the AI draft and what feeds it wait for the patient's verified consent.
+    await assertConsentOpen(profileId);
 
     const [plan] = await db
       .select()

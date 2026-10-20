@@ -371,6 +371,7 @@ for suite in \
   "outcomes+reporting|http://localhost:3002|apps/user-provider-service/test/outcomes-reporting.e2e.ts" \
   "admin console|http://localhost:3002|apps/user-provider-service/test/admin-console.e2e.ts" \
   "family flows|http://localhost:3002|apps/user-provider-service/test/family-flows.e2e.ts" \
+  "verified consent|http://localhost:3002|apps/user-provider-service/test/verified-consent.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
   "ai guardrails|http://localhost:3004|apps/ai-content-service/test/guardrails.e2e.ts" \
@@ -454,6 +455,10 @@ run_suite "ai-content unit tests" "http://localhost:3004" \
 [[ -f apps/user-provider-service/test/outcomes-reporting.test.ts ]] && \
   run_suite "outcomes reporting unit" "http://localhost:3002" \
     bun test apps/user-provider-service/test/outcomes-reporting.test.ts
+
+[[ -f apps/user-provider-service/test/verified-consent.test.ts ]] && \
+  run_suite "verified consent unit" "http://localhost:3002" \
+    bun test apps/user-provider-service/test/verified-consent.test.ts
 
 [[ -f apps/user-provider-service/test/provider-queue.test.ts ]] && \
   run_suite "provider queue unit" "http://localhost:3002" \

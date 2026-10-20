@@ -45,3 +45,10 @@ DROP TRIGGER IF EXISTS care_plan_check_in_append_only ON care_plan_check_in;
 CREATE TRIGGER care_plan_check_in_append_only
   BEFORE UPDATE OR DELETE ON care_plan_check_in
   FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();
+
+-- V-W13-4: every step of a verified-consent request (request, reminder, resend, verify, decline,
+-- expire, revoke) is evidence of who agreed to what and when.
+DROP TRIGGER IF EXISTS consent_verification_audit_append_only ON consent_verification_audit;
+CREATE TRIGGER consent_verification_audit_append_only
+  BEFORE UPDATE OR DELETE ON consent_verification_audit
+  FOR EACH ROW EXECUTE FUNCTION reject_audit_mutation();

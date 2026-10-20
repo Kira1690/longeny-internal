@@ -26,6 +26,7 @@ import {
   users,
 } from '../db/schema.js';
 import { supersedeProfileTasks } from './care-plan-task.service.js';
+import { consentStateFor, consentStatesFor } from './consent-state.js';
 import { lookupHash } from './lookup-hash.js';
 import type { MailerService } from './mailer.service.js';
 import {
@@ -185,7 +186,15 @@ export class ProfileService {
       .from(rro_state)
       .where(eq(rro_state.profile_id, resolved.profileId))
       .limit(1);
-    return { ...resolved, rroState: state?.current ?? null };
+    // V-W13-4: the label travels with the ownership answer, so ai-content can say what a profile's
+    // consent is without a second call. It is the owner's own information.
+    const consent = await consentStateFor(resolved.profileId);
+    return {
+      ...resolved,
+      rroState: state?.current ?? null,
+      consentStatus: consent.status,
+      consentBlocks: consent.blocks,
+    };
   }
 
   /**
@@ -274,7 +283,11 @@ export class ProfileService {
       .from(profiles)
       .where(and(eq(profiles.account_user_id, account.id), eq(profiles.status, 'active')))
       .orderBy(desc(profiles.is_self), desc(profiles.created_at));
-    return rows.map((p) => this.sanitizeProfile(p));
+    const states = await consentStatesFor(rows.map((p) => p.id));
+    return rows.map((p) => ({
+      ...this.sanitizeProfile(p),
+      consent_status: states.get(p.id)?.status ?? 'not_requested',
+    }));
   }
 
   async getProfile(authId: string, profileId: string) {
@@ -284,7 +297,12 @@ export class ProfileService {
       .from(rro_state)
       .where(eq(rro_state.profile_id, profileId))
       .limit(1);
-    return { ...this.sanitizeProfile(profile), rroState: state ? ownerRroView(state) : null };
+    const consent = await consentStateFor(profileId);
+    return {
+      ...this.sanitizeProfile(profile),
+      rroState: state ? ownerRroView(state) : null,
+      consent_status: consent.status,
+    };
   }
 
   async createProfile(
@@ -444,10 +462,11 @@ export class ProfileService {
       .from(rro_state)
       .where(eq(rro_state.profile_id, profileId))
       .limit(1);
+    const consent = await consentStateFor(profileId);
     return {
       accountUserId: account.id,
       activeProfileId: profile.id,
-      profile: this.sanitizeProfile(profile),
+      profile: { ...this.sanitizeProfile(profile), consent_status: consent.status },
       rroState: state ? ownerRroView(state) : null,
     };
   }

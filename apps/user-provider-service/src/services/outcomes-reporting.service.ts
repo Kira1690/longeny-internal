@@ -27,6 +27,7 @@ import {
   dayNumber,
   toDateString,
 } from './adherence.js';
+import { consentBlockedSql } from './consent-state.js';
 import {
   type AdherenceReportProfile,
   type TransitionReportRow,
@@ -204,7 +205,8 @@ export class OutcomesReportingService {
       SELECT count(*)::int AS n
         FROM care_team_member m
         JOIN profiles p ON p.id = m.profile_id
-       WHERE m.provider_user_id = ${accountId} AND m.status = 'active' AND p.status = 'active'`);
+       WHERE m.provider_user_id = ${accountId} AND m.status = 'active' AND p.status = 'active'
+         AND NOT COALESCE(${consentBlockedSql('m.profile_id')}, false)`);
     return Number(rowsOf(result)[0]?.n ?? 0);
   }
 
@@ -220,6 +222,7 @@ export class OutcomesReportingService {
           FROM care_team_member m
           JOIN profiles p ON p.id = m.profile_id
          WHERE m.provider_user_id = ${accountId} AND m.status = 'active' AND p.status = 'active'
+           AND NOT COALESCE(${consentBlockedSql('m.profile_id')}, false)
       ),
       t AS (
         SELECT x.*,
@@ -387,6 +390,7 @@ export class OutcomesReportingService {
         JOIN profiles p ON p.id = m.profile_id
         LEFT JOIN rro_state s ON s.profile_id = m.profile_id
        WHERE m.provider_user_id = ${accountId} AND m.status = 'active' AND p.status = 'active'
+         AND NOT COALESCE(${consentBlockedSql('m.profile_id')}, false)
          ${query.lead_only ? sql`AND m.is_lead` : sql``}
          ${query.stage ? sql`AND s.current_state = ${query.stage}` : sql``}`);
     return rowsOf(result).map((r) => ({

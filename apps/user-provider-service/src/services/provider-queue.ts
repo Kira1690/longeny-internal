@@ -46,6 +46,37 @@ export interface QueueRawRow {
   plan_latest_version_status: string | null;
   plan_pending_clinician_items: number;
   last_activity_at: Date;
+  /** V-W13-4: verified-consent status of the patient; absent means nothing blocks. */
+  consent_status?: string;
+  consent_blocked?: boolean;
+}
+
+/**
+ * V-W13-4: while the patient's verified consent blocks (pending, declined, expired, revoked) the
+ * provider still sees THAT the patient is on their list (name, relation, their own seat) and why
+ * nothing else is shown, but no clinical data: stage, goal, flags, reassessments, check-ins, plan,
+ * gender and activity are blanked BEFORE ordering, so the order cannot leak them either.
+ */
+export function withoutClinicalData(raw: QueueRawRow): QueueRawRow {
+  return {
+    ...raw,
+    gender: null,
+    current_state: null,
+    goal: null,
+    entered_at: null,
+    review_required: null,
+    open_flags: 0,
+    acute_flag: false,
+    acute_domain: false,
+    pending_reassessments: 0,
+    last_check_in_date: null,
+    tasks_since: null,
+    plan_status: null,
+    plan_current_version: null,
+    plan_latest_version_status: null,
+    plan_pending_clinician_items: 0,
+    last_activity_at: raw.added_at,
+  };
 }
 
 export interface QueueRow {
@@ -76,6 +107,10 @@ export interface QueueRow {
   };
   last_classification_at: string | null;
   last_activity_at: Date;
+  /** pending | declined | expired | revoked | verified | self_attested | not_requested. */
+  consent_status: string;
+  /** True while consent blocks: the row carries no clinical data (docs/32). */
+  consent_pending: boolean;
 }
 
 /** UTC calendar date of an instant. */
@@ -151,6 +186,8 @@ export function deriveQueueRow(raw: QueueRawRow, today: string, afterDays: numbe
     plan: derivePlan(raw),
     last_classification_at: null,
     last_activity_at: raw.last_activity_at,
+    consent_status: raw.consent_status ?? 'not_requested',
+    consent_pending: raw.consent_blocked ?? false,
   };
 }
 

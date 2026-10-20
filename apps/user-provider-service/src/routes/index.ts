@@ -6,6 +6,7 @@ import type { CareReviewController } from '../controllers/care-review.controller
 import type { CareTeamController } from '../controllers/care-team.controller.js';
 import type { CareTrackingController } from '../controllers/care-tracking.controller.js';
 import type { CaseDetailController } from '../controllers/case-detail.controller.js';
+import type { ConsentVerificationController } from '../controllers/consent-verification.controller.js';
 import type { DashboardController } from '../controllers/dashboard.controller.js';
 import type { HealthMapController } from '../controllers/health-map.controller.js';
 import type { InternalController } from '../controllers/internal.controller.js';
@@ -30,6 +31,11 @@ import {
   createCareTrackingRoutes,
 } from './care-tracking.routes.js';
 import { createCaseDetailRoutes } from './case-detail.routes.js';
+import {
+  createConsentInternalRoutes,
+  createConsentPublicRoutes,
+  createConsentVerificationRoutes,
+} from './consent-verification.routes.js';
 import { createDashboardRoutes } from './dashboard.routes.js';
 import { createHealthMapRoutes } from './health-map.routes.js';
 import { createInternalRoutes } from './internal.routes.js';
@@ -65,6 +71,7 @@ interface Controllers {
   dashboard: DashboardController;
   outcomesReporting: OutcomesReportingController;
   adminConsole: AdminConsoleController;
+  consentVerification: ConsentVerificationController;
   /** The service itself, for middleware that must re-check ownership. */
   profileService: ProfileService;
 }
@@ -78,6 +85,9 @@ export function buildRoutes(controllers: Controllers) {
     .use(createProgressRoutes(controllers.progress, controllers.profileService))
     .use(createProfileRoutes(controllers.profile))
     .use(createInternalRoutes(controllers.internal, controllers.profile))
+    .use(createConsentVerificationRoutes(controllers.consentVerification))
+    .use(createConsentPublicRoutes(controllers.consentVerification))
+    .use(createConsentInternalRoutes(controllers.consentVerification))
     .use(createCareTeamRoutes(controllers.careTeam))
     .use(createRroConfirmRoutes(controllers.rroConfirm))
     .use(createRedFlagRoutes(controllers.redFlag))

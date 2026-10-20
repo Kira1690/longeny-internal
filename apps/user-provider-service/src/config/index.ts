@@ -1,5 +1,11 @@
 import { type UserProviderConfig, loadConfig, userProviderConfigSchema } from '@longeny/config';
 import { z } from 'zod';
+import {
+  DEFAULT_EXPIRY_DAYS,
+  DEFAULT_JURISDICTION,
+  DEFAULT_REMINDER_DAYS,
+  JURISDICTION_THRESHOLDS,
+} from './consent-policy.js';
 
 const parsed = loadConfig(userProviderConfigSchema) as UserProviderConfig;
 
@@ -19,6 +25,38 @@ const checkInSettings = z
   .parse(Bun.env);
 
 /**
+ * Verified consent (V-W13-4). Policy numbers live in consent-policy.ts; these are the knobs.
+ *
+ *  - CONSENT_JURISDICTION: key into JURISDICTION_THRESHOLDS; written onto every request row.
+ *  - CONSENT_EXPIRY_DAYS: an unanswered request expires this many days after it was made.
+ *  - CONSENT_REMINDER_DAYS: comma list of days after the request at which a reminder goes out.
+ *  - CONSENT_LINK_BASE_URL: the frontend page the email links to; the token is added as ?token=.
+ *  - CONSENT_PUBLIC_RATE_MAX / CONSENT_RESEND_RATE_MAX: per minute, per IP (public routes) and per
+ *    account (re-send).
+ */
+const consentSettings = z
+  .object({
+    CONSENT_JURISDICTION: z
+      .string()
+      .default(DEFAULT_JURISDICTION)
+      .refine((k) => k in JURISDICTION_THRESHOLDS, 'unknown CONSENT_JURISDICTION'),
+    CONSENT_EXPIRY_DAYS: z.coerce.number().int().min(1).max(90).default(DEFAULT_EXPIRY_DAYS),
+    CONSENT_REMINDER_DAYS: z
+      .string()
+      .default(DEFAULT_REMINDER_DAYS.join(','))
+      .transform((v) =>
+        v
+          .split(',')
+          .map((d) => Number(d.trim()))
+          .filter((d) => Number.isInteger(d) && d > 0),
+      ),
+    CONSENT_LINK_BASE_URL: z.string().url().default('http://localhost:5173/consent'),
+    CONSENT_PUBLIC_RATE_MAX: z.coerce.number().int().min(1).default(20),
+    CONSENT_RESEND_RATE_MAX: z.coerce.number().int().min(1).default(5),
+  })
+  .parse(Bun.env);
+
+/**
  * BOOKING_SERVICE_URL is optional in the schema so that development needs no
  * setup, and required by the schema when deployed — so the fallback below is
  * only ever reachable on a developer machine.
@@ -26,6 +64,7 @@ const checkInSettings = z
 export const config = {
   ...parsed,
   ...checkInSettings,
+  ...consentSettings,
   BOOKING_SERVICE_URL: parsed.BOOKING_SERVICE_URL ?? 'http://localhost:3003',
 };
 

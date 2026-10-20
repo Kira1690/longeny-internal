@@ -3,6 +3,7 @@ import { uuidSchema } from '@longeny/validators';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { care_team_member, profiles, users } from '../db/schema.js';
+import { assertConsentOpen } from './consent-state.js';
 
 export type ProfileRow = typeof profiles.$inferSelect;
 export type MemberRow = typeof care_team_member.$inferSelect;
@@ -71,6 +72,10 @@ export async function resolveProfileActor(
   }
 
   if (!isOwner && !isAdmin && !membership) throw new NotFoundError('Profile');
+  // V-W13-4: the owner's own surfaces stay open. Everyone else (a care team member, an admin) is a
+  // reader of the patient's record, and that waits for the patient's verified consent. After the
+  // 404 above so a stranger still learns nothing.
+  if (!isOwner) await assertConsentOpen(profileId);
   return { userId: account?.id ?? null, profile, isOwner, isAdmin, membership };
 }
 

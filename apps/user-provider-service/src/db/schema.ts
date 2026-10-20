@@ -1831,3 +1831,134 @@ export const reassessment_trigger = pgTable(
     ),
   ],
 );
+
+// ─────────────────────────────────────────────────────────────
+// Verified consent by email — part 1 (V-W13-4, CARRY-FORWARD A2)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * One request to a person, by email, for their own word that the account holder may manage their
+ * care on this platform. Until now consent was self-attested (`caregiver_consent.granted_by` is
+ * always the caller); this is the table that records a person answering for themselves.
+ *
+ *  - `respondent`: who is asked. `subject` is the person the profile describes (an adult
+ *    dependent); `guardian` is the person answering for a minor. Decided from the date of birth
+ *    and the threshold of the jurisdiction in force WHEN the request was made, and both are
+ *    written onto the row: the threshold will change, rows taken under the old rule still have to
+ *    make sense.
+ *  - The link carries a signed token; only its SHA-256 is stored (`token_hash`). A re-send or a
+ *    reminder rotates it (the previous link stops working). `revoke_token_hash` is set when the
+ *    person verifies: the confirmation email carries a second link that withdraws consent
+ *    without an account.
+ *  - `pending` is usable and labelled, but blocks AI analysis and every provider surface.
+ *
+ * At most one request per profile is `pending` or `verified` (partial unique index); the CHECKs
+ * make each status carry exactly its own timestamps.
+ */
+export const consent_verification = pgTable(
+  'consent_verification',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profile_id: uuid('profile_id').notNull(),
+    /** users.id of the account holder who asked. */
+    requester_user_id: uuid('requester_user_id').notNull(),
+    /** subject | guardian */
+    respondent: varchar('respondent', { length: 10 }).notNull(),
+    /** Where the link goes. Plain, like profiles.email: the address is needed to send. Never logged unmasked. */
+    recipient_email: text('recipient_email').notNull(),
+    /** Jurisdiction key in force when the request was made (config), e.g. IN-DPDP. */
+    jurisdiction: varchar('jurisdiction', { length: 20 }).notNull(),
+    /** The age threshold of that jurisdiction at that moment. */
+    threshold_age: integer('threshold_age').notNull(),
+    /** adult | minor | unknown: how the date of birth classified the subject. */
+    age_band: varchar('age_band', { length: 10 }).notNull(),
+    /** What is being consented to (caregiver consent types). */
+    scope: jsonb('scope').notNull(),
+    status: varchar('status', { length: 10 }).default('pending').notNull(),
+    token_hash: text('token_hash').notNull(),
+    revoke_token_hash: text('revoke_token_hash'),
+    expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
+    reminders_sent: integer('reminders_sent').default(0).notNull(),
+    last_sent_at: timestamp('last_sent_at', { withTimezone: true }),
+    resend_count: integer('resend_count').default(0).notNull(),
+    resent_at: timestamp('resent_at', { withTimezone: true }),
+    verified_at: timestamp('verified_at', { withTimezone: true }),
+    declined_at: timestamp('declined_at', { withTimezone: true }),
+    revoked_at: timestamp('revoked_at', { withTimezone: true }),
+    expired_at: timestamp('expired_at', { withTimezone: true }),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('consent_verification_profile_idx').on(table.profile_id, table.created_at),
+    index('consent_verification_pending_idx')
+      .on(table.expires_at)
+      .where(sql`${table.status} = 'pending'`),
+    uniqueIndex('consent_verification_one_open_idx')
+      .on(table.profile_id)
+      .where(sql`${table.status} IN ('pending','verified')`),
+    uniqueIndex('consent_verification_token_idx').on(table.token_hash),
+    check(
+      'consent_verification_respondent_check',
+      sql`${table.respondent} IN ('subject','guardian')`,
+    ),
+    check(
+      'consent_verification_status_check',
+      sql`${table.status} IN ('pending','verified','expired','declined','revoked')`,
+    ),
+    check(
+      'consent_verification_age_band_check',
+      sql`${table.age_band} IN ('adult','minor','unknown')`,
+    ),
+    check('consent_verification_threshold_check', sql`${table.threshold_age} BETWEEN 1 AND 100`),
+    check('consent_verification_reminders_check', sql`${table.reminders_sent} BETWEEN 0 AND 10`),
+    check('consent_verification_resend_check', sql`${table.resend_count} BETWEEN 0 AND 1`),
+    check(
+      'consent_verification_status_coherence_check',
+      sql`(${table.status} = 'pending' AND ${table.verified_at} IS NULL AND ${table.declined_at} IS NULL AND ${table.revoked_at} IS NULL AND ${table.expired_at} IS NULL AND ${table.revoke_token_hash} IS NULL)
+        OR (${table.status} = 'verified' AND ${table.verified_at} IS NOT NULL AND ${table.declined_at} IS NULL AND ${table.revoked_at} IS NULL AND ${table.expired_at} IS NULL)
+        OR (${table.status} = 'declined' AND ${table.declined_at} IS NOT NULL AND ${table.verified_at} IS NULL AND ${table.revoked_at} IS NULL AND ${table.expired_at} IS NULL AND ${table.revoke_token_hash} IS NULL)
+        OR (${table.status} = 'expired' AND ${table.expired_at} IS NOT NULL AND ${table.verified_at} IS NULL AND ${table.declined_at} IS NULL AND ${table.revoked_at} IS NULL AND ${table.revoke_token_hash} IS NULL)
+        OR (${table.status} = 'revoked' AND ${table.verified_at} IS NOT NULL AND ${table.revoked_at} IS NOT NULL AND ${table.declined_at} IS NULL AND ${table.expired_at} IS NULL)`,
+    ),
+    check(
+      'consent_verification_resend_coherence_check',
+      sql`(${table.resend_count} = 0 AND ${table.resent_at} IS NULL) OR (${table.resend_count} = 1 AND ${table.resent_at} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * Append-only (trigger in enforce-append-only.sql): every step of a consent request. `actor_kind`
+ * says who: the account holder (`requester`), the person answering through the link (`respondent`,
+ * no account, so `actor_user_id` is null) or the scan (`system`). Never holds a token or an address.
+ */
+export const consent_verification_audit = pgTable(
+  'consent_verification_audit',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    verification_id: uuid('verification_id').notNull(),
+    profile_id: uuid('profile_id').notNull(),
+    /** requested | reminded | resent | verified | declined | expired | revoked */
+    action: varchar('action', { length: 20 }).notNull(),
+    actor_kind: varchar('actor_kind', { length: 12 }).notNull(),
+    actor_user_id: uuid('actor_user_id'),
+    metadata: jsonb('metadata'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('consent_verification_audit_profile_idx').on(table.profile_id, table.created_at),
+    index('consent_verification_audit_verification_idx').on(
+      table.verification_id,
+      table.created_at,
+    ),
+    check(
+      'consent_verification_audit_action_check',
+      sql`${table.action} IN ('requested','reminded','resent','verified','declined','expired','revoked')`,
+    ),
+    check(
+      'consent_verification_audit_actor_check',
+      sql`${table.actor_kind} IN ('requester','respondent','system') AND (${table.actor_kind} <> 'requester' OR ${table.actor_user_id} IS NOT NULL)`,
+    ),
+  ],
+);

@@ -21,6 +21,7 @@ import {
   users,
 } from '../db/schema.js';
 
+import { assertConsentOpen, consentStateFor } from './consent-state.js';
 const logger = createLogger('care-team-service');
 
 type TxHandle = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -46,6 +47,12 @@ export interface ProviderAccess {
   basis: AccessBasis | null;
   /** The membership role; null when access is booking-derived or absent. */
   role: CareTeamRole | null;
+  /**
+   * V-W13-4: true when the provider WOULD have access but the patient's verified consent blocks it
+   * (pending, declined, expired or revoked). `hasAccess` is false; the caller answers 403
+   * CONSENT_PENDING instead of 404. Absent otherwise, so existing readers are unaffected.
+   */
+  consentPending?: boolean;
 }
 
 /** What the actor is to this profile. Decides which operations they may attempt. */
@@ -158,6 +165,8 @@ export class CareTeamService {
       )
       .limit(1);
     if (!membership) throw new NotFoundError('Profile');
+    // V-W13-4: a seat on the team reads nothing until the patient's consent is verified.
+    await assertConsentOpen(profileId);
     return { actorUserId: account.id, profile, standing: { kind: 'member', membership } };
   }
 
@@ -227,7 +236,10 @@ export class CareTeamService {
         ),
       );
     const lead = seats.find((m) => m.status === 'active' && m.is_lead);
-    if (lead) return { actorUserId: account.id, membership: lead, profile };
+    if (lead) {
+      await assertConsentOpen(profileId);
+      return { actorUserId: account.id, membership: lead, profile };
+    }
 
     const hasStanding =
       this.isAdmin(actor) ||
@@ -847,6 +859,13 @@ export class CareTeamService {
 
   // ── Access resolver ──
 
+  /** Access that exists but is held back by the patient's unverified consent (V-W13-4). */
+  private async withConsent(profileId: string, access: ProviderAccess): Promise<ProviderAccess> {
+    const state = await consentStateFor(profileId);
+    if (!state.blocks) return access;
+    return { hasAccess: false, basis: null, role: null, consentPending: true };
+  }
+
   /**
    * May this provider see this profile's clinical record, and on what basis?
    *
@@ -893,7 +912,13 @@ export class CareTeamService {
           ),
         )
         .limit(1);
-      if (membership) return { hasAccess: true, basis: 'membership', role: membership.role };
+      if (membership) {
+        return this.withConsent(profileId, {
+          hasAccess: true,
+          basis: 'membership',
+          role: membership.role,
+        });
+      }
     }
 
     // Booking identifies a provider by the JWT subject. A caller that gave a
@@ -909,7 +934,7 @@ export class CareTeamService {
         BOOKING_TIMEOUT_MS,
       );
       if (response.data?.hasAccess === true) {
-        return { hasAccess: true, basis: 'booking', role: null };
+        return this.withConsent(profileId, { hasAccess: true, basis: 'booking', role: null });
       }
     } catch (error) {
       logger.error({ error, profileId }, 'Booking access check failed; treating as no access');

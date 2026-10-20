@@ -30,6 +30,7 @@ import {
 import { dayNumber, toDateString } from './adherence.js';
 import type { CareTeamActor, CareTeamService } from './care-team.service.js';
 import { utcDate } from './check-in.service.js';
+import { consentStateFor } from './consent-state.js';
 import {
   type HistoryClassification,
   type NinetyDayCell,
@@ -176,8 +177,10 @@ export class HealthMapService {
     }
     const view: HealthMapView = actor.membership ? 'care_team' : 'owner';
     const map = await this.build(profileId, view, now);
+    // V-W13-4: the owner's view stays open while consent is pending, and says so.
+    const consent = await consentStateFor(profileId);
     await this.audit(caller, profileId, request, startedAt, view, map.sections_status);
-    return map;
+    return { ...map, consent_status: consent.status };
   }
 
   /**

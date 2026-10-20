@@ -28,6 +28,7 @@ import {
 import { computeAdherence, dayNumber, toDateString } from './adherence.js';
 import { ageYears, benchmarkSubject } from './case-detail.service.js';
 import { utcDate } from './check-in.service.js';
+import { consentStateFor } from './consent-state.js';
 import {
   type DashTaskInput,
   TASK_LOOKBACK_DAYS,
@@ -156,14 +157,17 @@ export class DashboardService {
     const plan = attempt('care_plan', () => this.readPlan(profileId));
     const notifications = attempt('notifications', () => this.readNotifications(profileId, now));
     const consent = attempt('consent', async () => {
+      const state = await consentStateFor(profileId);
       const rows = await db
         .select()
         .from(caregiver_consent)
         .where(eq(caregiver_consent.profile_id, profileId))
         .orderBy(desc(caregiver_consent.updated_at));
       return {
-        // Consent is the account holder's own attestation until verified consent ships.
-        verified: false as const,
+        // V-W13-4: `verified` is true only when the person answered through the emailed link; every
+        // other status (including self-attested) is the account holder's own word.
+        verified: state.status === 'verified',
+        consent_status: state.status,
         consents: rows.map((r) => ({
           consent_type: r.consent_type,
           status: r.status,

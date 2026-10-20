@@ -184,11 +184,11 @@ const SELF = r.body.data?.[0] as Json;
     'the self profile equals its row (every column; encrypted columns are never returned)',
     rowDiff(SELF, row, {
       ignore: ['phone_encrypted', 'date_of_birth_encrypted', 'phone_hash'],
-      allowExtra: ['has_phone', 'has_date_of_birth'],
+      allowExtra: ['has_phone', 'has_date_of_birth', 'consent_status'], // consent_status: V-W13-4 label, derived, not a column
     }).length === 0,
     rowDiff(SELF, row, {
       ignore: ['phone_encrypted', 'date_of_birth_encrypted', 'phone_hash'],
-      allowExtra: ['has_phone', 'has_date_of_birth'],
+      allowExtra: ['has_phone', 'has_date_of_birth', 'consent_status'], // consent_status: V-W13-4 label, derived, not a column
     }),
   );
   check(

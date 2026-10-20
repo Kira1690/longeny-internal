@@ -587,3 +587,17 @@ export const computeOutcomesSchema = z
     profileId: z.string().uuid().optional(),
   })
   .strict();
+
+/** POST /profiles/:id/consent-verification — `email` overrides the address the link goes to. */
+export const consentVerificationRequestSchema = z
+  .object({ email: z.string().trim().toLowerCase().email().max(254).optional() })
+  .strict();
+
+/**
+ * The token of a consent link: `?token=` on the query, or `{ "token": "..." }` in the body of a
+ * POST. Shape is checked here; whether it is a real link is the service's answer (one generic 404).
+ */
+export const consentTokenSchema = z.object({ token: z.string().min(1).max(400) });
+
+/** POST /internal/consent-scan — `asOf` is the test clock; it exists only on this HMAC route. */
+export const consentScanSchema = z.object({ asOf: z.string().datetime().optional() }).strict();

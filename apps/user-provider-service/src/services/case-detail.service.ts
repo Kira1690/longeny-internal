@@ -34,6 +34,7 @@ import { toTaskView } from './care-plan-task.service.js';
 import type { CareTeamActor, CareTeamService } from './care-team.service.js';
 import { utcDate } from './check-in.service.js';
 import { toNoteView } from './clinician-note.service.js';
+import { consentStateFor } from './consent-state.js';
 import { toReviewView, trend } from './outcome-review.service.js';
 import { type Caller, resolveProfileActor } from './profile-actor.js';
 import { isCheckInOverdue } from './provider-queue.js';
@@ -171,6 +172,7 @@ export class CaseDetailService {
 
     // ── Local reads ──
     const consent = attempt('consent', async () => {
+      const state = await consentStateFor(profileId);
       const rows = await db
         .select()
         .from(caregiver_consent)
@@ -178,8 +180,10 @@ export class CaseDetailService {
         .orderBy(desc(caregiver_consent.updated_at));
       const seatConsent = rows.find((r) => r.id === seat.consent_id) ?? null;
       return {
-        // Consent is the account holder's attestation until verified consent ships (D-item).
-        verified: false as const,
+        // V-W13-4: `verified` is true only when the person answered through the emailed link; every
+        // other status (including self-attested) is the account holder's own word.
+        verified: state.status === 'verified',
+        consent_status: state.status,
         care_team_consent: seatConsent
           ? {
               consent_type: seatConsent.consent_type,

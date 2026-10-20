@@ -6,12 +6,14 @@ import { z } from 'zod';
 import { config } from '../config/index.js';
 import { db } from '../db/index.js';
 import { users } from '../db/schema.js';
+import { consentStatesFor } from './consent-state.js';
 import {
   type QueueRawRow,
   type QueueRow,
   buildQueuePage,
   deriveQueueRow,
   utcDay,
+  withoutClinicalData,
 } from './provider-queue.js';
 
 const logger = createLogger('provider-queue');
@@ -94,22 +96,35 @@ export class ProviderQueueService {
     };
     if (!account) return empty;
 
-    const raw = await this.aggregate(account.id);
+    const aggregated = await this.aggregate(account.id);
+    // V-W13-4: a patient whose consent is not verified stays on the list, flagged, with no clinical data.
+    const states = await consentStatesFor(aggregated.map((r) => r.profile_id));
+    const raw = aggregated.map((r) => {
+      const state = states.get(r.profile_id);
+      const labelled = {
+        ...r,
+        consent_status: state?.status ?? 'not_requested',
+        consent_blocked: state?.blocks ?? false,
+      };
+      return state?.blocks ? withoutClinicalData(labelled) : labelled;
+    });
     const rows = raw.map((r) => deriveQueueRow(r, utcDay(now), config.CHECKIN_REMINDER_AFTER_DAYS));
     const { page, total } = buildQueuePage(rows, query);
 
     let classificationDates: 'ok' | 'unavailable' = 'ok';
-    if (page.length > 0) {
+    const classifiable = page.filter((r) => !r.consent_pending);
+    if (classifiable.length > 0) {
       try {
         const res = await withTimeout(
           this.aiContent.post<{ data: unknown }>('/internal/classifications/latest-dates', {
-            profileIds: page.map((r) => r.profile_id),
+            profileIds: classifiable.map((r) => r.profile_id),
           }),
           AI_CONTENT_TIMEOUT_MS,
         );
         const parsed = datesSchema.parse(res.data);
         const byProfile = new Map(parsed.map((d) => [d.profile_id, d.last_classification_at]));
-        for (const row of page) row.last_classification_at = byProfile.get(row.profile_id) ?? null;
+        for (const row of classifiable)
+          row.last_classification_at = byProfile.get(row.profile_id) ?? null;
       } catch (error) {
         classificationDates = 'unavailable';
         logger.warn({ error }, 'Queue built without ai-content classification dates');
