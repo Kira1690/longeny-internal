@@ -206,6 +206,8 @@ export class CareTeamService {
     actor: CareTeamActor,
     profileId: string,
     purpose = 'confirm an RRO state',
+    /** G108: when true, a pending or removed seat has no standing (404), as on the health map read. */
+    opts: { activeSeatOnly?: boolean } = {},
   ) {
     if (!uuidSchema.safeParse(profileId).success) {
       throw new BadRequestError('profileId must be a UUID');
@@ -228,7 +230,9 @@ export class CareTeamService {
     if (lead) return { actorUserId: account.id, membership: lead, profile };
 
     const hasStanding =
-      this.isAdmin(actor) || profile.account_user_id === account.id || seats.length > 0;
+      this.isAdmin(actor) ||
+      profile.account_user_id === account.id ||
+      (opts.activeSeatOnly ? seats.some((m) => m.status === 'active') : seats.length > 0);
     if (!hasStanding) throw new NotFoundError('Profile');
     throw new ForbiddenError(`Only the active lead of the care team may ${purpose}`);
   }

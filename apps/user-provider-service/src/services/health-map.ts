@@ -223,3 +223,55 @@ export function nextReviewDue(
     counted_from: from,
   };
 }
+
+// ── Owner view of the current status (G106) ──────────────────────────────────
+
+export type OwnerCurrentState =
+  | 'confirmed'
+  | 'awaiting_clinician_review'
+  | 'no_data'
+  | 'unavailable';
+
+/**
+ * What the account holder sees as a domain's current status. Only the physician-confirmed status
+ * is shown: an AI classification the lead has not confirmed is "awaiting the clinician's review"
+ * with no status and no score (G106).
+ */
+export function ownerCurrentState(input: {
+  stateReadable: boolean;
+  classificationReadable: boolean;
+  confirmedStatus: RroDomainStatus | null;
+  awaiting: boolean;
+}): OwnerCurrentState {
+  if (!input.stateReadable) return 'unavailable';
+  if (input.awaiting) return 'awaiting_clinician_review';
+  if (input.confirmedStatus) return 'confirmed';
+  return input.classificationReadable ? 'no_data' : 'unavailable';
+}
+
+/**
+ * The owner's one-line reason. Built from the CONFIRMED status only; the evidence kinds are used
+ * only when the latest classification says the same thing the physician confirmed.
+ */
+export function ownerSummary(input: {
+  label: string;
+  state: OwnerCurrentState;
+  confirmed: { status: RroDomainStatus; score: number | null } | null;
+  classification: {
+    status: RroDomainStatus;
+    score: number | null;
+    basis: readonly Pick<RroDomainEvidence, 'kind' | 'input' | 'score'>[];
+  } | null;
+}): string | null {
+  const { label, state, confirmed, classification } = input;
+  if (confirmed) {
+    const same =
+      classification && classification.status === confirmed.status ? classification.basis : [];
+    return ownerWhy(label, confirmed.status, confirmed.score, same);
+  }
+  if (state === 'awaiting_clinician_review') {
+    return `Your care team is reviewing the results for ${label} and will confirm where it stands.`;
+  }
+  if (state === 'no_data') return ownerWhy(label, 'insufficient_data', null, []);
+  return null;
+}

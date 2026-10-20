@@ -32,6 +32,8 @@ export const NINETY_DAY_REASONS = [
   'not_enough_history',
   'history_truncated',
   'unavailable',
+  /** Owner view: a past classification the physician never confirmed is not shown (G106). */
+  'not_confirmed',
 ] as const;
 export type NinetyDayReason = (typeof NINETY_DAY_REASONS)[number];
 

@@ -87,7 +87,7 @@ async function attempt<T>(name: CaseSection, read: () => Promise<T>): Promise<Se
   }
 }
 
-function ageYears(dobEncrypted: string | null, key: string, now: Date): number | null {
+export function ageYears(dobEncrypted: string | null, key: string, now: Date): number | null {
   if (!dobEncrypted) return null;
   try {
     const dob = new Date(decrypt(dobEncrypted, key));

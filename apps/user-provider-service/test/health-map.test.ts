@@ -13,6 +13,8 @@ import {
   awaitingConfirmation,
   domainOfItemKey,
   nextReviewDue,
+  ownerCurrentState,
+  ownerSummary,
   ownerWhy,
   pendingTasks,
   pickNinetyDay,
@@ -381,5 +383,61 @@ describe('request schemas', () => {
     expect(
       healthMapGoalSchema.safeParse({ target: 'optimise', note: 'x'.repeat(1000) }).success,
     ).toBe(true);
+  });
+});
+
+describe('owner view of the current status (G106)', () => {
+  const base = { stateReadable: true, classificationReadable: true };
+  test('state: awaiting wins, then confirmed, then no_data, unavailable when unreadable', () => {
+    expect(ownerCurrentState({ ...base, confirmedStatus: 'reverse', awaiting: true })).toBe(
+      'awaiting_clinician_review',
+    );
+    expect(ownerCurrentState({ ...base, confirmedStatus: null, awaiting: true })).toBe(
+      'awaiting_clinician_review',
+    );
+    expect(ownerCurrentState({ ...base, confirmedStatus: 'restore', awaiting: false })).toBe(
+      'confirmed',
+    );
+    expect(ownerCurrentState({ ...base, confirmedStatus: null, awaiting: false })).toBe('no_data');
+    expect(
+      ownerCurrentState({
+        stateReadable: true,
+        classificationReadable: false,
+        confirmedStatus: null,
+        awaiting: false,
+      }),
+    ).toBe('unavailable');
+    expect(
+      ownerCurrentState({
+        stateReadable: false,
+        classificationReadable: true,
+        confirmedStatus: 'restore',
+        awaiting: false,
+      }),
+    ).toBe('unavailable');
+  });
+  test('summary: built from the confirmed status; an unconfirmed AI status never reaches it', () => {
+    const ai = { status: 'optimise' as const, score: 0, basis: [] };
+    const s = ownerSummary({
+      label: 'Liver',
+      state: 'awaiting_clinician_review',
+      confirmed: null,
+      classification: ai,
+    });
+    expect(s).toContain('reviewing');
+    expect(s).not.toContain('good shape');
+    const c = ownerSummary({
+      label: 'Liver',
+      state: 'awaiting_clinician_review',
+      confirmed: { status: 'reverse', score: 3 },
+      classification: ai,
+    });
+    expect(c).toContain('needs active attention');
+    expect(
+      ownerSummary({ label: 'Liver', state: 'no_data', confirmed: null, classification: null }),
+    ).toContain('not enough information');
+    expect(
+      ownerSummary({ label: 'Liver', state: 'unavailable', confirmed: null, classification: null }),
+    ).toBeNull();
   });
 });

@@ -17,3 +17,4 @@ export * from './rro-transition-review.js';
 export * from './care-review.js';
 export * from './provider-workspace.js';
 export * from './health-map.js';
+export * from './dashboard.js';

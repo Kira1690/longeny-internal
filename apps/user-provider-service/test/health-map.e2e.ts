@@ -264,6 +264,7 @@ async function expectedMap(pid: string, view: 'owner' | 'care_team', aiUp = true
     const g = goals.find((x) => x.domain === d);
     const ce = clsDomains[d];
     const status = !aiUp ? null : (ce?.status ?? 'insufficient_data');
+    const awaitingAi = status !== null && status !== 'insufficient_data' && st?.status !== status;
     const baseline = st?.baseline_status
       ? {
           status: st.baseline_status,
@@ -275,25 +276,36 @@ async function expectedMap(pid: string, view: 'owner' | 'care_team', aiUp = true
     return {
       domain: d,
       baseline,
-      current: {
-        available: aiUp,
-        status,
-        score: aiUp ? (ce?.score ?? null) : null,
-        at: aiUp && ce ? iso(cls.created_at) : null,
-        classification_id: aiUp && ce ? cls.id : null,
-        confirmed: !!st,
-        confirmed_state: st
-          ? {
-              status: st.status,
-              score: st.score,
-              at: iso(st.set_at),
-              ...(team ? { set_by: st.set_by } : {}),
-            }
-          : null,
-        awaiting_confirmation:
-          status !== null && status !== 'insufficient_data' && st?.status !== status,
-      },
-      trend_vs_baseline: trendOf(st?.baseline_status ?? null, status),
+      current: team
+        ? {
+            available: aiUp,
+            status,
+            score: aiUp ? (ce?.score ?? null) : null,
+            at: aiUp && ce ? iso(cls.created_at) : null,
+            classification_id: aiUp && ce ? cls.id : null,
+            confirmed: !!st,
+            confirmed_state: st
+              ? { status: st.status, score: st.score, at: iso(st.set_at), set_by: st.set_by }
+              : null,
+            awaiting_confirmation: awaitingAi,
+          }
+        : {
+            // G106: the owner sees only the physician-confirmed status
+            available: !(!st && !aiUp),
+            state: awaitingAi
+              ? 'awaiting_clinician_review'
+              : st
+                ? 'confirmed'
+                : aiUp
+                  ? 'no_data'
+                  : 'unavailable',
+            status: st ? st.status : null,
+            score: st ? st.score : null,
+            at: st ? iso(st.set_at) : null,
+            confirmed: !!st,
+            awaiting_confirmation: awaitingAi,
+          },
+      trend_vs_baseline: trendOf(st?.baseline_status ?? null, team ? status : (st?.status ?? null)),
       goal: g
         ? team
           ? {
@@ -919,6 +931,64 @@ check(
   compareMap(m3, await expectedMap(HM, 'care_team'), 'care_team'),
 );
 
+// G106: the owner sees only what a physician confirmed; an unconfirmed AI result awaits the review.
+r = await getMap(HM, ownerA.token);
+const owAwait = r.body.data as Json;
+const owMetabolic = owAwait.domains.find((x: Json) => x.domain === 'metabolic');
+check(
+  'G106 owner: metabolic is awaiting the clinician (state, flag), shows the CONFIRMED reverse and score 3, never the AI restore / 2',
+  owMetabolic.current.state === 'awaiting_clinician_review' &&
+    owMetabolic.current.awaiting_confirmation === true &&
+    owMetabolic.current.status === 'reverse' &&
+    owMetabolic.current.score === 3 &&
+    owMetabolic.trend_vs_baseline === 'unchanged',
+  owMetabolic.current,
+);
+check(
+  'G106 owner key absence: no classification_id, no confirmed_state, no ai status anywhere in current; the summary names no AI result',
+  owAwait.domains.every(
+    (d: Json) =>
+      !('classification_id' in d.current) &&
+      !('confirmed_state' in d.current) &&
+      !('awaiting_since' in d.current),
+  ) && owMetabolic.why.summary.startsWith('Metabolism'),
+  owMetabolic.why,
+);
+const owAwaiting = owAwait.domains.filter((d: Json) => d.current.awaiting_confirmation === true);
+const cs2 = (await latestCls(HM)).domain_scores.domains as Json;
+check(
+  'G106 owner: every domain awaiting review has state awaiting_clinician_review and, where nothing was ever confirmed, status and score null (DB: no domain state row)',
+  owAwaiting.length >= 1 &&
+    (
+      await Promise.all(
+        owAwaiting.map(async (d: Json) => {
+          const [st] =
+            await sql`SELECT 1 FROM rro_domain_state WHERE profile_id=${HM}::uuid AND domain=${d.domain}`;
+          return (
+            d.current.state === 'awaiting_clinician_review' &&
+            (st !== undefined || (d.current.status === null && d.current.score === null)) &&
+            (d.current.status === null ||
+              d.current.status !== cs2[d.domain]?.status ||
+              st !== undefined)
+          );
+        }),
+      )
+    ).every(Boolean),
+  owAwaiting.map((d: Json) => [d.domain, d.current]),
+);
+check(
+  'G106 owner: every field equals the rebuilt owner value while a classification awaits',
+  compareMap(owAwait, await expectedMap(HM, 'owner'), 'owner').length === 0,
+  compareMap(owAwait, await expectedMap(HM, 'owner'), 'owner'),
+);
+r = await getMap(HM, p1.token);
+check(
+  'G106 care team still sees BOTH: the confirmed reverse and the latest AI restore',
+  r.body.data.domains.find((x: Json) => x.domain === 'metabolic').current.status === 'restore' &&
+    r.body.data.domains.find((x: Json) => x.domain === 'metabolic').current.confirmed_state
+      .status === 'reverse',
+);
+
 r = await confirm(HM, p1.token, {
   state: 'restore',
   classificationId: c2.id,
@@ -974,6 +1044,17 @@ check(
   compareMap(m3, await expectedMap(HM, 'care_team'), 'care_team'),
 );
 check('overall.stage is restore', m3.overall.stage === 'restore');
+r = await getMap(HM, ownerA.token);
+const owAfter = r.body.data.domains.find((x: Json) => x.domain === 'metabolic');
+check(
+  'G106 owner: after the lead’s confirm, metabolic shows restore / 2 as confirmed, nothing awaiting',
+  owAfter.current.state === 'confirmed' &&
+    owAfter.current.status === 'restore' &&
+    owAfter.current.score === 2 &&
+    owAfter.current.awaiting_confirmation === false &&
+    owAfter.trend_vs_baseline === 'improved',
+  owAfter.current,
+);
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 section('5. goals: lead sets, history is append-only, latest wins');
@@ -1206,15 +1287,11 @@ check('a provider with no seat on the profile: 404', r.status === 404, r.body);
 r = await http('PUT', GOALP(PB, 'liver'), p1.token, goalBody);
 check('cross-tenant: p1 on ownerB’s profile PB: 404', r.status === 404, r.body);
 r = await http('PUT', GOALP(HM, 'liver'), pPend.token, goalBody);
-// resolveActiveLead (shared with confirm, red-flag clear, reassessment close) gives anyone who ever had a
-// seat on the profile 403 rather than 404: they already know the profile exists. The READ is 404 for them.
-check(
-  'a pending-consent seat: 403 (not the active lead; same as every lead-only route)',
-  r.status === 403,
-  r.body,
-);
+// G108: the goal PUT answers 404 to a seat that is not active, as the READ does (confirm and
+// red-flag clear keep their own 403 for former seats).
+check('a pending-consent seat: 404 (no standing, same as the read)', r.status === 404, r.body);
 r = await http('PUT', GOALP(HM, 'liver'), pGone.token, goalBody);
-check('a removed member: 403 (same rule)', r.status === 403, r.body);
+check('a removed member: 404 (same rule as the read)', r.status === 404, r.body);
 r = await http('PUT', GOALP(HM, 'liver'), null, goalBody);
 check('no token: 401', r.status === 401, r.body);
 r = await http('PUT', GOALP(HM, 'metabolism'), p1.token, goalBody);
@@ -1627,7 +1704,7 @@ check(
       (d: Json, i: number) =>
         Bun.deepEquals(d.baseline, liveOwner.domains[i].baseline) &&
         Bun.deepEquals(d.goal, liveOwner.domains[i].goal) &&
-        d.why.summary === null,
+        (d.why.summary === null) === (d.current.status === null),
     ),
   od.sections_status,
 );

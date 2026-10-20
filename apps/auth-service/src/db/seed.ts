@@ -313,6 +313,15 @@ const permissionDefs = [
     action: 'write',
     description: "Set a domain goal on a profile's health map (the active lead only)",
   },
+  // ── User dashboard (Week 13, V-W13-1) ──
+  // Coarse gate; the service decides: the account holder of the profile only (the care team and
+  // admins are refused 403, they have the case detail).
+  {
+    name: 'dashboard:read',
+    resource: 'dashboard',
+    action: 'read',
+    description: "Read the account holder's dashboard (own profiles only)",
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -350,6 +359,8 @@ const rolePermissionMap: Record<string, string[]> = {
     'adherence:read',
     // The account holder reads the plain-language health map of their profiles.
     'health_map:read',
+    // The account holder's home screen and profile switcher.
+    'dashboard:read',
   ],
   provider: [
     'users:read',

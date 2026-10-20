@@ -36,6 +36,8 @@ import {
   awaitingConfirmation,
   domainOfItemKey,
   nextReviewDue,
+  ownerCurrentState,
+  ownerSummary,
   ownerWhy,
   pendingTasks,
   pickNinetyDay,
@@ -84,7 +86,7 @@ export interface CaseReadClient {
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; reason: string };
 
-function reasonOf(error: unknown): string {
+export function reasonOf(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === 'string' && /^[A-Z0-9_]{3,60}$/.test(code)) return code;
   const status = (error as { status?: unknown } | null)?.status;
@@ -173,6 +175,17 @@ export class HealthMapService {
       );
     }
     const view: HealthMapView = actor.membership ? 'care_team' : 'owner';
+    const map = await this.build(profileId, view, now);
+    await this.audit(caller, profileId, request, startedAt, view, map.sections_status);
+    return map;
+  }
+
+  /**
+   * The health map of a profile for one view, with NO access check and NO audit row: the caller
+   * (this service's `get`, or the dashboard) has already judged who is asking and writes its own
+   * audit. Never expose this without that judgement.
+   */
+  async build(profileId: string, view: HealthMapView, now: Date = new Date()) {
     const team = view === 'care_team';
     const today = utcDate(now);
 
@@ -372,29 +385,47 @@ export class HealthMapService {
         ? null
         : ((cls?.status as RroDomainStatus | undefined) ?? 'insufficient_data');
       const confirmedStatus = (row?.status as RroDomainStatus | undefined) ?? null;
-      const current = {
-        available: classificationOk,
-        reason: classificationReason,
-        status: currentStatus,
-        score: classificationOk ? (cls?.score ?? null) : null,
-        at:
-          classificationOk && cls && currentSource
-            ? new Date(currentSource.created_at).toISOString()
-            : null,
-        classification_id: classificationOk && cls && currentSource ? currentSource.id : null,
-        confirmed: stateR.ok ? row !== undefined : null,
-        confirmed_state: row
-          ? {
-              status: row.status as RroDomainStatus,
-              score: row.score,
-              at: new Date(row.set_at).toISOString(),
-              ...(team ? { set_by: row.set_by } : {}),
-            }
-          : null,
-        awaiting_confirmation: stateR.ok
-          ? awaitingConfirmation(currentStatus, confirmedStatus)
-          : false,
-      };
+      const awaiting = stateR.ok ? awaitingConfirmation(currentStatus, confirmedStatus) : false;
+      const ownerState = ownerCurrentState({
+        stateReadable: stateR.ok,
+        classificationReadable: classificationOk,
+        confirmedStatus,
+        awaiting,
+      });
+      // G106: the account holder sees only what a physician confirmed; an unconfirmed AI result
+      // is "awaiting the clinician's review" with no status and no score.
+      const current = team
+        ? {
+            available: classificationOk,
+            reason: classificationReason,
+            status: currentStatus,
+            score: classificationOk ? (cls?.score ?? null) : null,
+            at:
+              classificationOk && cls && currentSource
+                ? new Date(currentSource.created_at).toISOString()
+                : null,
+            classification_id: classificationOk && cls && currentSource ? currentSource.id : null,
+            confirmed: stateR.ok ? row !== undefined : null,
+            confirmed_state: row
+              ? {
+                  status: row.status as RroDomainStatus,
+                  score: row.score,
+                  at: new Date(row.set_at).toISOString(),
+                  set_by: row.set_by,
+                }
+              : null,
+            awaiting_confirmation: awaiting,
+          }
+        : {
+            available: ownerState !== 'unavailable',
+            reason: ownerState === 'unavailable' ? (classificationReason ?? 'UNAVAILABLE') : null,
+            state: ownerState,
+            status: row ? (row.status as RroDomainStatus) : null,
+            score: row ? row.score : null,
+            at: row ? new Date(row.set_at).toISOString() : null,
+            confirmed: stateR.ok ? row !== undefined : null,
+            awaiting_confirmation: awaiting,
+          };
 
       const ninety: NinetyDayCell = history
         ? pickNinetyDay(history, domain, now, HEALTH_MAP_HISTORY_LIMIT)
@@ -405,6 +436,21 @@ export class HealthMapService {
             classification_id: null,
             reason: 'unavailable',
           };
+
+      // Owner: a past classification is shown only when it is the one the physician confirmed as
+      // the baseline (G106); any other past AI result was never confirmed.
+      const ninetyShown: NinetyDayCell = team
+        ? ninety
+        : ninety.classification_id !== null &&
+            baseline?.classification_id === ninety.classification_id
+          ? { ...ninety, status: baseline.status, score: baseline.score }
+          : {
+              status: null,
+              score: null,
+              at: null,
+              classification_id: null,
+              reason: ninety.reason ?? 'not_confirmed',
+            };
 
       const goalRow = goalByDomain.get(domain);
       const goal = goalRow
@@ -419,16 +465,26 @@ export class HealthMapService {
         : null;
 
       const basis = cls?.basis ?? [];
-      const summary = classificationOk
-        ? ownerWhy(label, currentStatus as RroDomainStatus, cls?.score ?? null, basis)
-        : null;
+      const summary = team
+        ? classificationOk
+          ? ownerWhy(label, currentStatus as RroDomainStatus, cls?.score ?? null, basis)
+          : null
+        : ownerSummary({
+            label,
+            state: ownerState,
+            confirmed: row ? { status: row.status as RroDomainStatus, score: row.score } : null,
+            classification:
+              cls && currentStatus
+                ? { status: currentStatus, score: cls.score ?? null, basis }
+                : null,
+          });
       const why = team
         ? {
             available: basisOk && classificationOk,
             summary,
             lines: basisOk ? basis : [],
           }
-        : { available: classificationOk, summary };
+        : { available: ownerState !== 'unavailable', summary };
 
       const domainTasks = tasks.filter((t) => domainOfItemKey(t.item_key) === domain);
       const workingOn = {
@@ -451,8 +507,8 @@ export class HealthMapService {
         label,
         baseline,
         current,
-        ninety_day: ninety,
-        trend_vs_baseline: trend(baseline?.status ?? null, currentStatus),
+        ninety_day: ninetyShown,
+        trend_vs_baseline: trend(baseline?.status ?? null, team ? currentStatus : confirmedStatus),
         goal,
         why,
         working_on: workingOn,
@@ -528,8 +584,6 @@ export class HealthMapService {
       if (!o.ok) unavailable_reasons[name] = o.reason;
     }
 
-    await this.audit(caller, profileId, request, startedAt, view, sections_status);
-
     return {
       view,
       profile_id: profileId,
@@ -551,7 +605,9 @@ export class HealthMapService {
     domain: RroDomain,
     input: HealthMapGoalInput,
   ) {
-    const lead = await this.careTeam.resolveActiveLead(actor, profileId, 'set a health map goal');
+    const lead = await this.careTeam.resolveActiveLead(actor, profileId, 'set a health map goal', {
+      activeSeatOnly: true,
+    });
     const note = input.note ?? null;
 
     return db.transaction(async (tx) => {
