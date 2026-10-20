@@ -1,8 +1,13 @@
 import { BadRequestError } from '@longeny/errors';
-import { type CareTeamChangeInput, uuidSchema } from '@longeny/validators';
+import {
+  type CareTeamChangeInput,
+  providerQueueQuerySchema,
+  uuidSchema,
+} from '@longeny/validators';
 import type { z } from 'zod';
 import type { CareTeamActor, CareTeamService } from '../services/care-team.service.js';
 import type { ProfileService } from '../services/profile.service.js';
+import type { ProviderQueueService } from '../services/provider-queue.service.js';
 import {
   type addCareTeamMemberSchema,
   providerAccessQuerySchema,
@@ -24,6 +29,7 @@ export class CareTeamController {
   constructor(
     private careTeam: CareTeamService,
     private profileService: ProfileService,
+    private providerQueue: ProviderQueueService,
   ) {}
 
   private actor(store: Store): CareTeamActor {
@@ -87,9 +93,22 @@ export class CareTeamController {
     return { success: true, data };
   };
 
-  myPatients = async ({ store }: { store: Store }) => {
-    const data = await this.careTeam.myPatients(store.userId);
-    return { success: true, data };
+  /**
+   * The provider queue (V-W12-1). The same path as before, extended additively: `data` is still
+   * the array of the caller's patients (each row gained fields), `meta` carries the total.
+   */
+  myPatients = async ({ query, store }: { query: unknown; store: Store }) => {
+    const parsed = providerQueueQuerySchema.safeParse(query ?? {});
+    if (!parsed.success) {
+      throw new BadRequestError('Request validation failed', 'VALIDATION_ERROR', {
+        issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      });
+    }
+    const { data, meta } = await this.providerQueue.list(
+      { authId: store.userId, roles: store.userRoles ?? [] },
+      parsed.data,
+    );
+    return { success: true, data, meta };
   };
 
   /**

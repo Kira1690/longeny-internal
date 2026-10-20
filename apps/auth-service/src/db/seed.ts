@@ -286,6 +286,16 @@ const permissionDefs = [
     action: 'resolve',
     description: 'Close a queued reassessment (the active lead only)',
   },
+  // ── Clinician workspace (Week 12, V-W12-2) ──
+  // The aggregated case detail. Coarse gate; the service narrows it to the active care team of
+  // the profile. The account holder and admins hold the permission or not, and are refused (403)
+  // by the service either way: the case view is the clinicians' record.
+  {
+    name: 'case:read',
+    resource: 'case',
+    action: 'read',
+    description: "Read a patient's aggregated case detail (active care team members only)",
+  },
 ];
 
 const rolePermissionMap: Record<string, string[]> = {
@@ -366,6 +376,8 @@ const rolePermissionMap: Record<string, string[]> = {
     'outcome_review:write',
     'reassessment:read',
     'reassessment:resolve',
+    // Narrowed in the service to the active members of the profile's care team.
+    'case:read',
   ],
   admin: permissionDefs.map((p) => p.name),
   super_admin: permissionDefs.map((p) => p.name),

@@ -156,3 +156,7 @@ export {
   reassessmentScanSchema,
 } from './care-review.js';
 export type { CareTeamChangeInput, OutcomeReviewCreateInput } from './care-review.js';
+
+// Clinician workspace (V-W12-1 / V-W12-2)
+export { caseDetailQuerySchema, providerQueueQuerySchema } from './provider-workspace.js';
+export type { CaseDetailQuery, ProviderQueueQuery } from './provider-workspace.js';

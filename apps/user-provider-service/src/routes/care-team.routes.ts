@@ -91,6 +91,68 @@ const PATIENT_SHAPE: OpenApiFragment = {
         entered_at: { type: 'string', format: 'date-time' },
       },
     },
+    stage: {
+      type: 'string',
+      nullable: true,
+      enum: ['intake', 'reverse', 'restore', 'optimise'],
+      description: 'The confirmed stage (same as rro_state.current_state); null with no RRO state',
+    },
+    review_required: {
+      type: 'boolean',
+      description:
+        'An open red flag (or another review reason) needs a clinician before the stage can move',
+    },
+    red_flags: {
+      type: 'object',
+      properties: {
+        open_count: { type: 'integer' },
+        acute: {
+          type: 'boolean',
+          description: 'An open `acute` flag, or a confirmed domain whose status is acute',
+        },
+      },
+    },
+    reassessments: {
+      type: 'object',
+      properties: { pending_count: { type: 'integer' } },
+    },
+    check_in: {
+      type: 'object',
+      properties: {
+        last_check_in_date: { type: 'string', format: 'date', nullable: true },
+        overdue: {
+          type: 'boolean',
+          description:
+            'Has an active care plan task and no check-in for CHECKIN_REMINDER_AFTER_DAYS (the reminder threshold)',
+        },
+      },
+    },
+    plan: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['none', 'draft', 'approved'] },
+        current_version: { type: 'integer', nullable: true },
+        has_draft: { type: 'boolean', description: 'The latest version is an unapproved draft' },
+        pending_clinician_items: {
+          type: 'integer',
+          description:
+            'Placeholders in the draft the lead still has to write (`clinician_to_complete`)',
+        },
+      },
+    },
+    last_classification_at: {
+      type: 'string',
+      format: 'date-time',
+      nullable: true,
+      description:
+        'Latest domain classification; null if none, or ai-content was unreachable (see meta)',
+    },
+    last_activity_at: {
+      type: 'string',
+      format: 'date-time',
+      description:
+        'Latest of the seat start, the RRO state update, the last check-in and the last clinician note',
+    },
   },
 };
 
@@ -349,35 +411,76 @@ export function createCareTeamRoutes(controller: CareTeamController) {
       beforeHandle: permissionGuard('care_team:read'),
       detail: {
         tags: TAGS,
-        summary: 'Profiles I am an active care team member of',
+        summary: 'My patients: the provider queue',
         description:
-          'For a provider: every profile where the caller has an **active** membership, with their role and the patient’s current RRO state. A provider with no memberships gets an empty list, not an error. Pending, removed and deactivated-profile memberships are not listed.',
+          'The clinician worklist (V-W12-1). For a **provider**: every profile where the caller has an **active** seat on an **active** profile, and nothing else (pending-consent and removed seats, and deactivated profiles, are not listed; there is no ambient access). Each row carries the stage, `review_required`, open red flags and whether one is acute, pending reassessments, the last check-in and whether it is overdue, the care plan status and the clinician placeholders still to write, the last classification and the last activity. An account holder, and an admin, get **403**; a provider with no seats gets an empty list.\n\nFilters (all optional, combinable): `stage` (intake, reverse, restore, optimise), `flag` (`open`, `acute`, `none`), `review_required` (true/false), `lead_only=true`, `q` (name substring), `limit` (1-200, default 100) and `offset`. Order: acute first, then review required, then the longest-waiting patient (oldest last activity), then profile id. `meta.total` counts after filters. Every call is written to the PHI access log.',
+        parameters: [
+          {
+            name: 'stage',
+            in: 'query',
+            schema: { type: 'string', enum: ['intake', 'reverse', 'restore', 'optimise'] },
+          },
+          {
+            name: 'flag',
+            in: 'query',
+            schema: { type: 'string', enum: ['open', 'acute', 'none'] },
+          },
+          {
+            name: 'review_required',
+            in: 'query',
+            schema: { type: 'string', enum: ['true', 'false'] },
+          },
+          { name: 'lead_only', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
+          { name: 'q', in: 'query', schema: { type: 'string', minLength: 1, maxLength: 100 } },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 200, default: 100 },
+          },
+          { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 } },
+        ],
         ...bearer,
         responses: {
-          200: okDoc('Patients, oldest membership first', { type: 'array', items: PATIENT_SHAPE }, [
-            {
-              membership_id: MEMBER_ID,
-              profile_id: PROFILE_ID,
-              role: 'lead',
-              is_lead: true,
-              added_at: '2026-10-07T09:00:00.000Z',
-              profile: {
-                id: PROFILE_ID,
-                first_name: 'Ramesh',
-                last_name: 'Dafada',
-                relation: 'father',
-                is_self: false,
-                gender: 'male',
-              },
-              rro_state: {
-                current_state: 'reverse',
-                goal: 'Reverse type-2 diabetes',
-                entered_at: '2026-10-01T08:00:00.000Z',
+          200: {
+            description: 'The page of patients and the total',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    success: { type: 'boolean', example: true },
+                    data: { type: 'array', items: PATIENT_SHAPE },
+                    meta: {
+                      type: 'object',
+                      properties: {
+                        total: {
+                          type: 'integer',
+                          description: 'After filters, before limit/offset',
+                        },
+                        limit: { type: 'integer' },
+                        offset: { type: 'integer' },
+                        classification_dates: {
+                          type: 'string',
+                          enum: ['ok', 'unavailable'],
+                          description:
+                            '`unavailable` when ai-content could not be asked; last_classification_at is then null on every row',
+                        },
+                      },
+                    },
+                  },
+                },
               },
             },
-          ]),
+          },
+          400: errorDoc(
+            'A query parameter failed validation (unknown parameter included)',
+            'VALIDATION_ERROR',
+          ),
           401: errorDoc('Missing or invalid token', 'UNAUTHORIZED'),
-          403: errorDoc('Token lacks care_team:read', 'FORBIDDEN'),
+          403: errorDoc(
+            'Token lacks care_team:read, or the caller does not hold the provider role',
+            'FORBIDDEN',
+          ),
         },
       },
     });

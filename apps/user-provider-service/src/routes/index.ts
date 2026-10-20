@@ -4,6 +4,7 @@ import type { CarePlanController } from '../controllers/care-plan.controller.js'
 import type { CareReviewController } from '../controllers/care-review.controller.js';
 import type { CareTeamController } from '../controllers/care-team.controller.js';
 import type { CareTrackingController } from '../controllers/care-tracking.controller.js';
+import type { CaseDetailController } from '../controllers/case-detail.controller.js';
 import type { InternalController } from '../controllers/internal.controller.js';
 import type { MarketplaceController } from '../controllers/marketplace.controller.js';
 import type { OnboardingController } from '../controllers/onboarding.controller.js';
@@ -23,6 +24,7 @@ import {
   createCareTrackingInternalRoutes,
   createCareTrackingRoutes,
 } from './care-tracking.routes.js';
+import { createCaseDetailRoutes } from './case-detail.routes.js';
 import { createInternalRoutes } from './internal.routes.js';
 import { createMarketplaceRoutes } from './marketplace.routes.js';
 import { createOnboardingRoutes } from './onboarding.routes.js';
@@ -50,6 +52,7 @@ interface Controllers {
   rroConfirm: RroConfirmController;
   redFlag: RedFlagController;
   transitionReview: TransitionReviewController;
+  caseDetail: CaseDetailController;
   /** The service itself, for middleware that must re-check ownership. */
   profileService: ProfileService;
 }
@@ -67,6 +70,7 @@ export function buildRoutes(controllers: Controllers) {
     .use(createRroConfirmRoutes(controllers.rroConfirm))
     .use(createRedFlagRoutes(controllers.redFlag))
     .use(createTransitionReviewRoutes(controllers.transitionReview))
+    .use(createCaseDetailRoutes(controllers.caseDetail))
     .use(createCareReviewRoutes(controllers.careReview))
     .use(createCareReviewInternalRoutes(controllers.careReview))
     .use(createCareTeamInternalRoutes(controllers.careTeam))

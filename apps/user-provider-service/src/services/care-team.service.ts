@@ -18,7 +18,6 @@ import {
   caregiver_consent_audit,
   profiles,
   providers,
-  rro_state,
   users,
 } from '../db/schema.js';
 
@@ -311,50 +310,6 @@ export class CareTeamService {
       added_at: m.created_at,
       // Null until the owner confirms: that is when the seat starts to mean something.
       since: consentedAt.get(m.id) ?? null,
-    }));
-  }
-
-  /** Active memberships of the caller, with the patient summary and care stage. */
-  async myPatients(authId: string) {
-    // A provider with no users row has no memberships. Empty, not an error.
-    const [account] = await db.select().from(users).where(eq(users.auth_id, authId)).limit(1);
-    if (!account) return [];
-
-    const rows = await db
-      .select({
-        member: care_team_member,
-        profile: profiles,
-        state: rro_state,
-      })
-      .from(care_team_member)
-      .innerJoin(profiles, eq(profiles.id, care_team_member.profile_id))
-      .leftJoin(rro_state, eq(rro_state.profile_id, care_team_member.profile_id))
-      .where(
-        and(
-          eq(care_team_member.provider_user_id, account.id),
-          eq(care_team_member.status, 'active'),
-          eq(profiles.status, 'active'),
-        ),
-      )
-      .orderBy(asc(care_team_member.created_at));
-
-    return rows.map(({ member, profile, state }) => ({
-      membership_id: member.id,
-      profile_id: profile.id,
-      role: member.role,
-      is_lead: member.is_lead,
-      added_at: member.created_at,
-      profile: {
-        id: profile.id,
-        first_name: profile.first_name,
-        last_name: profile.last_name,
-        relation: profile.relation,
-        is_self: profile.is_self,
-        gender: profile.gender,
-      },
-      rro_state: state
-        ? { current_state: state.current_state, goal: state.goal, entered_at: state.entered_at }
-        : null,
     }));
   }
 

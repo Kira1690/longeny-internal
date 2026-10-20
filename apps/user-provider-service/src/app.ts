@@ -19,6 +19,7 @@ import { CarePlanController } from './controllers/care-plan.controller.js';
 import { CareReviewController } from './controllers/care-review.controller.js';
 import { CareTeamController } from './controllers/care-team.controller.js';
 import { CareTrackingController } from './controllers/care-tracking.controller.js';
+import { CaseDetailController } from './controllers/case-detail.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
 import { MarketplaceController } from './controllers/marketplace.controller.js';
 import { OnboardingController } from './controllers/onboarding.controller.js';
@@ -34,10 +35,12 @@ import { AdherenceService } from './services/adherence.service.js';
 import { CarePlanTaskService } from './services/care-plan-task.service.js';
 import { CarePlanService } from './services/care-plan.service.js';
 import { CareTeamService } from './services/care-team.service.js';
+import { CaseDetailService } from './services/case-detail.service.js';
 import { CheckInReminderService } from './services/check-in-reminder.service.js';
 import { CheckInService } from './services/check-in.service.js';
 import { ClinicianNoteService } from './services/clinician-note.service.js';
 import { OutcomeReviewService } from './services/outcome-review.service.js';
+import { ProviderQueueService } from './services/provider-queue.service.js';
 import { ReassessmentService } from './services/reassessment.service.js';
 import { RedFlagService } from './services/red-flag.service.js';
 import { RroConfirmService } from './services/rro-confirm.service.js';
@@ -72,9 +75,16 @@ export function createApp() {
   const profileController = new ProfileController(profileService, publisher);
   const carePlanController = new CarePlanController(new CarePlanService(profileService));
   const careTeam = new CareTeamService();
-  const careTeamController = new CareTeamController(careTeam, profileService);
+  const careTeamController = new CareTeamController(
+    careTeam,
+    profileService,
+    new ProviderQueueService(),
+  );
   const transitionReview = new TransitionReviewService();
   const transitionReviewController = new TransitionReviewController(transitionReview);
+  const caseDetailController = new CaseDetailController(
+    new CaseDetailService(careTeam, transitionReview),
+  );
   const careReviewController = new CareReviewController(
     new OutcomeReviewService(careTeam, transitionReview),
     new ReassessmentService(careTeam, profileService, transitionReview),
@@ -139,6 +149,11 @@ export function createApp() {
               name: 'Outcome Review',
               description:
                 'Review points for the lead physician — outcome review, decisions, reassessments queued by the observation period, reports and check-ins',
+            },
+            {
+              name: 'Case Detail',
+              description:
+                'The clinician workspace read of one patient — every section for the active care team, each degrading on its own',
             },
             {
               name: 'Care Plans',
@@ -221,6 +236,7 @@ export function createApp() {
         rroConfirm: rroConfirmController,
         redFlag: redFlagController,
         transitionReview: transitionReviewController,
+        caseDetail: caseDetailController,
         profileService,
       }),
     );

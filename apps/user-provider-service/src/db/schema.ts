@@ -1238,6 +1238,11 @@ export const phi_access_log = pgTable(
     ip: varchar('ip', { length: 64 }),
     user_agent: text('user_agent'),
     correlation_id: varchar('correlation_id', { length: 100 }),
+    /**
+     * What a read returned, when the route says (V-W12-2: the sections of a case detail). Never
+     * holds patient data, only names and counts. Null on every row the audit middleware writes.
+     */
+    detail: jsonb('detail'),
     occurred_at: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

@@ -103,7 +103,12 @@ export class TransitionReviewService {
   ) {}
 
   /** Throws 502 when ai-content cannot answer: a review without its evidence would mislead. */
-  async compute(profileId: string, now: Date = new Date()): Promise<ComputedReview> {
+  async compute(
+    profileId: string,
+    now: Date = new Date(),
+    /** Classifications already fetched by the caller (the case detail reads them once). */
+    prefetched?: Awaited<ReturnType<TransitionReviewService['fetchClassifications']>>,
+  ): Promise<ComputedReview> {
     const [state] = await db
       .select({ current_state: rro_state.current_state })
       .from(rro_state)
@@ -118,7 +123,7 @@ export class TransitionReviewService {
         .where(eq(rro_domain_state.profile_id, profileId))
         .orderBy(asc(rro_domain_state.domain)),
       openRedFlags(db, profileId),
-      this.fetchClassifications(profileId),
+      prefetched ?? this.fetchClassifications(profileId),
     ]);
 
     const classifications: ReviewClassification[] = evidence.classifications.map((c) => ({

@@ -24,3 +24,9 @@ dependent-profile notifications (provider chosen, one delivered message verified
 ## Vijay 4h: VG-W12-1 clinician flow review of queue + case detail.
 
 **Status (2026-10-20):** M-W12-1 and M-W12-2 prepared as documents only, both Waiting (user): [deploy runbook](./week-12-m-w12-1-dev-deploy-runbook.md) and [SMS carrier options](./week-12-m-w12-2-sms-options.md). Nothing deployed, no AWS/SSH/account/API call made.
+
+**V-W12-1 / V-W12-2 built (2026-10-20), local only:** provider queue (`GET /care-team/my-patients`, extended additively) and case detail (`GET /profiles/{id}/case`); reference [docs/26](../../docs/26-provider-queue-and-case-detail.md); gap rows G79 to G88 in [week-10-gaps.md](./week-10-gaps.md).
+
+| Row | What | Owner | Status |
+|---|---|---|---|
+| VG-W12-1 | Vijay: clinician flow review of queue + case detail (the definitions of acute, overdue, last activity, plan status and the queue order; the sections of the case; the PROPOSED rows G79 to G88) | Vijay | OPEN |
