@@ -28,3 +28,62 @@ jobs:
 
       - name: Typecheck
         run: bun run typecheck
+
+  e2e:
+    name: End-to-end suites (real Postgres, Redis, SMTP, S3)
+    runs-on: ubuntu-latest
+    needs: lint-and-typecheck
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install poppler (report fixtures are rasterised)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      # The runner (scripts/run-e2e.sh) looks for these four containers by name
+      # and talks to them on these host ports. No mocks: real Postgres with the
+      # pgvector image the product uses, real Redis, a real SMTP server (mailpit)
+      # and LocalStack S3 with signature validation ON.
+      - name: Start infrastructure
+        run: |
+          docker run -d --name w7pg -p 5434:5432 \
+            -e POSTGRES_USER=longeny -e POSTGRES_PASSWORD=longeny_dev_password -e POSTGRES_DB=longeny_auth \
+            -v "$PWD/infrastructure/docker/init-databases.sql:/docker-entrypoint-initdb.d/01-init.sql" \
+            pgvector/pgvector:pg16
+          docker run -d --name w7redis -p 6380:6379 redis:7-alpine
+          docker run -d --name w7mail -p 1026:1025 -p 8026:8025 axllent/mailpit:latest
+          docker run -d --name w8s3 -p 4566:4566 \
+            -e SERVICES=s3 -e S3_SKIP_SIGNATURE_VALIDATION=0 localstack/localstack:3
+
+      - name: Wait for infrastructure
+        run: |
+          for i in $(seq 1 60); do docker exec w7pg pg_isready -U longeny -d longeny_auth && break; sleep 2; done
+          for i in $(seq 1 60); do docker exec w7redis redis-cli ping | grep -q PONG && break; sleep 2; done
+          for i in $(seq 1 90); do curl -sf http://localhost:4566/_localstack/health | grep -q '"s3"' && break; sleep 2; done
+          for i in $(seq 1 30); do curl -sf http://localhost:8026/api/v1/info >/dev/null && break; sleep 2; done
+
+      - name: Create the report buckets
+        run: |
+          docker exec w8s3 awslocal s3 mb s3://longeny-uploads || true
+          docker exec w8s3 awslocal s3 mb s3://longeny-documents || true
+
+      - name: Write .env (throwaway secrets, placeholder AWS keys, rules + fake providers)
+        run: ./scripts/ci-env.sh
+
+      # The runner migrates user-provider, ai-content, booking and payment. Auth
+      # is migrated here; its roles, permissions and the dev admin accounts are
+      # seeded by the runner's Phase 1.
+      - name: Migrate auth database
+        run: |
+          set -a; source .env; set +a
+          cd apps/auth-service && bunx drizzle-kit migrate
+
+      - name: Run every end-to-end suite
+        run: ./scripts/run-e2e.sh
