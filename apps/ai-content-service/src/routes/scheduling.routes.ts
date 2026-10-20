@@ -1,10 +1,12 @@
-import { requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { SchedulingController } from '../controllers/scheduling.controller.js';
 
 export function createSchedulingRoutes(controller: SchedulingController) {
   return new Elysia({ prefix: '/ai/scheduling', detail: { tags: ['scheduling'] } })
     .use(requireAuth())
+    .use(rateLimit(limit('ai-content.read')))
+    .use(rateLimit(limit('ai-content.write')))
     .post('/check', ({ body }) => controller.checkAvailability({ body }), {
       body: t.Object({
         provider_id: t.String({ minLength: 1, description: 'Provider ID to check' }),

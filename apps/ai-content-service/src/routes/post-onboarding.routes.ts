@@ -1,10 +1,11 @@
-import { requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { PostOnboardingController } from '../controllers/post-onboarding.controller.js';
 
 export function createPostOnboardingRoutes(controller: PostOnboardingController) {
   return new Elysia({ prefix: '/ai/post-onboarding', detail: { tags: ['post-onboarding'] } })
     .use(requireAuth())
+    .use(rateLimit(limit('ai.converse')))
     .post(
       '/start',
       ({ body, store }) => controller.start({ body, store: store as { userId: string } }),

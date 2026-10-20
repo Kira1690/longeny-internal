@@ -1,10 +1,12 @@
-import { requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { ProviderController } from '../controllers/provider.controller.js';
 
 export function createProviderRoutes(controller: ProviderController) {
   return new Elysia({ prefix: '/ai/provider', detail: { tags: ['provider-profiles'] } })
     .use(requireAuth())
+    .use(rateLimit(limit('ai-content.read')))
+    .use(rateLimit(limit('ai-content.write')))
     .post(
       '/profile',
       ({ body, store }) => controller.upsert({ body, store: store as { userId: string } }),

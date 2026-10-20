@@ -1,4 +1,5 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import type { LimitName } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { REPORT_PROCESSING_STATUSES, REPORT_READ_METHODS, RRO_STATES } from '@longeny/types';
 import {
   DOCUMENT_TYPES,
@@ -111,7 +112,7 @@ const WRITE_RULE =
  * registered after it on the same instance, so actions that share an instance
  * would write each other's audit rows.
  */
-function group(action: string, opts: { recordSuccess?: boolean; limit?: number } = {}) {
+function group(action: string, opts: { recordSuccess?: boolean; limited?: boolean } = {}) {
   const base = new Elysia({ prefix: '/reports' })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
     .use(
@@ -124,9 +125,11 @@ function group(action: string, opts: { recordSuccess?: boolean; limit?: number }
         recordSuccess: opts.recordSuccess,
       }),
     );
-  return opts.limit
-    ? base.use(rateLimit({ windowMs: 60_000, max: opts.limit, keyPrefix: action, by: 'account' }))
-    : base;
+  // A named budget per action where one exists; every other action shares the service's read and
+  // write budgets (V-W13-7).
+  return opts.limited
+    ? base.use(rateLimit(limit(action as LimitName)))
+    : base.use(rateLimit(limit('ai-content.read'))).use(rateLimit(limit('ai-content.write')));
 }
 
 export function createReportRoutes(controller: ReportController) {
@@ -142,7 +145,7 @@ export function createReportRoutes(controller: ReportController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 10, keyPrefix: 'reports.declare', by: 'account' }))
+    .use(rateLimit(limit('reports.declare')))
     .post('/:profileId/reports', controller.declare, {
       beforeHandle: permissionGuard('documents:write'),
       params: profileIdParam,
@@ -215,6 +218,7 @@ export function createReportRoutes(controller: ReportController) {
         sink: writePhiAccessLog,
       }),
     )
+    .use(rateLimit(limit('ai-content.read')))
     .get('/:profileId/reports', controller.timeline, {
       beforeHandle: permissionGuard('documents:read'),
       params: profileIdParam,
@@ -240,7 +244,7 @@ export function createReportRoutes(controller: ReportController) {
 
   // ── Under a report ──
 
-  const complete = group('reports.complete', { limit: 20 }).post(
+  const complete = group('reports.complete', { limited: true }).post(
     '/:reportId/complete',
     controller.complete,
     {
@@ -311,7 +315,7 @@ export function createReportRoutes(controller: ReportController) {
   });
 
   // The handler writes the success row itself, before the link is handed out.
-  const download = group('reports.download', { recordSuccess: false, limit: 30 }).get(
+  const download = group('reports.download', { recordSuccess: false, limited: true }).get(
     '/:reportId/download',
     controller.download,
     {
@@ -433,7 +437,7 @@ export function createReportRoutes(controller: ReportController) {
     },
   });
 
-  const retry = group('reports.retry', { limit: 10 }).post(
+  const retry = group('reports.retry', { limited: true }).post(
     '/:reportId/ocr/retry',
     controller.retry,
     {

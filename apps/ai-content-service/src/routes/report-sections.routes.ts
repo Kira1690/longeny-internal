@@ -1,4 +1,5 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import type { LimitName } from '@longeny/middleware';
 import { REPORT_SECTION_SEVERITIES, REPORT_SECTION_TYPES } from '@longeny/types';
 import { Elysia, t } from 'elysia';
 import type { ReportSectionsController } from '../controllers/report-sections.controller.js';
@@ -61,7 +62,7 @@ const e503 = errorDoc(
 const READ_RULE =
   'Readable by the account that owns the profile, or by a provider with an active booking for it. Anyone else gets 404.';
 
-function group(prefix: string, action: string, opts: { limit?: number } = {}) {
+function group(prefix: string, action: string, opts: { limited?: boolean } = {}) {
   const base = new Elysia({ prefix }).use(requireAuth({ onRevocationCheckFailure: 'closed' })).use(
     auditLog({
       action,
@@ -71,13 +72,13 @@ function group(prefix: string, action: string, opts: { limit?: number } = {}) {
       sink: writePhiAccessLog,
     }),
   );
-  return opts.limit
-    ? base.use(rateLimit({ windowMs: 60_000, max: opts.limit, keyPrefix: action, by: 'account' }))
-    : base;
+  return opts.limited
+    ? base.use(rateLimit(limit(action as LimitName)))
+    : base.use(rateLimit(limit('ai-content.read'))).use(rateLimit(limit('ai-content.write')));
 }
 
 export function createReportSectionsRoutes(controller: ReportSectionsController) {
-  const generate = group('/reports', 'report_sections.generate', { limit: 10 }).post(
+  const generate = group('/reports', 'report_sections.generate', { limited: true }).post(
     '/:reportId/sections/generate',
     controller.generate,
     {

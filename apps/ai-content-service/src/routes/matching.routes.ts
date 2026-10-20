@@ -1,10 +1,12 @@
-import { requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { MatchingController } from '../controllers/matching.controller.js';
 
 export function createMatchingRoutes(controller: MatchingController) {
   return new Elysia({ prefix: '/ai/matching', detail: { tags: ['matching'] } })
     .use(requireAuth())
+    .use(rateLimit(limit('ai.generate')))
+    .use(rateLimit(limit('ai-content.read')))
     .post(
       '/match',
       ({ body, store }) => controller.match({ body, store: store as { userId: string } }),

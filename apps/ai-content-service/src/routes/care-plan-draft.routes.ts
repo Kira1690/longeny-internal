@@ -1,4 +1,4 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { CarePlanDraftController } from '../controllers/care-plan-draft.controller.js';
 import { writePhiAccessLog } from '../services/phi-audit.service.js';
@@ -98,7 +98,7 @@ export function createCarePlanDraftRoutes(controller: CarePlanDraftController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(rateLimit({ windowMs: 60_000, max: 6, keyPrefix: 'care_plan.draft', by: 'account' }))
+    .use(rateLimit(limit('care_plan.draft')))
     .post('/:profileId/care-plan/draft', controller.generate, {
       beforeHandle: permissionGuard('care_plan:write'),
       params: t.Object({ profileId: t.String({ format: 'uuid' }) }),

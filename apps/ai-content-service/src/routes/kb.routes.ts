@@ -1,10 +1,12 @@
-import { requireAuth, requireRole } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { KbController } from '../controllers/kb.controller.js';
 
 export function createKbRoutes(controller: KbController) {
   return new Elysia({ prefix: '/ai/kb', detail: { tags: ['knowledge-base'] } })
     .use(requireAuth())
+    .use(rateLimit(limit('ai.generate')))
+    .use(rateLimit(limit('ai-content.read')))
     .post('/upload', ({ body, store }) => controller.upload({ body, store } as any), {
       body: t.Object({
         file: t.File({ maxSize: '50m' }),

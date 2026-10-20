@@ -1,4 +1,4 @@
-import { remoteProfileContext, requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, remoteProfileContext, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import { config } from '../config/index.js';
 import type { OnboardingController } from '../controllers/onboarding.controller.js';
@@ -7,6 +7,8 @@ export function createOnboardingRoutes(controller: OnboardingController) {
   return (
     new Elysia({ prefix: '/ai/onboarding', detail: { tags: ['onboarding'] } })
       .use(requireAuth())
+      .use(rateLimit(limit('ai.converse')))
+      .use(rateLimit(limit('ai-content.read')))
       // The session is about a subject of care, not about an account: send
       // X-Active-Profile-Id to onboard a dependent profile.
       .use(

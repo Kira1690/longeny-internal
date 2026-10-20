@@ -1,5 +1,7 @@
 import {
   auditLog,
+  limit,
+  rateLimit,
   remoteProfileContext,
   requireAuth,
   requireConsent,
@@ -22,6 +24,7 @@ export function createDocumentRoutes(controller: DocumentController) {
   const providerRoutes = new Elysia()
     .use(authRequired)
     .use(providerRequired)
+    .use(rateLimit(limit('ai-content.read')))
     .get('/shared-with-me', controller.sharedWithMe)
     .get('/provider/:providerId/accessible', controller.getProviderAccessibleDocuments);
 
@@ -40,6 +43,8 @@ export function createDocumentRoutes(controller: DocumentController) {
         mode: 'header-only',
       }),
     )
+    .use(rateLimit(limit('ai-content.read')))
+    .use(rateLimit(limit('ai-content.write')))
     .get('/tags', controller.tagCloud)
     .get('/timeline', controller.timeline)
     .post('/upload', controller.upload, {
@@ -74,6 +79,7 @@ export function createDocumentRoutes(controller: DocumentController) {
   const consentRoutes = new Elysia()
     .use(authRequired)
     .use(consentRequired)
+    .use(rateLimit(limit('ai-content.write')))
     .post('/:id/share', controller.shareDocument);
 
   return new Elysia().use(

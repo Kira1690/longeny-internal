@@ -1,4 +1,5 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import type { LimitName } from '@longeny/middleware';
 import {
   BENCHMARK_SOURCES,
   BENCHMARK_TIERS,
@@ -195,7 +196,7 @@ function group(
   action: string,
   resourceType: string,
   resourceParam: string | undefined,
-  opts: { limit?: number } = {},
+  opts: { limited?: boolean } = {},
 ) {
   const base = new Elysia({ prefix }).use(requireAuth({ onRevocationCheckFailure: 'closed' })).use(
     auditLog({
@@ -206,65 +207,63 @@ function group(
       sink: writePhiAccessLog,
     }),
   );
-  return opts.limit
-    ? base.use(rateLimit({ windowMs: 60_000, max: opts.limit, keyPrefix: action, by: 'account' }))
-    : base;
+  return opts.limited
+    ? base.use(rateLimit(limit(action as LimitName)))
+    : base.use(rateLimit(limit('ai-content.read'))).use(rateLimit(limit('ai-content.write')));
 }
 
 export function createReadingsRoutes(controller: ReadingsController) {
-  const extract = group('/reports', 'readings.extract', 'report', 'reportId', { limit: 10 }).post(
-    '/:reportId/extract',
-    controller.extract,
-    {
-      beforeHandle: permissionGuard('documents:write'),
-      params: reportIdParam,
-      detail: {
-        tags: TAGS,
-        summary: 'Read values out of a report',
-        description: `Reads the lab values from a report that is \`read\` (409 \`REPORT_STATE\` otherwise) and saves them as **proposed** readings.\n\nA rule-based parser reads each page first. A page it cannot read is sent to the model instead, and only that page. Every reading records which one produced it (\`extraction_method\`) and carries the page and the exact line it came from. A value that cannot be traced to the report text is dropped, never saved.\n\nRunning it again is safe: values already saved are not duplicated.\n\n${PROPOSE_RULE}\n\nOnly the account that owns the report's profile — it spends model money on their own report. A provider gets 404. At most 10 per minute per account.`,
-        ...bearer,
-        responses: {
-          202: okDoc(
-            'Extracted',
-            {
-              type: 'object',
-              properties: {
-                documentId: { type: 'string', format: 'uuid' },
-                readingsProposed: { type: 'integer' },
-                byMethod: {
-                  type: 'object',
-                  properties: { parser: { type: 'integer' }, model: { type: 'integer' } },
-                },
-                pagesParsed: { type: 'integer' },
-                pagesFallback: { type: 'integer' },
-                unmapped: { type: 'array', items: { type: 'string' } },
-                unreadable: { type: 'array', items: { type: 'string' } },
+  const extract = group('/reports', 'readings.extract', 'report', 'reportId', {
+    limited: true,
+  }).post('/:reportId/extract', controller.extract, {
+    beforeHandle: permissionGuard('documents:write'),
+    params: reportIdParam,
+    detail: {
+      tags: TAGS,
+      summary: 'Read values out of a report',
+      description: `Reads the lab values from a report that is \`read\` (409 \`REPORT_STATE\` otherwise) and saves them as **proposed** readings.\n\nA rule-based parser reads each page first. A page it cannot read is sent to the model instead, and only that page. Every reading records which one produced it (\`extraction_method\`) and carries the page and the exact line it came from. A value that cannot be traced to the report text is dropped, never saved.\n\nRunning it again is safe: values already saved are not duplicated.\n\n${PROPOSE_RULE}\n\nOnly the account that owns the report's profile — it spends model money on their own report. A provider gets 404. At most 10 per minute per account.`,
+      ...bearer,
+      responses: {
+        202: okDoc(
+          'Extracted',
+          {
+            type: 'object',
+            properties: {
+              documentId: { type: 'string', format: 'uuid' },
+              readingsProposed: { type: 'integer' },
+              byMethod: {
+                type: 'object',
+                properties: { parser: { type: 'integer' }, model: { type: 'integer' } },
               },
+              pagesParsed: { type: 'integer' },
+              pagesFallback: { type: 'integer' },
+              unmapped: { type: 'array', items: { type: 'string' } },
+              unreadable: { type: 'array', items: { type: 'string' } },
             },
-            {
-              documentId: READING_EXAMPLE.report_id,
-              readingsProposed: 14,
-              byMethod: { parser: 12, model: 2 },
-              pagesParsed: 2,
-              pagesFallback: 1,
-              unmapped: ['Special Test X'],
-              unreadable: [],
-            },
-          ),
-          401: e401,
-          403: e403,
-          404: e404,
-          409: errorDoc('The report has not been read yet', 'REPORT_STATE'),
-          429: e429,
-          502: errorDoc(
-            'The model returned something unusable; nothing was saved',
-            'AI_INVALID_RESPONSE',
-          ),
-          503: e503,
-        },
+          },
+          {
+            documentId: READING_EXAMPLE.report_id,
+            readingsProposed: 14,
+            byMethod: { parser: 12, model: 2 },
+            pagesParsed: 2,
+            pagesFallback: 1,
+            unmapped: ['Special Test X'],
+            unreadable: [],
+          },
+        ),
+        401: e401,
+        403: e403,
+        404: e404,
+        409: errorDoc('The report has not been read yet', 'REPORT_STATE'),
+        429: e429,
+        502: errorDoc(
+          'The model returned something unusable; nothing was saved',
+          'AI_INVALID_RESPONSE',
+        ),
+        503: e503,
       },
     },
-  );
+  });
 
   const forReport = group('/reports', 'readings.report', 'report', 'reportId').get(
     '/:reportId/readings',
@@ -461,9 +460,9 @@ export function createReadingsRoutes(controller: ReadingsController) {
   );
 
   // Reference data: the client's tiers. Not patient data, so no audit row.
-  const refBase = new Elysia({ prefix: '/biomarkers' }).use(
-    requireAuth({ onRevocationCheckFailure: 'closed' }),
-  );
+  const refBase = new Elysia({ prefix: '/biomarkers' })
+    .use(requireAuth({ onRevocationCheckFailure: 'closed' }))
+    .use(rateLimit(limit('ai-content.read')));
 
   const panels = refBase.get('/panels', controller.panels, {
     detail: {

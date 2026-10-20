@@ -1,4 +1,4 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { OutcomeNarrativeController } from '../controllers/outcome-narrative.controller.js';
 import { MAX_LIST } from '../services/outcome-narrative/service.js';
@@ -66,18 +66,8 @@ export const NARRATIVE_SHAPE: OpenApiFragment = {
  * an admin without a seat gets 403. The account holder gets 403; a stranger, an unknown profile and a deactivated one get 404.
  */
 export function createOutcomeNarrativeRoutes(controller: OutcomeNarrativeController) {
-  const generateLimit = rateLimit({
-    windowMs: 60_000,
-    max: 6,
-    keyPrefix: 'outcome.narrative',
-    by: 'account',
-  });
-  const listLimit = rateLimit({
-    windowMs: 60_000,
-    max: 60,
-    keyPrefix: 'outcome.narrative.list',
-    by: 'account',
-  });
+  const generateLimit = rateLimit(limit('outcome.narrative'));
+  const listLimit = rateLimit(limit('outcome.narrative.list'));
   const permission = permissionGuard('outcome_review:read');
 
   return new Elysia({ prefix: '/profiles' })

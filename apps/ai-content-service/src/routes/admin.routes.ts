@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth, requireRole } from '@longeny/middleware';
 import { UserRole } from '@longeny/types';
 import { Elysia } from 'elysia';
 import type { AdminController } from '../controllers/admin.controller.js';
@@ -10,6 +10,8 @@ export function createAdminRoutes(controller: AdminController) {
   return new Elysia({ prefix: '/ai' })
     .use(authRequired)
     .use(adminRequired)
+    .use(rateLimit(limit('ai.admin')))
+    .use(rateLimit(limit('ai-content.read')))
     .post('/embeddings/generate', controller.generateEmbeddings)
     .get('/embeddings/status', controller.getEmbeddingStatus)
     .get('/usage', controller.getUsageStats)

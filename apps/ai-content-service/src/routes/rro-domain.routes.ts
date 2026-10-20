@@ -1,4 +1,4 @@
-import { auditLog, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
+import { auditLog, limit, permissionGuard, rateLimit, requireAuth } from '@longeny/middleware';
 import { RRO_DOMAINS } from '@longeny/types';
 import { Elysia, t } from 'elysia';
 import type { RroDomainController } from '../controllers/rro-domain.controller.js';
@@ -239,14 +239,7 @@ export function createRroDomainRoutes(controller: RroDomainController) {
         sink: writePhiAccessLog,
       }),
     )
-    .use(
-      rateLimit({
-        windowMs: 60_000,
-        max: 30,
-        keyPrefix: 'rro.domain_classification',
-        by: 'account',
-      }),
-    )
+    .use(rateLimit(limit('rro.domain_classification')))
     .post('/:profileId/rro/domain-classification', controller.classify, {
       beforeHandle: permissionGuard('rro:read'),
       params: t.Object({ profileId: t.String({ format: 'uuid' }) }),

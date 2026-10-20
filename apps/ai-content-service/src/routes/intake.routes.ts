@@ -1,5 +1,6 @@
 import {
   auditLog,
+  limit,
   permissionGuard,
   rateLimit,
   remoteProfileContext,
@@ -135,14 +136,7 @@ export function createIntakeRoutes(controller: IntakeController) {
       )
       // Per account, not per IP: this is the input to a paid model call, and a
       // family behind one address must not exhaust a shared budget.
-      .use(
-        rateLimit({
-          windowMs: 60_000,
-          max: 60,
-          keyPrefix: 'intake',
-          by: 'account',
-        }),
-      )
+      .use(rateLimit(limit('intake')))
 
       .post('', controller.submit, {
         beforeHandle: permissionGuard('intake:write'),

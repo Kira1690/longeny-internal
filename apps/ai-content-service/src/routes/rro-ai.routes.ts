@@ -1,4 +1,11 @@
-import { auditLog, permissionGuard, requireAuth, verifyHmac } from '@longeny/middleware';
+import {
+  auditLog,
+  limit,
+  permissionGuard,
+  rateLimit,
+  requireAuth,
+  verifyHmac,
+} from '@longeny/middleware';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { RroAiController } from '../controllers/rro-ai.controller.js';
@@ -205,6 +212,7 @@ export function createRroAiRoutes(controller: RroAiController) {
         sink: writePhiAccessLog,
       }),
     )
+    .use(rateLimit(limit('rro-ai.read')))
     .get('/:profileId/classification', controller.getClassification, {
       beforeHandle: permissionGuard('rro:read'),
       detail: {

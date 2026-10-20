@@ -1,4 +1,4 @@
-import { remoteProfileContext, requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, remoteProfileContext, requireAuth } from '@longeny/middleware';
 import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { SessionController } from '../controllers/session.controller.js';
@@ -6,6 +6,8 @@ import type { SessionController } from '../controllers/session.controller.js';
 export function createSessionRoutes(controller: SessionController) {
   return new Elysia({ prefix: '/ai/sessions', detail: { tags: ['sessions'] } })
     .use(requireAuth())
+    .use(rateLimit(limit('ai-content.read')))
+    .use(rateLimit(limit('ai-content.write')))
     .use(
       remoteProfileContext({
         serviceName: 'ai-content-service',

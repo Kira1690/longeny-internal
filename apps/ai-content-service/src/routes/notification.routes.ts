@@ -1,10 +1,12 @@
-import { requireAuth } from '@longeny/middleware';
+import { limit, rateLimit, requireAuth } from '@longeny/middleware';
 import { Elysia, t } from 'elysia';
 import type { NotificationController } from '../controllers/notification.controller.js';
 
 export function createNotificationRoutes(controller: NotificationController) {
   return new Elysia({ prefix: '/ai/notifications', detail: { tags: ['notifications'] } })
     .use(requireAuth())
+    .use(rateLimit(limit('ai-content.read')))
+    .use(rateLimit(limit('ai-content.write')))
     .get('/pending', ({ store }) => controller.getPending({ store: store as { userId: string } }), {
       response: {
         200: t.Object({
