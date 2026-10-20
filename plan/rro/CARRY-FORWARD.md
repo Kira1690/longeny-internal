@@ -148,6 +148,8 @@ rebuild here.**
    with `S3_SKIP_SIGNATURE_VALIDATION=0` proves S3 refuses a mismatch (its default skips
    signature checks and would pass that test for the wrong reason).
 
+16. **ai-content profile routes use `:profileId`, not `:id`.** Elysia refuses to boot with `/profiles/:id/...` beside the existing `/profiles/:profileId/...` routes in the same service. user-provider uses `:id`. Audit still records the profile id from the param (V-W11-6).
+
 ---
 
 ## E. The order that matters
