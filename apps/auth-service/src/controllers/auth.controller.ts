@@ -1,3 +1,6 @@
+import { BadRequestError, InvalidTokenError } from '@longeny/errors';
+import { uuidSchema } from '@longeny/validators';
+import jwt from 'jsonwebtoken';
 import {
   publishConsentChanged,
   publishConsentGranted,
@@ -14,7 +17,12 @@ import {
   resetPassword,
   verifyEmail,
 } from '../services/auth.service.js';
-import { grantConsent, listConsents, revokeConsent } from '../services/consent.service.js';
+import {
+  VALID_CONSENT_TYPES,
+  grantConsent,
+  listConsents,
+  revokeConsent,
+} from '../services/consent.service.js';
 import { googleAuth } from '../services/oauth.service.js';
 import {
   blacklistAccessToken,
@@ -213,7 +221,14 @@ export async function handleResetPassword({ body, request }: any) {
 }
 
 export async function handleVerifyToken({ body }: any) {
-  const decoded = await verifyAccessToken(body.token);
+  // A bad signature or a past expiry is a bad token (401), not an internal error: jsonwebtoken's
+  // own errors used to escape unmapped as a 500.
+  const decoded = await verifyAccessToken(body.token).catch((error: unknown) => {
+    if (error instanceof jwt.JsonWebTokenError || error instanceof jwt.NotBeforeError) {
+      throw new InvalidTokenError();
+    }
+    throw error;
+  });
 
   return {
     success: true,
@@ -262,6 +277,8 @@ export async function handleGetSessions({ store }: any) {
 export async function handleDeleteSession({ params, store }: any) {
   const userId = store.userId as string;
   const sessionId = params.id;
+  if (!uuidSchema.safeParse(sessionId).success)
+    throw new BadRequestError('Session id must be a UUID');
 
   await revokeSession(sessionId, userId);
 
@@ -310,6 +327,9 @@ export async function handleGrantConsent({ body, request, store, set }: any) {
 export async function handleRevokeConsent({ params, request, store }: any) {
   const userId = store.userId as string;
   const consentType = params.type;
+  if (!VALID_CONSENT_TYPES.includes(consentType)) {
+    throw new BadRequestError(`Invalid consent type: ${consentType}`, 'INVALID_CONSENT_TYPE');
+  }
   const ip = getIp(request);
   const ua = getUserAgent(request);
 

@@ -12,6 +12,7 @@ import {
 } from '../db/schema.js';
 import { publishPaymentCompleted, publishPaymentFailed } from '../events/publishers.js';
 import { createPaymentGateway } from './gateway/factory.js';
+import { assertUuid } from './ids.js';
 
 const logger = createLogger('payment-service:payment');
 
@@ -110,14 +111,17 @@ export async function processCheckout(
   successUrl: string,
   cancelUrl: string,
 ) {
+  assertUuid(orderId, 'orderId');
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
 
   if (!order) {
     throw new NotFoundError('Order', orderId);
   }
 
+  // 404, not 400: telling a caller "not yours" confirms the order id is real (same rule as
+  // requestRefund and getOrderDetail).
   if (order.user_id !== userId) {
-    throw new BadRequestError('Order does not belong to user');
+    throw new NotFoundError('Order', orderId);
   }
 
   if (order.status !== 'pending') {
@@ -251,6 +255,7 @@ export async function createSetupIntent(userId: string, gateway: 'stripe' | 'raz
 }
 
 export async function approveRefund(refundId: string, approvedBy: string) {
+  assertUuid(refundId, 'refundId');
   const [refund] = await db.select().from(refunds).where(eq(refunds.id, refundId)).limit(1);
 
   if (!refund) {
@@ -489,6 +494,7 @@ export async function listOrders(
 }
 
 export async function getOrderDetail(orderId: string, userId?: string) {
+  assertUuid(orderId, 'orderId');
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
 
   if (!order) {

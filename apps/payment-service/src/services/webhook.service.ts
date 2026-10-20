@@ -16,7 +16,7 @@ const logger = createLogger('payment-service:webhook');
 
 export async function processStripeWebhook(rawBody: string, signature: string) {
   const stripeGateway = getStripeGateway();
-  const event = stripeGateway.constructWebhookEvent(
+  const event = await stripeGateway.constructWebhookEvent(
     rawBody,
     signature,
     config.STRIPE_WEBHOOK_SECRET,
@@ -151,6 +151,22 @@ async function handlePaymentIntentSucceeded(paymentIntent: any) {
       );
       await invoiceService.createInvoiceForOrder(order.id);
     }
+    return;
+  }
+
+  // An event for an order this service does not hold can never succeed on retry; acknowledge it
+  // (handlePaymentSuccess logs it) instead of failing the invoice step with a 404 the gateway
+  // would redeliver for days.
+  const [known] = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(eq(orders.id, orderId))
+    .limit(1);
+  if (!known) {
+    logger.warn(
+      { orderId, paymentIntentId: paymentIntent.id },
+      'Payment event for an unknown order',
+    );
     return;
   }
 

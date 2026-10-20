@@ -38,7 +38,27 @@ export class InviteService {
     config.HMAC_SECRET,
   );
 
-  async sendInvite(input: InviteInput) {
+  /**
+   * The caller must be allowed to act as the profile (their own, or one they hold through a
+   * consent) before anything is mailed to it. Without this any account holding `bookings:write`
+   * could post another family's profile id and have an invite delivered to its calendar target.
+   * Same internal resolve call remoteProfileContext makes; 404 for a profile that is not theirs
+   * or is inactive, and a failed resolve fails closed.
+   */
+  private async assertMayActFor(authId: string, profileId: string) {
+    try {
+      await this.userProvider.post('/internal/profiles/resolve', { authId, profileId });
+    } catch (error) {
+      if (error instanceof ServiceCallError && error.status === 404) {
+        throw new NotFoundError('Profile');
+      }
+      logger.error({ error, profileId }, 'Profile ownership could not be established');
+      throw new AppError('Profile context could not be established', 503, 'SERVICE_UNAVAILABLE');
+    }
+  }
+
+  async sendInvite(input: InviteInput, authId: string) {
+    await this.assertMayActFor(authId, input.profileId);
     const ics = buildIcs(input, config.SMTP_FROM);
 
     try {

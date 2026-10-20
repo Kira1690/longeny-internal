@@ -13,7 +13,7 @@ type ConsentType =
   | 'marketing_email'
   | 'marketing_sms';
 
-const VALID_CONSENT_TYPES: ConsentType[] = [
+export const VALID_CONSENT_TYPES: string[] = [
   'terms_of_service',
   'privacy_policy',
   'health_data_processing',
@@ -48,7 +48,7 @@ export async function grantConsent(
   ipAddress: string,
   userAgent?: string,
 ) {
-  if (!VALID_CONSENT_TYPES.includes(consentType as ConsentType)) {
+  if (!VALID_CONSENT_TYPES.includes(consentType)) {
     throw new BadRequestError(`Invalid consent type: ${consentType}`, 'INVALID_CONSENT_TYPE');
   }
 

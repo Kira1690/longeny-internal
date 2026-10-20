@@ -2,6 +2,7 @@ import type { BookingConfig } from '@longeny/config';
 import { BadRequestError, ConflictError, NotFoundError } from '@longeny/errors';
 import type { EventPublisher } from '@longeny/events';
 import { createLogger, createServiceClient, fromISO } from '@longeny/utils';
+import { uuidSchema } from '@longeny/validators';
 import { and, eq, gt, gte, inArray, lt, lte, ne, or, sql } from 'drizzle-orm';
 import type Redis from 'ioredis';
 import { db } from '../db/index.js';
@@ -14,6 +15,11 @@ import {
 } from '../events/publishers.js';
 
 const logger = createLogger('booking-service:booking');
+
+/** A non-uuid id would reach Postgres as a failed cast and surface as a 500; it is a client error. */
+function assertBookingId(id: string): void {
+  if (!uuidSchema.safeParse(id).success) throw new BadRequestError('Booking id must be a UUID');
+}
 
 const BOOKING_BUFFER_MINUTES = 10;
 const LOCK_TTL_SECONDS = 5;
@@ -275,6 +281,7 @@ export class BookingService {
   // ─── Get Booking ─────────────────────────────────────────────
 
   async getBooking(bookingId: string, userId: string) {
+    assertBookingId(bookingId);
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
 
     if (!booking) throw new NotFoundError('Booking', bookingId);
@@ -428,6 +435,7 @@ export class BookingService {
       title?: string;
     },
   ) {
+    assertBookingId(bookingId);
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
 
     if (!booking) throw new NotFoundError('Booking', bookingId);
@@ -482,6 +490,7 @@ export class BookingService {
   // ─── Confirm Booking ─────────────────────────────────────────
 
   async confirmBooking(bookingId: string, providerId: string) {
+    assertBookingId(bookingId);
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
 
     if (!booking) throw new NotFoundError('Booking', bookingId);
@@ -518,6 +527,7 @@ export class BookingService {
   // ─── Cancel Booking ──────────────────────────────────────────
 
   async cancelBooking(bookingId: string, userId: string, _userRole: string, reason?: string) {
+    assertBookingId(bookingId);
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
 
     if (!booking) throw new NotFoundError('Booking', bookingId);
@@ -580,6 +590,7 @@ export class BookingService {
     newEndTime: string,
     reason?: string,
   ) {
+    assertBookingId(bookingId);
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
 
     if (!booking) throw new NotFoundError('Booking', bookingId);
@@ -667,6 +678,7 @@ export class BookingService {
   // ─── Complete Booking ────────────────────────────────────────
 
   async completeBooking(bookingId: string, providerId: string) {
+    assertBookingId(bookingId);
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
 
     if (!booking) throw new NotFoundError('Booking', bookingId);
@@ -708,6 +720,7 @@ export class BookingService {
   // ─── No-Show ─────────────────────────────────────────────────
 
   async markNoShow(bookingId: string, providerId: string) {
+    assertBookingId(bookingId);
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
 
     if (!booking) throw new NotFoundError('Booking', bookingId);

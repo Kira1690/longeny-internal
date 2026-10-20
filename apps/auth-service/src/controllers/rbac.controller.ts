@@ -1,3 +1,6 @@
+import { BadRequestError } from '@longeny/errors';
+import { uuidSchema } from '@longeny/validators';
+import { z } from 'zod';
 import { createAuditLog } from '../services/audit.service.js';
 import {
   assignUserRoles,
@@ -16,6 +19,28 @@ function getIp(request: Request): string {
   );
 }
 
+/**
+ * Path ids and body ids reach uuid columns. These routes declare no body schema, so a malformed
+ * value used to fail inside Postgres (or on `undefined.map`) and surface as a 500; each is a 400.
+ */
+function assertUuid(value: string, name: string): void {
+  if (!uuidSchema.safeParse(value).success) throw new BadRequestError(`${name} must be a UUID`);
+}
+const uuidList = z.array(uuidSchema);
+const createRoleBody = z.object({
+  name: z.string().trim().min(1).max(100),
+  description: z.string().max(500).optional(),
+});
+function parseBody<T>(schema: z.ZodType<T>, body: unknown, what: string): T {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new BadRequestError(`Invalid ${what}`, 'VALIDATION_ERROR', {
+      errors: parsed.error.flatten().fieldErrors,
+    });
+  }
+  return parsed.data;
+}
+
 export async function handleListRoles() {
   const roles = await listRoles();
 
@@ -30,7 +55,8 @@ export async function handleCreateRole({ body, request, store, set }: any) {
   const adminId = store.userId as string;
   const ip = getIp(request);
 
-  const role = await createRole(body.name, body.description);
+  const input = parseBody(createRoleBody, body, 'role');
+  const role = await createRole(input.name, input.description);
 
   await createAuditLog({
     credentialId: adminId,
@@ -41,7 +67,7 @@ export async function handleCreateRole({ body, request, store, set }: any) {
     purpose: 'rbac_management',
     resourceType: 'role',
     resourceId: role.id,
-    metadata: { roleName: body.name },
+    metadata: { roleName: input.name },
   });
 
   set.status = 201;
@@ -54,6 +80,7 @@ export async function handleCreateRole({ body, request, store, set }: any) {
 
 export async function handleGetRolePermissions({ params }: any) {
   const roleId = params.id;
+  assertUuid(roleId, 'Role id');
   const data = await getRolePermissions(roleId);
 
   return {
@@ -68,7 +95,13 @@ export async function handleUpdateRolePermissions({ params, body, request, store
   const adminId = store.userId as string;
   const ip = getIp(request);
 
-  const data = await updateRolePermissions(roleId, body.permissionIds);
+  assertUuid(roleId, 'Role id');
+  const { permissionIds } = parseBody(
+    z.object({ permissionIds: uuidList }),
+    body,
+    'permission list',
+  );
+  const data = await updateRolePermissions(roleId, permissionIds);
 
   await createAuditLog({
     credentialId: adminId,
@@ -79,7 +112,7 @@ export async function handleUpdateRolePermissions({ params, body, request, store
     purpose: 'rbac_management',
     resourceType: 'role',
     resourceId: roleId,
-    metadata: { permissionIds: body.permissionIds },
+    metadata: { permissionIds },
   });
 
   return {
@@ -91,6 +124,7 @@ export async function handleUpdateRolePermissions({ params, body, request, store
 
 export async function handleGetUserRoles({ params }: any) {
   const userId = params.userId;
+  assertUuid(userId, 'User id');
   const roles = await getUserRoles(userId);
 
   return {
@@ -105,7 +139,9 @@ export async function handleAssignUserRoles({ params, body, request, store }: an
   const adminId = store.userId as string;
   const ip = getIp(request);
 
-  const roles = await assignUserRoles(userId, body.roleIds, adminId);
+  assertUuid(userId, 'User id');
+  const { roleIds } = parseBody(z.object({ roleIds: uuidList }), body, 'role list');
+  const roles = await assignUserRoles(userId, roleIds, adminId);
 
   await createAuditLog({
     credentialId: adminId,
@@ -116,7 +152,7 @@ export async function handleAssignUserRoles({ params, body, request, store }: an
     purpose: 'rbac_management',
     resourceType: 'credential',
     resourceId: userId,
-    metadata: { roleIds: body.roleIds, targetUserId: userId },
+    metadata: { roleIds, targetUserId: userId },
   });
 
   return {

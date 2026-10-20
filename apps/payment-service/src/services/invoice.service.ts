@@ -3,6 +3,7 @@ import { createLogger } from '@longeny/utils';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { invoices, orders } from '../db/schema.js';
+import { assertUuid } from './ids.js';
 
 const logger = createLogger('payment-service:invoice');
 
@@ -90,6 +91,7 @@ export async function listInvoices(
 }
 
 export async function getInvoiceDownloadUrl(invoiceId: string, userId: string) {
+  assertUuid(invoiceId, 'invoiceId');
   const [invoice] = await db.select().from(invoices).where(eq(invoices.id, invoiceId)).limit(1);
 
   if (!invoice) {

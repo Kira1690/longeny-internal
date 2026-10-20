@@ -1,5 +1,6 @@
 import { BadRequestError } from '@longeny/errors';
 import { buildPaginationMeta, parsePaginationParams } from '@longeny/utils';
+import { uuidSchema } from '@longeny/validators';
 import type { BookingService } from '../services/booking.service.js';
 
 export class BookingController {
@@ -13,6 +14,13 @@ export class BookingController {
    * holds the bookings that justify reading them.
    */
   providerAccess = async ({ query }: any) => {
+    // Both are uuid columns: anything else would fail in Postgres and surface as a 500.
+    if (
+      !uuidSchema.safeParse(query.providerId).success ||
+      !uuidSchema.safeParse(query.profileId).success
+    ) {
+      throw new BadRequestError('providerId and profileId must be UUIDs');
+    }
     const data = await this.bookingService.providerHasProfileAccess(
       query.providerId,
       query.profileId,

@@ -43,6 +43,7 @@
  * Profiles   selfProfileId(token)  createProfile(token, body|label) -> {id, data}
  *            deactivateProfile(token, profileId)
  *            addTeamMember(profileId, who, role, byToken, ownerToken) -> membershipId (propose + owner consent)
+ * Config     setUserProviderUrl(url)  setAuthHeaders(fn | null)   (see their comments)
  * Sessions   logout(token)  expectRevoked(account, method, path, body?, base?) -> response
  *            (logs in a fresh session, logs it out through POST /auth/logout, reuses the dead token,
  *             asserts 401 TOKEN_REVOKED)
@@ -69,7 +70,15 @@ import postgres from 'postgres';
 // ── configuration ──────────────────────────────────────────────────────────────
 
 export const AUTH = process.env.AUTH_URL ?? 'http://localhost:3001';
-export const UP = process.env.TEST_BASE_URL ?? 'http://localhost:3002';
+/**
+ * user-provider-service. A live binding: suites whose own service is NOT user-provider (the booking,
+ * payment and gateway suites get TEST_BASE_URL = their own service from run-e2e.sh) call
+ * setUserProviderUrl() once at the top so makeProvider/createProfile/... reach user-provider.
+ */
+export let UP = process.env.TEST_BASE_URL ?? 'http://localhost:3002';
+export function setUserProviderUrl(url: string) {
+  UP = url;
+}
 export const BOOKING = process.env.BOOKING_URL ?? 'http://localhost:3003';
 export const AI = process.env.AI_CONTENT_URL ?? 'http://localhost:3004';
 export const PAYMENT = process.env.PAYMENT_URL ?? 'http://localhost:3005';
@@ -201,8 +210,17 @@ export async function http(
   } catch {}
   return { status: res.status, body: parsed, text, headers: res.headers };
 }
+/**
+ * Extra headers added to every authHttp() call (and so to register/login/logout/assignRoles/...).
+ * auth-rbac uses it to give each call its own X-Forwarded-For, because auth-service's login limiter
+ * (5 per 15 minutes) is keyed on the caller address and that suite runs against the production limit.
+ */
+let authHeaderProvider: (() => Record<string, string>) | null = null;
+export function setAuthHeaders(fn: (() => Record<string, string>) | null) {
+  authHeaderProvider = fn;
+}
 export const authHttp = (method: string, path: string, token?: string | null, body?: unknown) =>
-  http(method, path, token, body, AUTH);
+  http(method, path, token, body, AUTH, authHeaderProvider?.() ?? {});
 
 /** A request whose body is not JSON at all (the 400 case for body-taking routes). */
 export const malformedJson = (method: string, path: string, token?: string | null, base = UP) =>
@@ -510,6 +528,51 @@ export async function mailSearch(query: string): Promise<Json[]> {
   return j.messages ?? [];
 }
 export const mailCount = async (query: string) => (await mailSearch(query)).length;
+
+// ── row cross-checks ───────────────────────────────────────────────────────────
+
+const norm = (v: unknown): unknown => {
+  if (v === undefined || v === null) return null;
+  if (v instanceof Date) return v.toISOString();
+  if (typeof v === 'object') return JSON.stringify(v);
+  return v;
+};
+/**
+ * Compare a response object with the database row it claims to describe, EVERY column: dates are
+ * compared as ISO strings, numerics numerically, null == absent. Returns the list of mismatches
+ * (empty = identical). `ignore` skips columns the response legitimately omits; keys present in the
+ * response but not in the row are reported unless named in `allowExtra` (e.g. a joined `reminders`).
+ *   check('response == row', rowDiff(res.body.data, row).length === 0, rowDiff(res.body.data, row))
+ */
+export function rowDiff(
+  api: Json,
+  row: Json,
+  opts: { ignore?: string[]; allowExtra?: string[] } = {},
+): string[] {
+  const out: string[] = [];
+  const skip = new Set(opts.ignore ?? []);
+  for (const [k, dbv] of Object.entries(row)) {
+    if (skip.has(k)) continue;
+    if (!(k in (api ?? {}))) {
+      out.push(`${k}: missing from response`);
+      continue;
+    }
+    const a = norm(api[k]);
+    const b = norm(dbv);
+    const same =
+      a === b ||
+      (a !== null && b !== null && !Number.isNaN(Number(a)) && Number(a) === Number(b)) ||
+      (typeof a === 'string' &&
+        typeof b === 'string' &&
+        Date.parse(a) === Date.parse(b) &&
+        /T/.test(a));
+    if (!same) out.push(`${k}: response=${JSON.stringify(a)} row=${JSON.stringify(b)}`);
+  }
+  const extra = new Set(opts.allowExtra ?? []);
+  for (const k of Object.keys(api ?? {}))
+    if (!(k in row) && !extra.has(k) && !skip.has(k)) out.push(`${k}: in response, not a column`);
+  return out;
+}
 
 // ── finish ─────────────────────────────────────────────────────────────────────
 

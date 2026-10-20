@@ -193,9 +193,18 @@ export class StripeGateway implements PaymentGateway {
     }
   }
 
-  constructWebhookEvent(body: string, signature: string, secret: string): Stripe.Event {
+  /**
+   * Async on purpose: under Bun, stripe-node verifies signatures with SubtleCrypto, which cannot run
+   * in the synchronous `constructEvent` ("SubtleCryptoProvider cannot be used in a synchronous
+   * context"). The sync form rejected every genuine Stripe event as an invalid signature.
+   */
+  async constructWebhookEvent(
+    body: string,
+    signature: string,
+    secret: string,
+  ): Promise<Stripe.Event> {
     try {
-      return this.stripe.webhooks.constructEvent(body, signature, secret);
+      return await this.stripe.webhooks.constructEventAsync(body, signature, secret);
     } catch (error) {
       logger.error({ error }, 'Webhook signature verification failed');
       throw new BadRequestError('Invalid webhook signature');

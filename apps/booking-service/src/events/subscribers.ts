@@ -15,6 +15,8 @@ interface PaymentCompletedPayload {
   userId: string;
   amount: number;
   currency: string;
+  /** payment-service puts the booking at the top level of the event. */
+  bookingId?: string | null;
   metadata?: {
     bookingId?: string;
   };
@@ -69,7 +71,7 @@ export function registerSubscribers(
         return;
       }
 
-      const bookingId = payload.metadata?.bookingId;
+      const bookingId = payload.bookingId ?? payload.metadata?.bookingId;
       if (!bookingId) {
         logger.debug(
           { orderId: payload.orderId },

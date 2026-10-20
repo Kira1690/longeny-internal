@@ -44,3 +44,9 @@ classification / scoring is accepted only when `test/real-pipeline.e2e.ts` passe
 original documents through Textract + Sonnet with gold assertions (`run-e2e.sh --real`,
 cost reported). Order: V-W11-7 → P-W11-3 → P-W11-6 → V-W11-1/2/3 → … Week closes with one
 full real run; numbers recorded here.
+
+## Added 2026-10-20 — P-W11-7 parser fixes from private-doc-1 — 6h (Pushparaj)
+A real non-vendor report (owner's own, gitignored `fixtures/private/`, "private-doc-1") showed,
+pre-fix: 32/33 values, 14/33 printed names preserved (method text glued, group header lost),
+21/33 mapped (alias gaps, composite word order), 30/33 ranges (Indian digit grouping), A/G ratio
+not extracted (unitless). Fix the five; aliases additive only. Acceptance numbers in the card.

@@ -5,6 +5,7 @@ import { db } from '../db/index.js';
 import { gateway_customers, subscriptions } from '../db/schema.js';
 import { publishSubscriptionCancelled, publishSubscriptionCreated } from '../events/publishers.js';
 import { createPaymentGateway } from './gateway/factory.js';
+import { assertUuid } from './ids.js';
 
 const logger = createLogger('payment-service:subscription');
 
@@ -117,6 +118,7 @@ export async function updateSubscription(
   userId: string,
   input: UpdateSubscriptionInput,
 ) {
+  assertUuid(subscriptionId, 'subscriptionId');
   const [subscription] = await db
     .select()
     .from(subscriptions)
@@ -204,6 +206,7 @@ export async function listSubscriptions(
 }
 
 export async function getSubscriptionDetail(subscriptionId: string, userId: string) {
+  assertUuid(subscriptionId, 'subscriptionId');
   const [subscription] = await db
     .select()
     .from(subscriptions)
@@ -227,6 +230,7 @@ export async function cancelSubscription(
   reason?: string,
   immediately = false,
 ) {
+  assertUuid(subscriptionId, 'subscriptionId');
   const [subscription] = await db
     .select()
     .from(subscriptions)

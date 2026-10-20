@@ -21,8 +21,8 @@ export class CalendarController {
    * never in the request — it comes from the profile's notification targets, so
    * this endpoint cannot be used to mail an arbitrary address.
    */
-  sendInvite = async ({ body }: any) => {
-    const data = await this.inviteService.sendInvite(body);
+  sendInvite = async ({ body, store }: any) => {
+    const data = await this.inviteService.sendInvite(body, store.userId);
     return { success: true, data, meta: { timestamp: new Date().toISOString() } };
   };
 
