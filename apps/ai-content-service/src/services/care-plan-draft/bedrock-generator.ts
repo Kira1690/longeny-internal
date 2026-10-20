@@ -12,18 +12,42 @@ const logger = createLogger('care-plan-draft-bedrock');
 export const DRAFT_MAX_OUTPUT_TOKENS = 3000;
 const CALL_TIMEOUT_MS = 90_000;
 
-/** The one SDK method used, so a test can sit at the SDK boundary without AWS. */
-export interface DraftModelClient {
-  send(
-    command: InvokeModelCommand,
-    options?: { abortSignal?: AbortSignal },
-  ): Promise<{ body: Uint8Array }>;
-}
-
 interface Options {
   modelId?: string;
-  client?: DraftModelClient;
   timeoutMs?: number;
+}
+
+/** The decoded body of a Bedrock InvokeModel reply (Anthropic messages format). */
+export interface DraftModelReply {
+  content?: { type: string; text?: string }[];
+  stop_reason?: string;
+  usage?: { input_tokens?: number; output_tokens?: number };
+}
+
+/**
+ * What a decoded model reply means: a draft, or a refusal the service answers by drafting with
+ * the rules. Pure (no client, no I/O) so every branch is testable over recorded reply text.
+ */
+export function interpretDraftReply(
+  reply: DraftModelReply,
+): Omit<DraftGenerated, 'tokens'> | DraftRefusal {
+  if (reply.stop_reason === 'refusal') {
+    return { refused: true, reason: 'model_refused', detail: 'the model declined to answer' };
+  }
+  if (reply.stop_reason === 'max_tokens') {
+    return {
+      refused: true,
+      reason: 'malformed_output',
+      detail: `reply cut off at ${DRAFT_MAX_OUTPUT_TOKENS} output tokens`,
+    };
+  }
+  const text = reply.content?.find((part) => part.type === 'text')?.text ?? '';
+  if (!text)
+    return { refused: true, reason: 'malformed_output', detail: 'the model returned no text' };
+
+  const parsed = parseDraftReply(text);
+  if (!parsed.ok) return { refused: true, reason: parsed.reason, detail: parsed.detail };
+  return { refused: false, title: parsed.title, summary: parsed.summary, items: parsed.items };
 }
 
 /**
@@ -41,21 +65,20 @@ export class BedrockDraftGenerator implements DraftGenerator {
   readonly modelId: string;
   readonly promptVersion = DRAFT_PROMPT_VERSION;
 
-  private client: DraftModelClient | null;
+  private client: BedrockRuntimeClient | null = null;
   private readonly timeoutMs: number;
 
   constructor(options: Options = {}) {
     this.modelId = options.modelId ?? appConfig.BEDROCK_MODEL_ID_RRO;
-    this.client = options.client ?? null;
     this.timeoutMs = options.timeoutMs ?? CALL_TIMEOUT_MS;
   }
 
-  private getClient(): DraftModelClient {
+  private getClient(): BedrockRuntimeClient {
     if (!this.client) {
       this.client = new BedrockRuntimeClient({
         region: appConfig.AWS_BEDROCK_REGION,
         ...explicitAwsCredentials(),
-      }) as unknown as DraftModelClient;
+      });
       logger.info(
         {
           region: appConfig.AWS_BEDROCK_REGION,
@@ -98,11 +121,7 @@ export class BedrockDraftGenerator implements DraftGenerator {
         durationMs: Date.now() - started,
       });
 
-    let reply: {
-      content?: { type: string; text?: string }[];
-      stop_reason?: string;
-      usage?: { input_tokens?: number; output_tokens?: number };
-    };
+    let reply: DraftModelReply;
     try {
       const response = await this.getClient().send(
         new InvokeModelCommand({
@@ -131,28 +150,7 @@ export class BedrockDraftGenerator implements DraftGenerator {
     };
     await meter(tokens.input, tokens.output);
 
-    if (reply.stop_reason === 'refusal') {
-      return { refused: true, reason: 'model_refused', detail: 'the model declined to answer' };
-    }
-    if (reply.stop_reason === 'max_tokens') {
-      return {
-        refused: true,
-        reason: 'malformed_output',
-        detail: `reply cut off at ${DRAFT_MAX_OUTPUT_TOKENS} output tokens`,
-      };
-    }
-    const text = reply.content?.find((part) => part.type === 'text')?.text ?? '';
-    if (!text)
-      return { refused: true, reason: 'malformed_output', detail: 'the model returned no text' };
-
-    const parsed = parseDraftReply(text);
-    if (!parsed.ok) return { refused: true, reason: parsed.reason, detail: parsed.detail };
-    return {
-      refused: false,
-      title: parsed.title,
-      summary: parsed.summary,
-      items: parsed.items,
-      tokens,
-    };
+    const verdict = interpretDraftReply(reply);
+    return verdict.refused ? verdict : { ...verdict, tokens };
   }
 }

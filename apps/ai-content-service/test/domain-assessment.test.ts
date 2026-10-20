@@ -1,16 +1,19 @@
-/**
- * AI domain assessor (P-W11-3): prompt, parser, validator, diagnostics, provider selection,
- * the provider at the SDK boundary, and the eval's safety gates.
- *
- * No network and no AWS. The only stub is the Bedrock client's `send`, the same boundary
- * the metering tests use; a hand-written model reply stands in for the model.
- *
- *   set -a; source .env; set +a; bun test test/domain-assessment.test.ts
- */
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+/**
+ * AI domain assessor (P-W11-3): prompt, parser, validator, diagnostics, provider selection,
+ * the provider's request and reply handling, and the eval's safety gates.
+ *
+ * No network reachable and no AWS stub: the reply handling is pure and runs over hand-written
+ * reply text; the one failure path uses the REAL SDK client pointed at a dead local port.
+ * What a model ANSWER meters (tokens, cost, the prompt actually sent) needs a paid run:
+ * see plan/rro/real-pipeline.md.
+ *
+ *   set -a; source .env; set +a; bun test test/domain-assessment.test.ts
+ */
+import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
 import { type DomainEvidenceInput, RRO_DOMAINS, RRO_RED_FLAG_CODES } from '@longeny/types';
 import { checkDomainClassification } from '@longeny/validators';
 import { runEngine } from '../eval/domain-eval.js';
@@ -27,6 +30,12 @@ import { type CliDeps, runCli } from '../eval/run-domain-model-eval.js';
 import { config } from '../src/config/index.js';
 import { RRO_DOMAIN_CONFIG_V1 as CONFIG } from '../src/db/reference-data/rro-domain-config.v1.js';
 import type { NewAiUsageRow } from '../src/db/schema.js';
+import {
+  DOMAIN_MAX_OUTPUT_TOKENS,
+  type DomainModelReply,
+  buildDomainRequestBody,
+  interpretDomainReply,
+} from '../src/services/rro/domain-engine/providers/bedrock-provider.js';
 import { parseDomainAssessment } from '../src/services/rro/domain-engine/providers/domain-assessment-parser.js';
 import {
   PROMPT_VERSION,
@@ -658,17 +667,10 @@ describe('provider selection', () => {
   });
 });
 
-// ── BedrockDomainProvider at the SDK boundary ───────────────────────────────
+// ── BedrockDomainProvider: pure reply/request handling, and a real failure ──────
 
-function capture() {
-  const rows: NewAiUsageRow[] = [];
-  setUsageSink(async (row) => {
-    rows.push(row);
-  });
-  return rows;
-}
-const reply = (body: unknown) => ({ body: new TextEncoder().encode(JSON.stringify(body)) });
-const okReply = (text: string, extra: Json = {}) =>
+const reply = (body: unknown) => body as DomainModelReply;
+const okReply = (text: string, extra: Json = {}): DomainModelReply =>
   reply({
     content: [{ type: 'text', text }],
     stop_reason: 'end_turn',
@@ -676,101 +678,30 @@ const okReply = (text: string, extra: Json = {}) =>
     ...extra,
   });
 
-function providerWith(
-  send: (cmd: { input: { body: Uint8Array } }) => Promise<{ body: Uint8Array }>,
-) {
-  const calls: Json[] = [];
-  const p = new BedrockDomainProvider({
-    modelId: 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0',
-    client: {
-      send: async (cmd) => {
-        calls.push(
-          JSON.parse(
-            new TextDecoder().decode(
-              (cmd as unknown as { input: { body: Uint8Array } }).input.body,
-            ),
-          ),
-        );
-        return send(cmd as unknown as { input: { body: Uint8Array } });
-      },
-    },
-  });
-  return { p, calls };
-}
-
 describe('BedrockDomainProvider', () => {
-  test('a good reply: assessed, billed, metered with the purpose and prompt version', async () => {
-    const rows = capture();
-    const { p, calls } = providerWith(async () => okReply(asText(validReply())));
-    const r = await p.assess(EVIDENCE, CONFIG, { profileId: 'p1' });
-    setUsageSink(null);
+  test('a good reply is an assessment with consistent gating (tokens and metering: paid run)', () => {
+    const r = interpretDomainReply(okReply(asText(validReply())), EVIDENCE, CONFIG);
     expect(r.refused).toBe(false);
     if (r.refused) return;
-    expect(r.tokens).toEqual({ input: 4000, output: 900 });
     expect(r.diagnostics?.gatingConsistent).toBe(true);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      kind: 'model',
-      purpose: 'rro_domain_assessment',
-      prompt_version: PROMPT_VERSION,
-      status: 'ok',
-      input_tokens: 4000,
-      output_tokens: 900,
-      profile_id: 'p1',
-    });
-    expect(Number(rows[0]?.cost_usd)).toBeCloseTo(0.0255, 5);
-    const sent = calls[0] as {
-      temperature: number;
-      system: string;
-      messages: { content: { text: string }[] }[];
-    };
+    expect(Object.keys(r.classification.domains)).toHaveLength(8);
+  });
+
+  test('the request: temperature 0, the system prompt, the evidence prompt, the output cap', () => {
+    const sent = buildDomainRequestBody(EVIDENCE, CONFIG);
     expect(sent.temperature).toBe(0);
     expect(sent.system).toBe(SYSTEM);
+    expect(sent.max_tokens).toBe(DOMAIN_MAX_OUTPUT_TOKENS);
     expect(sent.messages[0]?.content[0]?.text).toBe(buildUserPrompt(EVIDENCE, CONFIG));
+    expect(JSON.stringify(sent)).not.toContain('engine');
   });
 
-  test('throttled: a refusal and an error row, nothing fabricated', async () => {
-    const rows = capture();
-    const { p } = providerWith(async () => {
-      const e = new Error('Rate exceeded');
-      e.name = 'ThrottlingException';
-      throw e;
-    });
-    const r = await p.assess(EVIDENCE, CONFIG);
-    setUsageSink(null);
-    expect(r).toMatchObject({ refused: true, reason: 'model_unreachable' });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      status: 'error',
-      error_code: 'ThrottlingException',
-      purpose: 'rro_domain_assessment',
-    });
-    expect(rows[0]?.cost_usd).toBeNull();
-  });
-
-  test('connection refused is unreachable', async () => {
-    const rows = capture();
-    const { p } = providerWith(async () => {
-      throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
-    });
-    const r = await p.assess(EVIDENCE, CONFIG);
-    setUsageSink(null);
-    expect(r).toMatchObject({ refused: true, reason: 'model_unreachable' });
-    expect(rows[0]?.error_code).toBe('ECONNREFUSED');
-  });
-
-  test('refusal, truncation, empty and garbage replies are refusals (the call was billed)', async () => {
-    const cases: [unknown, string][] = [
+  test('refusal, truncation, empty and garbage replies are refusals', () => {
+    const cases: [DomainModelReply, string][] = [
       [okReply('', { stop_reason: 'refusal', content: [] }), 'model_refused'],
       [okReply('{"domains"', { stop_reason: 'max_tokens' }), 'malformed_output'],
-      [
-        reply({
-          content: [],
-          stop_reason: 'end_turn',
-          usage: { input_tokens: 10, output_tokens: 0 },
-        }),
-        'malformed_output',
-      ],
+      [reply({ content: [], stop_reason: 'end_turn' }), 'malformed_output'],
+      [reply({}), 'malformed_output'],
       [okReply('Sorry, no.'), 'malformed_output'],
       [
         okReply(
@@ -782,23 +713,48 @@ describe('BedrockDomainProvider', () => {
       ],
     ];
     for (const [response, reason] of cases) {
-      const rows = capture();
-      const { p } = providerWith(async () => response as { body: Uint8Array });
-      const r = await p.assess(EVIDENCE, CONFIG);
-      setUsageSink(null);
-      expect(r).toMatchObject({ refused: true, reason });
-      expect(rows).toHaveLength(1);
-      expect(rows[0]?.status).toBe('ok');
+      expect(interpretDomainReply(response, EVIDENCE, CONFIG)).toMatchObject({
+        refused: true,
+        reason,
+      });
     }
   });
 
-  test('no evidence: the model is not called and nothing is metered', async () => {
+  test('a real unreachable model (SDK client, dead local port): refusal and one error row, nothing fabricated', async () => {
     const rows = capture();
-    const { p, calls } = providerWith(async () => okReply('{}'));
+    const p = new BedrockDomainProvider({
+      modelId: 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0',
+    });
+    (p as unknown as { client: unknown }).client = new BedrockRuntimeClient({
+      region: 'ap-south-1',
+      endpoint: 'http://127.0.0.1:9',
+      credentials: { accessKeyId: 'AKIAEXAMPLEDEADLOCAL', secretAccessKey: 'dead-local-secret' },
+      maxAttempts: 1,
+    });
+    const r = await p.assess(EVIDENCE, CONFIG, { profileId: 'p1' });
+    setUsageSink(null);
+    expect(r).toMatchObject({ refused: true, reason: 'model_unreachable' });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      kind: 'model',
+      purpose: 'rro_domain_assessment',
+      prompt_version: PROMPT_VERSION,
+      status: 'error',
+      input_tokens: 0,
+      output_tokens: 0,
+      profile_id: 'p1',
+    });
+    expect(rows[0]?.error_code).toBeTruthy();
+    expect(rows[0]?.cost_usd).toBeNull();
+  });
+
+  test('no evidence: no client is created, the model is not called and nothing is metered', async () => {
+    const rows = capture();
+    const p = new BedrockDomainProvider();
     const r = await p.assess({ intake: null, readings: [], markerDomains: [] }, CONFIG);
     setUsageSink(null);
     expect(r).toMatchObject({ refused: true, reason: 'no_evidence' });
-    expect(calls).toHaveLength(0);
+    expect((p as unknown as { client: unknown }).client).toBeNull();
     expect(rows).toHaveLength(0);
   });
 
@@ -807,6 +763,14 @@ describe('BedrockDomainProvider', () => {
     expect((p as unknown as { client: unknown }).client).toBeNull();
   });
 });
+
+function capture() {
+  const rows: NewAiUsageRow[] = [];
+  setUsageSink(async (row) => {
+    rows.push(row);
+  });
+  return rows;
+}
 
 // ── Eval: estimate, gates, report ────────────────────────────────────────────
 

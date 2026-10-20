@@ -15,6 +15,22 @@ import type { ReportSectionsWriter, SectionsInput } from './types.js';
 const logger = createLogger('report-sections-bedrock');
 const MAX_TOKENS = 4000;
 
+/** The decoded body of a Bedrock InvokeModel reply (Anthropic messages format). */
+export interface SectionsModelReply {
+  content?: { type: string; text?: string }[];
+  usage?: { input_tokens?: number; output_tokens?: number };
+}
+
+/**
+ * The JSON object a decoded model reply carries, or an AppError 502. Pure (no client, no I/O)
+ * so the reply handling is testable over recorded reply text. Contents are never repaired.
+ */
+export function sectionsFromReply(reply: SectionsModelReply): unknown {
+  const text = reply.content?.find((part) => part.type === 'text')?.text ?? '';
+  if (!text) throw new AppError('Model returned no text', 502, 'AI_INVALID_RESPONSE');
+  return parseJsonObject(text);
+}
+
 /**
  * The narrative writer on Bedrock, on the same model as the RRO endpoints.
  * No mock fallback: a made-up sentence about someone's blood results, stored
@@ -86,14 +102,9 @@ export class BedrockSectionsWriter implements ReportSectionsWriter {
           body: new TextEncoder().encode(body),
         }),
       );
-      const parsed = JSON.parse(new TextDecoder().decode(response.body)) as {
-        content?: { type: string; text?: string }[];
-        usage?: { input_tokens?: number; output_tokens?: number };
-      };
+      const parsed = JSON.parse(new TextDecoder().decode(response.body)) as SectionsModelReply;
       await meter(parsed.usage?.input_tokens ?? 0, parsed.usage?.output_tokens ?? 0);
-      const text = parsed.content?.find((part) => part.type === 'text')?.text ?? '';
-      if (!text) throw new AppError('Model returned no text', 502, 'AI_INVALID_RESPONSE');
-      return parseJsonObject(text);
+      return sectionsFromReply(parsed);
     } catch (error) {
       if (error instanceof AppError) throw error;
       await meter(0, 0, classifyFailure(error));

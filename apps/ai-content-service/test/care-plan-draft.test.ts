@@ -1,13 +1,21 @@
 /**
  * Care plan draft (P-W11-2): the rules drafter, the prescription/medication validator, and
- * the model drafter's prompt, parser and fallback. No database, no network and no AWS: the
- * only stub is the Bedrock client's `send` (the SDK boundary) and the usage sink.
+ * the model drafter's prompt, parser and reply interpretation. Pure functions over hand-written
+ * reply text: no database, no network, no AWS, no client object, no stub.
+ *
+ * What only a model that answers can show (a valid draft is metered, tokens from a response,
+ * provenance of a model draft) is not faked here: see plan/rro/real-pipeline.md. A model that
+ * cannot be reached is care-plan-draft-fallback.e2e.ts (real SDK client, dead local port).
  *
  *   set -a; source .env; set +a; bun test test/care-plan-draft.test.ts
  */
-import { afterEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { RRO_DOMAINS } from '@longeny/types';
-import { BedrockDraftGenerator } from '../src/services/care-plan-draft/bedrock-generator.js';
+import {
+  BedrockDraftGenerator,
+  type DraftModelReply,
+  interpretDraftReply,
+} from '../src/services/care-plan-draft/bedrock-generator.js';
 import { parseDraftReply } from '../src/services/care-plan-draft/parser.js';
 import {
   DRAFT_PROMPT_VERSION,
@@ -32,7 +40,6 @@ import {
   validateDraftItems,
   withPrescriptionPlaceholder,
 } from '../src/services/care-plan-draft/validator.js';
-import { setUsageSink } from '../src/services/usage/recorder.js';
 
 const input = (over: Partial<DraftInput> = {}): DraftInput => ({
   rroStage: 'reverse',
@@ -344,55 +351,42 @@ describe('model parser', () => {
   });
 });
 
-type Reply = {
-  content?: { type: string; text?: string }[];
-  stop_reason?: string;
-  usage?: { input_tokens: number; output_tokens: number };
-};
-function fakeClient(reply: Reply | Error) {
-  const sent: unknown[] = [];
-  return {
-    sent,
-    client: {
-      async send(cmd: unknown) {
-        sent.push(cmd);
-        if (reply instanceof Error) throw reply;
-        return { body: new TextEncoder().encode(JSON.stringify(reply)) };
-      },
-    },
-  };
-}
-
-describe('bedrock drafter (SDK boundary stubbed)', () => {
-  afterEach(() => setUsageSink(null));
-
+describe('bedrock drafter', () => {
   test('constructing it creates no AWS client', () => {
     const g = new BedrockDraftGenerator();
     expect((g as unknown as { client: unknown }).client).toBeNull();
     expect(g.name).toBe('bedrock');
     expect(g.promptVersion).toBe(DRAFT_PROMPT_VERSION);
   });
+});
 
-  test('a valid reply is returned and metered under care_plan_draft', async () => {
-    const rows: { purpose: string; status: string; input_tokens: number | null }[] = [];
-    setUsageSink(async (row) => {
-      rows.push(row as never);
+describe('model reply interpretation (pure, over decoded reply text)', () => {
+  const text = (t: string, over: Partial<DraftModelReply> = {}): DraftModelReply => ({
+    content: [{ type: 'text', text: t }],
+    stop_reason: 'end_turn',
+    ...over,
+  });
+
+  test('a valid reply becomes a draft: title, summary and the validated items, exactly', () => {
+    for (const fence of [false, true]) {
+      const r = interpretDraftReply(text(wrap(goodReply, fence)));
+      expect(r).toEqual({
+        refused: false,
+        title: goodReply.title,
+        summary: goodReply.summary,
+        items: goodReply.items,
+      });
+    }
+  });
+
+  test('a text part is found among other content parts', () => {
+    const r = interpretDraftReply({
+      content: [{ type: 'thinking' }, { type: 'text', text: wrap(goodReply) }],
     });
-    const { client, sent } = fakeClient({
-      content: [{ type: 'text', text: wrap(goodReply) }],
-      stop_reason: 'end_turn',
-      usage: { input_tokens: 900, output_tokens: 300 },
-    });
-    const g = new BedrockDraftGenerator({ client: client as never, modelId: 'test-model' });
-    const r = await g.generate(input(), { profileId: '00000000-0000-4000-8000-000000000003' });
     expect(r.refused).toBe(false);
-    expect(sent).toHaveLength(1);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ purpose: 'care_plan_draft', status: 'ok', input_tokens: 900 });
   });
 
   test.each([
-    ['unreachable', new Error('boom'), 'model_unreachable'],
     ['model refusal', { content: [], stop_reason: 'refusal' }, 'model_refused'],
     [
       'cut off',
@@ -400,34 +394,22 @@ describe('bedrock drafter (SDK boundary stubbed)', () => {
       'malformed_output',
     ],
     ['no text', { content: [] }, 'malformed_output'],
-    ['not json', { content: [{ type: 'text', text: 'sorry' }] }, 'malformed_output'],
+    ['no content at all', {}, 'malformed_output'],
+    ['not json', text('sorry'), 'malformed_output'],
     [
       'prescription line',
-      {
-        content: [
-          { type: 'text', text: wrap({ ...goodReply, items: [{ ...PRESCRIPTION_PLACEHOLDER }] }) },
-        ],
-      },
+      text(wrap({ ...goodReply, items: [{ ...PRESCRIPTION_PLACEHOLDER }] })),
       'invalid_output',
     ],
     [
       'dose',
-      {
-        content: [
-          {
-            type: 'text',
-            text: wrap({ ...goodReply, items: [item({ instructions: 'Take 500 mg' })] }),
-          },
-        ],
-      },
+      text(wrap({ ...goodReply, items: [item({ instructions: 'Take 500 mg' })] })),
       'invalid_output',
     ],
-  ] as [string, Reply | Error, string][])(
+  ] as [string, DraftModelReply, string][])(
     '%s -> refusal %s (the service falls back to rules)',
-    async (_n, reply, reason) => {
-      setUsageSink(async () => {});
-      const { client } = fakeClient(reply);
-      const r = await new BedrockDraftGenerator({ client: client as never }).generate(input());
+    (_n, reply, reason) => {
+      const r = interpretDraftReply(reply);
       expect(r).toMatchObject({ refused: true, reason });
       if (r.refused) expect(r.detail.length).toBeLessThanOrEqual(200);
     },

@@ -1,11 +1,14 @@
 /**
- * Report sections: the contract, the ordering, the deterministic writer and the
- * metering of the model writer. No database and no network: the usage sink and
- * the Bedrock client are stubbed at their boundaries.
+ * Report sections: the contract, the ordering, the deterministic writer and the model
+ * writer's prompt and reply handling. Pure functions over hand-written reply text: no
+ * database, no network, no AWS, no client object, no stub.
+ *
+ * Metering of a model answer needs a model that answers: see plan/rro/real-pipeline.md.
+ * The outage path is report-sections.e2e.ts / usage-metering.test.ts (real SDK, dead port).
  *
  *   set -a; source .env; set +a; bun test test/report-sections.test.ts
  */
-import { afterEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import type { REPORT_SECTION_TYPES } from '@longeny/types';
 import {
   REPORT_SECTIONS_CONTRACT,
@@ -13,7 +16,10 @@ import {
   reportSectionsQuerySchema,
 } from '@longeny/validators';
 import { orderSections } from '../src/services/report-sections.service.js';
-import { BedrockSectionsWriter } from '../src/services/report-sections/bedrock-writer.js';
+import {
+  BedrockSectionsWriter,
+  sectionsFromReply,
+} from '../src/services/report-sections/bedrock-writer.js';
 import { buildSectionsUserPrompt } from '../src/services/report-sections/prompt.js';
 import {
   RULES_SECTIONS_MODEL,
@@ -21,7 +27,6 @@ import {
   writeDeterministicSections,
 } from '../src/services/report-sections/rules-writer.js';
 import type { SectionMarker } from '../src/services/report-sections/types.js';
-import { setUsageSink } from '../src/services/usage/recorder.js';
 
 const marker = (over: Partial<SectionMarker> = {}): SectionMarker => ({
   markerCode: 'hba1c',
@@ -45,8 +50,6 @@ const draft = (type: (typeof REPORT_SECTION_TYPES)[number], title: string, extra
   severity: null,
   ...extra,
 });
-
-afterEach(() => setUsageSink(null));
 
 describe('contract', () => {
   const valid = {
@@ -170,55 +173,33 @@ describe('deterministic writer', () => {
 });
 
 describe('model writer', () => {
-  const ctx = { profileId: crypto.randomUUID(), documentId: crypto.randomUUID() };
+  const reply = (text: string) => ({ content: [{ type: 'text', text }] });
 
-  function writerWith(send: (cmd: unknown) => Promise<unknown>) {
+  test('constructing it creates no AWS client; it names itself and its prompt version', () => {
     const w = new BedrockSectionsWriter();
-    (w as unknown as { client: unknown }).client = { send };
-    return w;
-  }
-  const reply = (text: string, usage = { input_tokens: 500, output_tokens: 200 }) => ({
-    body: new TextEncoder().encode(JSON.stringify({ content: [{ type: 'text', text }], usage })),
+    expect((w as unknown as { client: unknown }).client).toBeNull();
+    expect(w.name).toBe('bedrock');
+    expect(w.promptVersion).toBeTruthy();
   });
 
-  test('every call is metered under report_sections with the prompt version', async () => {
-    const rows: Record<string, unknown>[] = [];
-    setUsageSink(async (row) => void rows.push(row as never));
-    const w = writerWith(async () =>
-      reply('```json\n{"contract":"sections-v1","sections":[]}\n```'),
+  test('a fenced JSON reply yields the object, untouched', () => {
+    expect(
+      sectionsFromReply(reply('```json\n{"contract":"sections-v1","sections":[]}\n```')),
+    ).toEqual({ contract: 'sections-v1', sections: [] });
+    expect(sectionsFromReply(reply('Here: {"contract":"sections-v1","sections":[]} done'))).toEqual(
+      { contract: 'sections-v1', sections: [] },
     );
-    const out = await w.write({ markers: [marker()] }, ctx);
-    expect(out).toEqual({ contract: 'sections-v1', sections: [] });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      kind: 'model',
-      purpose: 'report_sections',
-      status: 'ok',
-      input_tokens: 500,
-      output_tokens: 200,
-      document_id: ctx.documentId,
-      profile_id: ctx.profileId,
-      prompt_version: w.promptVersion,
-    });
   });
 
-  test('a failed call is metered as an error and surfaces as 503, nothing fabricated', async () => {
-    const rows: Record<string, unknown>[] = [];
-    setUsageSink(async (row) => void rows.push(row as never));
-    const w = writerWith(async () => {
-      throw Object.assign(new Error('boom'), { name: 'ThrottlingException' });
-    });
-    await expect(w.write({ markers: [marker()] }, ctx)).rejects.toMatchObject({ statusCode: 503 });
-    expect(rows[0]).toMatchObject({ purpose: 'report_sections', status: 'error' });
-  });
-
-  test('a reply with no JSON is a 502', async () => {
-    setUsageSink(async () => {});
-    const w = writerWith(async () => reply('I cannot help with that.'));
-    await expect(w.write({ markers: [marker()] }, ctx)).rejects.toMatchObject({
-      statusCode: 502,
-      code: 'AI_INVALID_RESPONSE',
-    });
+  test.each([
+    ['a reply with no JSON', reply('I cannot help with that.')],
+    ['broken JSON', reply('{"contract": ')],
+    ['no text part', { content: [] }],
+    ['no content', {}],
+  ])('%s is a 502 AI_INVALID_RESPONSE, nothing fabricated', (_n, r) => {
+    expect(() => sectionsFromReply(r)).toThrow(
+      expect.objectContaining({ statusCode: 502, code: 'AI_INVALID_RESPONSE' }),
+    );
   });
 
   test('the prompt carries values and tiers, no free text from the report', () => {

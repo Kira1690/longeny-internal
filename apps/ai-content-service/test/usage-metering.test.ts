@@ -1,19 +1,25 @@
 /**
  * Usage metering: pricing, failure classification, the "metering never fails a
- * request" rule, the Bedrock hook, the Textract hook and the cost views.
- * Real PostgreSQL (rows are written and read back); AWS clients are stubbed at
- * the SDK `send` boundary only.
+ * request" rule, the Bedrock and Textract hooks on a real failure, and the cost views.
+ * Real PostgreSQL (rows are written and read back). No AWS stub: the hooks run the REAL SDK
+ * clients pointed at a dead local port with placeholder keys (nothing real is reachable, no
+ * credential file is read). What a model/Textract ANSWER meters (tokens and cost from a real
+ * response) can only be shown by a paid run: see plan/rro/real-pipeline.md.
  *
  *   set -a; source .env; set +a; bun test test/usage-metering.test.ts
  */
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
+import { TextractClient } from '@aws-sdk/client-textract';
 import { ServiceUnavailableError } from '@longeny/errors';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../src/db/index.js';
 import { ai_usage } from '../src/db/schema.js';
 import { BedrockExtractionModel } from '../src/services/biomarkers/extraction-model.js';
 import type { MarkerDictionary } from '../src/services/biomarkers/types.js';
+import { createOcrProvider } from '../src/services/report-reader/ocr.js';
 import { ReportReader } from '../src/services/report-reader/reader.js';
+import { BedrockSectionsWriter } from '../src/services/report-sections/bedrock-writer.js';
 import {
   PRICING_VERSION,
   modelCostUsd,
@@ -139,10 +145,17 @@ describe('metering never fails a request', () => {
   });
 });
 
-function modelWith(send: (cmd: unknown) => Promise<unknown>) {
-  const model = new BedrockExtractionModel();
-  (model as unknown as { client: unknown }).client = { send };
-  return model;
+// Real SDK clients, a dead local port, placeholder keys, one attempt: a genuine connection
+// failure, nothing stubbed. Port 9 (discard) is closed on a developer machine.
+const DEAD = {
+  region: 'ap-south-1',
+  endpoint: 'http://127.0.0.1:9',
+  credentials: { accessKeyId: 'AKIAEXAMPLEDEADLOCAL', secretAccessKey: 'dead-local-secret' },
+  maxAttempts: 1,
+};
+function deadBedrock<T extends object>(owner: T): T {
+  (owner as unknown as { client: unknown }).client = new BedrockRuntimeClient(DEAD);
+  return owner;
 }
 const dictionary = {
   all: () => [],
@@ -150,108 +163,73 @@ const dictionary = {
   resolve: () => null,
 } as unknown as MarkerDictionary;
 const page = [{ pageNumber: 1, text: 'x', tables: [] }] as never;
-const reply = (usage: unknown) => ({
-  body: new TextEncoder().encode(
-    JSON.stringify({
-      content: [
-        {
-          type: 'text',
-          text: '{"contract":"extract-v1","readings":[],"unmapped":[],"unreadable":[]}',
-        },
-      ],
-      usage,
-    }),
-  ),
-});
 
-describe('Bedrock extraction hook', () => {
-  test('one row per call with the tokens the response reported', async () => {
+describe('Bedrock hooks on a real failure', () => {
+  test('extraction: an unreachable model records one error row with its code and answers 503', async () => {
     const documentId = newDoc();
-    const model = modelWith(async () => reply({ input_tokens: 1000, output_tokens: 200 }));
-    await model.extract(page, dictionary, { profileId: PROFILE, documentId });
+    const model = deadBedrock(new BedrockExtractionModel());
+    await expect(
+      model.extract(page, dictionary, { profileId: PROFILE, documentId }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableError);
     const rows = await db.select().from(ai_usage).where(eq(ai_usage.document_id, documentId));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       kind: 'model',
       purpose: 'report_extraction',
-      status: 'ok',
-      input_tokens: 1000,
-      output_tokens: 200,
+      status: 'error',
+      input_tokens: 0,
+      output_tokens: 0,
       profile_id: PROFILE,
     });
-    expect(Number(rows[0]?.cost_usd)).toBeCloseTo(0.006, 6);
+    expect(rows[0]?.error_code).toBeTruthy();
+    expect(rows[0]?.cost_usd).toBeNull();
     expect(rows[0]?.prompt_version).toBeTruthy();
   });
 
-  test('an outage records an error row and still answers 503', async () => {
+  test('report sections: an unreachable model records an error row under report_sections and answers 503', async () => {
     const documentId = newDoc();
-    const model = modelWith(async () => {
-      throw Object.assign(new Error('denied'), { name: 'AccessDeniedException' });
-    });
+    const w = deadBedrock(new BedrockSectionsWriter());
     await expect(
-      model.extract(page, dictionary, { profileId: PROFILE, documentId }),
-    ).rejects.toBeInstanceOf(ServiceUnavailableError);
+      w.write({ markers: [] }, { profileId: PROFILE, documentId }),
+    ).rejects.toMatchObject({ statusCode: 503 });
     const [row] = await db.select().from(ai_usage).where(eq(ai_usage.document_id, documentId));
     expect(row).toMatchObject({
+      purpose: 'report_sections',
       status: 'error',
-      error_code: 'AccessDeniedException',
       input_tokens: 0,
+      prompt_version: w.promptVersion,
     });
+    expect(row?.error_code).toBeTruthy();
     expect(row?.cost_usd).toBeNull();
-  });
-
-  test('a timeout is recorded as one', async () => {
-    const documentId = newDoc();
-    const model = modelWith(async () => {
-      throw Object.assign(new Error('slow'), { name: 'TimeoutError' });
-    });
-    await expect(model.extract(page, dictionary, { documentId })).rejects.toBeInstanceOf(
-      ServiceUnavailableError,
-    );
-    const [row] = await db.select().from(ai_usage).where(eq(ai_usage.document_id, documentId));
-    expect(row?.status).toBe('timeout');
-  });
-
-  test('a metering failure does not break the extraction', async () => {
-    setUsageSink(async () => {
-      throw new Error('db down');
-    });
-    const model = modelWith(async () => reply({ input_tokens: 5, output_tokens: 5 }));
-    const out = await model.extract(page, dictionary, { documentId: newDoc() });
-    expect(out.usage).toEqual({ inputTokens: 5, outputTokens: 5 });
   });
 });
 
-describe('Textract hook', () => {
-  test('pages sent are counted by outcome, failures with their error code', async () => {
+describe('Textract hook on a real failure', () => {
+  test('pages that failed are counted with their error code and cost nothing', async () => {
     const documentId = newDoc();
-    const ocr = {
-      name: 'textract' as const,
-      async readPage(bytes: Uint8Array) {
-        if (bytes.byteLength === 1)
-          throw Object.assign(new Error('x'), { name: 'ProvisionedThroughputExceededException' });
-        return { text: 't', tables: [], confidence: 90 };
-      },
-    };
+    const ocr = createOcrProvider('textract');
+    (ocr as unknown as { client: unknown }).client = new TextractClient(DEAD);
     const reader = new ReportReader({} as never, ocr, 1000, 20);
     const m = (
       reader as unknown as {
         meterOcr(r: unknown): { provider: typeof ocr; flush(): Promise<void> };
       }
     ).meterOcr({ id: documentId, profile_id: PROFILE });
-    await m.provider.readPage(new Uint8Array(10));
-    await m.provider.readPage(new Uint8Array(10));
-    await m.provider.readPage(new Uint8Array(10));
-    await expect(m.provider.readPage(new Uint8Array(1))).rejects.toThrow();
+    for (let i = 0; i < 3; i++) {
+      await expect(m.provider.readPage(new Uint8Array(10))).rejects.toThrow();
+    }
     await m.flush();
 
     const rows = await db.select().from(ai_usage).where(eq(ai_usage.document_id, documentId));
-    const ok = rows.find((r) => r.status === 'ok');
-    const bad = rows.find((r) => r.status === 'error');
-    expect(ok).toMatchObject({ kind: 'textract', pages: 3, profile_id: PROFILE });
-    expect(Number(ok?.cost_usd)).toBeCloseTo(0.045, 6);
-    expect(bad).toMatchObject({ pages: 1, error_code: 'ProvisionedThroughputExceededException' });
-    expect(Number(bad?.cost_usd)).toBe(0);
+    // No page was read, so there is no ok row: nothing is billed for a failure.
+    expect(rows.find((r) => r.status === 'ok')).toBeUndefined();
+    const failed = rows.filter((r) => r.status !== 'ok');
+    expect(failed.reduce((n, r) => n + (r.pages ?? 0), 0)).toBe(3);
+    for (const r of failed) {
+      expect(r).toMatchObject({ kind: 'textract', profile_id: PROFILE });
+      expect(r.error_code).toBeTruthy();
+      expect(Number(r.cost_usd)).toBe(0);
+    }
   });
 });
 

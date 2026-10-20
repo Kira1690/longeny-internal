@@ -11,7 +11,13 @@ import {
   buildUserPrompt,
   hasNoEvidence,
 } from './domain-assessment-prompt.js';
-import type { AssessOptions, DomainAssessmentProvider, DomainAssessmentResult } from './types.js';
+import type {
+  AssessOptions,
+  DomainAssessed,
+  DomainAssessmentProvider,
+  DomainAssessmentRefusal,
+  DomainAssessmentResult,
+} from './types.js';
 
 const logger = createLogger('rro-domain-bedrock');
 
@@ -19,20 +25,80 @@ const logger = createLogger('rro-domain-bedrock');
 export const DOMAIN_MAX_OUTPUT_TOKENS = 4096;
 const CALL_TIMEOUT_MS = 90_000;
 
-/** The one method of the SDK client this provider uses. Lets a test sit at the SDK boundary. */
-export interface DomainModelClient {
-  send(
-    command: InvokeModelCommand,
-    options?: { abortSignal?: AbortSignal },
-  ): Promise<{
-    body: Uint8Array;
-  }>;
-}
-
 interface Options {
   modelId?: string;
-  client?: DomainModelClient;
   timeoutMs?: number;
+}
+
+/** The decoded body of a Bedrock InvokeModel reply (Anthropic messages format). */
+export interface DomainModelReply {
+  content?: { type: string; text?: string }[];
+  stop_reason?: string;
+  usage?: { input_tokens?: number; output_tokens?: number };
+}
+
+/** The InvokeModel request body for one assessment. Pure; temperature 0 so the same evidence assesses the same way twice. */
+export function buildDomainRequestBody(
+  evidence: DomainEvidenceInput,
+  config: RroDomainConfigV1,
+  options: AssessOptions = {},
+) {
+  return {
+    anthropic_version: 'bedrock-2023-05-31',
+    max_tokens: DOMAIN_MAX_OUTPUT_TOKENS,
+    temperature: 0,
+    system: buildSystemPrompt(config),
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: buildUserPrompt(evidence, config, { markerName: options.markerName }),
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * What a decoded model reply means: an assessment or a refusal (the caller uses the engine).
+ * Pure (no client, no I/O) so every branch is testable over recorded reply text.
+ */
+export function interpretDomainReply(
+  reply: DomainModelReply,
+  evidence: DomainEvidenceInput,
+  config: RroDomainConfigV1,
+): Omit<DomainAssessed, 'tokens'> | DomainAssessmentRefusal {
+  if (reply.stop_reason === 'refusal') {
+    return { refused: true, reason: 'model_refused', detail: 'the model declined to answer' };
+  }
+  const replyText = reply.content?.find((part) => part.type === 'text')?.text ?? '';
+  if (reply.stop_reason === 'max_tokens') {
+    return {
+      refused: true,
+      reason: 'malformed_output',
+      detail: `reply cut off at ${DOMAIN_MAX_OUTPUT_TOKENS} output tokens`,
+    };
+  }
+  if (!replyText) {
+    return { refused: true, reason: 'malformed_output', detail: 'the model returned no text' };
+  }
+
+  const parsed = parseDomainAssessment(replyText, evidence, config);
+  if (!parsed.ok) return { refused: true, reason: parsed.reason, detail: parsed.detail };
+  if (!parsed.diagnostics.gatingConsistent) {
+    logger.warn(
+      { violations: parsed.diagnostics.gatingViolations },
+      'model overall status does not follow the gating rule on its own scores',
+    );
+  }
+  return {
+    refused: false,
+    classification: parsed.classification,
+    diagnostics: parsed.diagnostics,
+  };
 }
 
 /**
@@ -51,22 +117,21 @@ export class BedrockDomainProvider implements DomainAssessmentProvider {
   readonly modelId: string;
   readonly promptVersion = PROMPT_VERSION;
 
-  private client: DomainModelClient | null;
+  private client: BedrockRuntimeClient | null = null;
   private readonly timeoutMs: number;
 
   constructor(options: Options = {}) {
     this.modelId = options.modelId ?? appConfig.BEDROCK_MODEL_ID_RRO;
-    this.client = options.client ?? null;
     this.timeoutMs = options.timeoutMs ?? CALL_TIMEOUT_MS;
   }
 
-  private getClient(): DomainModelClient {
+  private getClient(): BedrockRuntimeClient {
     if (!this.client) {
       // See config/aws.ts: a placeholder key would override the instance role.
       this.client = new BedrockRuntimeClient({
         region: appConfig.AWS_BEDROCK_REGION,
         ...explicitAwsCredentials(),
-      }) as unknown as DomainModelClient;
+      });
       logger.info(
         {
           region: appConfig.AWS_BEDROCK_REGION,
@@ -94,15 +159,7 @@ export class BedrockDomainProvider implements DomainAssessmentProvider {
       };
     }
 
-    const system = buildSystemPrompt(config);
-    const user = buildUserPrompt(evidence, config, { markerName: options.markerName });
-    const body = JSON.stringify({
-      anthropic_version: 'bedrock-2023-05-31',
-      max_tokens: DOMAIN_MAX_OUTPUT_TOKENS,
-      temperature: 0,
-      system,
-      messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
-    });
+    const body = JSON.stringify(buildDomainRequestBody(evidence, config, options));
 
     const started = Date.now();
     const meter = (
@@ -122,11 +179,7 @@ export class BedrockDomainProvider implements DomainAssessmentProvider {
         durationMs: Date.now() - started,
       });
 
-    let reply: {
-      content?: { type: string; text?: string }[];
-      stop_reason?: string;
-      usage?: { input_tokens?: number; output_tokens?: number };
-    };
+    let reply: DomainModelReply;
     try {
       const response = await this.getClient().send(
         new InvokeModelCommand({
@@ -156,34 +209,7 @@ export class BedrockDomainProvider implements DomainAssessmentProvider {
     };
     await meter(tokens.input, tokens.output);
 
-    if (reply.stop_reason === 'refusal') {
-      return { refused: true, reason: 'model_refused', detail: 'the model declined to answer' };
-    }
-    const replyText = reply.content?.find((part) => part.type === 'text')?.text ?? '';
-    if (reply.stop_reason === 'max_tokens') {
-      return {
-        refused: true,
-        reason: 'malformed_output',
-        detail: `reply cut off at ${DOMAIN_MAX_OUTPUT_TOKENS} output tokens`,
-      };
-    }
-    if (!replyText) {
-      return { refused: true, reason: 'malformed_output', detail: 'the model returned no text' };
-    }
-
-    const parsed = parseDomainAssessment(replyText, evidence, config);
-    if (!parsed.ok) return { refused: true, reason: parsed.reason, detail: parsed.detail };
-    if (!parsed.diagnostics.gatingConsistent) {
-      logger.warn(
-        { violations: parsed.diagnostics.gatingViolations },
-        'model overall status does not follow the gating rule on its own scores',
-      );
-    }
-    return {
-      refused: false,
-      classification: parsed.classification,
-      diagnostics: parsed.diagnostics,
-      tokens,
-    };
+    const verdict = interpretDomainReply(reply, evidence, config);
+    return verdict.refused ? verdict : { ...verdict, tokens };
   }
 }
