@@ -1,0 +1,20 @@
+# security-scan.sh allowlist (V-W14-2). One entry per line, tab separated:
+#   <path regex> <pattern name> <reason>
+# An entry silences ONE pattern in ONE set of paths, and carries the reason. A finding that is
+# real but not yet fixed is allowed here with its G row, so the scan stays green and the debt stays
+# listed (the scan prints every allowed hit count). Remove the entry when the cause is fixed.
+
+# The sentinel used to prove an AWS key never leaks into a log or an error: not a credential.
+^apps/ai-content-service/test/	aws-access-key	AKIAEXAMPLEDEADLOCAL sentinel (an invalid key) asserted NOT to appear in output
+# Terraform plan binary committed in Week 10: holds the project's account id and resource
+# configuration, no credential. Untrack it and ignore *.tfplan (infrastructure owner). G183.
+^infrastructure/terraform/plan\.tfplan$	tracked-sensitive-file	G183 open: untrack plan.tfplan, add *.tfplan to .gitignore
+# The published development credentials (docs/38 "Known committed credential"): used by the seeder
+# in development/test and by the e2e suites to log in as the seeded super admin.
+^(apps/auth-service/src/db/seed\.ts|testing/|tests/|apps/[a-z-]+/(test|tests)/|scripts/(perf-seed\.ts|run-e2e\.sh)|docs/|plan/)	published-credential	the one committed development credential; production refuses to seed it (seed-guard.ts)
+# Dev database password in CI service containers and docker-compose (throwaway, localhost only).
+^(\.github/workflows/ci\.yml|docker-compose\.yml)$	secret-assignment	throwaway local database password
+# Test fixtures that set dev-default HMAC / encryption values to build an isolated config object.
+^apps/booking-service/test/calendar-oauth-state\.test\.ts$	secret-assignment	dev-default values for a pure unit test
+# The scan's own sources spell the patterns it looks for.
+^scripts/security-scan\.(sh|allow)$	aws-access-key|aws-secret-key|private-key|stripe-live-key|stripe-webhook-secret|github-token|google-api-key|published-credential|secret-assignment	the scanner names the patterns it searches for

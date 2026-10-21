@@ -89,6 +89,40 @@ export const errorHandler = () =>
         };
       }
 
+      // A value the CLIENT sent that Postgres refuses to read (a malformed uuid in a path, a number
+      // out of range, a string too long for its column, an impossible date): SQLSTATE class 22.
+      // These used to surface as 500 on every route that passes a path id straight to a query
+      // (V-W14-2: the cross-service matrix found it in four services). It is the caller's mistake,
+      // so 400, and the response says nothing about the column, the query or the value.
+      if (isClientDataFault(error)) {
+        logger.warn({ correlationId, sqlState: sqlState(error) }, 'Rejected malformed input');
+        set.status = 400;
+        return {
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'A value in the request has the wrong format',
+          },
+          meta: { timestamp: new Date().toISOString(), requestId: correlationId },
+        };
+      }
+
+      // A service this one depends on could not be reached (its socket refused or dropped). The
+      // caller did nothing wrong and the failure is not a bug here: 503, retryable, and the body
+      // names no host, port or path (V-W14-2).
+      if (isUpstreamUnreachable(error)) {
+        logger.error({ err: error, correlationId }, 'Upstream unreachable');
+        set.status = 503;
+        return {
+          success: false,
+          error: {
+            code: 'UPSTREAM_UNAVAILABLE',
+            message: 'A service this request depends on is not reachable right now',
+          },
+          meta: { timestamp: new Date().toISOString(), requestId: correlationId },
+        };
+      }
+
       // Unhandled / non-operational error
       logger.error({ err: error, correlationId }, 'Unhandled error');
 
@@ -163,4 +197,40 @@ function validationDetails(
   }
 
   return undefined;
+}
+
+/** SQLSTATE of a database error, looking through wrappers (`cause`) that ORMs add. */
+function sqlState(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth++) {
+    const e = current as { code?: unknown; name?: unknown; cause?: unknown };
+    if (e.name === 'PostgresError' && typeof e.code === 'string') return e.code;
+    current = e.cause;
+  }
+  return undefined;
+}
+
+/** Class 22 = "data exception": the statement was fine, the value the client supplied was not. */
+export function isClientDataFault(error: unknown): boolean {
+  return sqlState(error)?.startsWith('22') ?? false;
+}
+
+const UPSTREAM_CODES = new Set([
+  'ConnectionRefused',
+  'ConnectionClosed',
+  'FailedToOpenSocket',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ETIMEDOUT',
+  'CONNECTION_CLOSED',
+  'CONNECTION_DESTROYED',
+  'CONNECT_TIMEOUT',
+]);
+
+export function isUpstreamUnreachable(error: unknown): boolean {
+  const e = error as { code?: unknown; name?: unknown } | null;
+  if (!e || typeof e !== 'object') return false;
+  return (typeof e.code === 'string' && UPSTREAM_CODES.has(e.code)) || e.name === 'TimeoutError';
 }

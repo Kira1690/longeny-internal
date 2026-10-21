@@ -1,4 +1,4 @@
-import { signRequest } from '@longeny/middleware';
+import { clientAddress, signRequest } from '@longeny/middleware';
 import { getConfig } from './config/index.js';
 
 /**
@@ -43,10 +43,10 @@ export async function proxyRequest(ctx: ProxyContext, targetBaseUrl: string): Pr
   }
 
   // Forwarding headers
-  const clientIp =
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    request.headers.get('X-Real-IP') ||
-    'unknown';
+  // The address the gateway itself decided (socket address, or the real client when the gateway sits
+  // behind a trusted load balancer). A caller's own X-Forwarded-For never reaches a service as-is
+  // (G42): the services trust this header only because the gateway is in TRUSTED_PROXY_CIDRS.
+  const clientIp = clientAddress(request);
   headers.set('X-Forwarded-For', clientIp);
   headers.set('X-Real-IP', clientIp);
   headers.set('X-Forwarded-Host', url.host);

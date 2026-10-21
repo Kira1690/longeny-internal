@@ -1,8 +1,9 @@
-import { ForbiddenError, UnauthorizedError } from '@longeny/errors';
+import { AppError } from '@longeny/errors';
 import type { UserRole } from '@longeny/types';
 import Elysia from 'elysia';
 import Redis from 'ioredis';
 import jwt from 'jsonwebtoken';
+import { tagGuard } from './guard-audit.js';
 import { requestContext, requestCtx } from './request-context.js';
 
 // Lazy singleton Redis client for blacklist checks across all services
@@ -86,6 +87,9 @@ export async function checkTokenRevocation(
   }
 }
 
+/** Tokens are signed HS256 (auth-service). Pinned so a token can never choose its own algorithm. */
+export const JWT_ALGORITHMS: jwt.Algorithm[] = ['HS256'];
+
 interface JwtPayload {
   sub: string;
   email: string;
@@ -132,15 +136,31 @@ function authError(code: string, message: string) {
 }
 
 /**
+ * Plugin guards REFUSE by throwing, from `onTransform` (V-W14-2).
+ *
+ * Elysia validates a route's body schema BEFORE `onBeforeHandle` runs, so a guard in
+ * `beforeHandle` let an unauthenticated caller reach the schema and read back "which fields are
+ * missing" as a 400 on every route that has one (the cross-service matrix found it on every POST
+ * with a body schema in four services). `onTransform` runs before validation, so a missing,
+ * forged, expired or revoked token is a 401, and a missing role/permission a 403, whatever the
+ * body is. The response is the same envelope: `errorHandler` formats the thrown `AppError`.
+ *
+ * The route-level `permissionGuard` (`beforeHandle: permissionGuard('x')`) stays a beforeHandle,
+ * because a route option cannot move; the plugin form (`requirePermission`) and `requireRole` do
+ * the check ahead of validation, and `requireAuth` has already done authentication ahead of both.
+ */
+function refuse(status: number, code: string, message: string): never {
+  throw new AppError(message, status, code);
+}
+
+/**
  * Elysia plugin: extract Bearer token from Authorization header, verify the
  * JWT, check revocation, and put identity on the store.
  *
  * Accepts either a bare secret (legacy call sites) or an options object.
  *
- * Uses onBeforeHandle({ as: 'scoped' }) so the lifecycle hook propagates
- * correctly through Elysia v1.4 plugin boundaries. Without a scope, hooks
- * registered in a sub-plugin do not short-circuit the parent app's request
- * lifecycle, and store mutations are not visible to sibling routes.
+ * Uses onTransform({ as: 'scoped' }) so the guard propagates through Elysia v1.4 plugin
+ * boundaries to the routes of the instance that `.use()`s it, and runs before body validation.
  */
 export const requireAuth = (options?: string | RequireAuthOptions) => {
   const opts: RequireAuthOptions =
@@ -151,55 +171,56 @@ export const requireAuth = (options?: string | RequireAuthOptions) => {
     name: `require-auth-${opts.jwtSecret ?? 'default'}-${failureMode}-${crypto.randomUUID()}`,
   })
     .use(authStore())
-    .onBeforeHandle({ as: 'scoped' }, async ({ request, set }) => {
-      const identity = requestCtx(request);
-      const authHeader = request.headers.get('Authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        set.status = 401;
-        return authError('UNAUTHORIZED', 'Missing or invalid Authorization header');
-      }
-
-      const token = authHeader.slice(7);
-      const secret = opts.jwtSecret || Bun.env.JWT_ACCESS_SECRET;
-
-      if (!secret) {
-        set.status = 500;
-        return authError('INTERNAL_ERROR', 'JWT_ACCESS_SECRET is not configured');
-      }
-
-      try {
-        const decoded = jwt.verify(token, secret) as JwtPayload;
-
-        // Revocation check — covers single logout and logout-all
-        if (decoded.jti) {
-          const revocation = await checkTokenRevocation(decoded.jti, decoded.sub, decoded.iat);
-          if (revocation === 'revoked') {
-            set.status = 401;
-            return authError('TOKEN_REVOKED', 'Token has been revoked');
+    .onTransform(
+      { as: 'scoped' },
+      tagGuard(
+        async ({ request }: { request: Request }) => {
+          const identity = requestCtx(request);
+          const authHeader = request.headers.get('Authorization');
+          if (!authHeader?.startsWith('Bearer ')) {
+            refuse(401, 'UNAUTHORIZED', 'Missing or invalid Authorization header');
           }
-          if (revocation === 'unknown' && failureMode === 'closed') {
-            set.status = 503;
-            return authError(
-              'REVOCATION_CHECK_UNAVAILABLE',
-              'Cannot verify token status right now. Please retry.',
-            );
-          }
-        }
 
-        identity.userId = decoded.sub;
-        identity.userEmail = decoded.email;
-        identity.userRole = decoded.role;
-        // Tokens issued before multi-role support carry only `role`.
-        identity.userRoles = decoded.roles?.length ? decoded.roles : [decoded.role];
-        identity.userPermissions = decoded.permissions ?? [];
-      } catch (err) {
-        set.status = 401;
-        if (err instanceof jwt.TokenExpiredError) {
-          return authError('TOKEN_EXPIRED', 'Token has expired');
-        }
-        return authError('INVALID_TOKEN', 'Invalid token');
-      }
-    });
+          const token = (authHeader as string).slice(7);
+          const secret = opts.jwtSecret || Bun.env.JWT_ACCESS_SECRET;
+
+          if (!secret) refuse(500, 'INTERNAL_ERROR', 'JWT_ACCESS_SECRET is not configured');
+
+          let decoded: JwtPayload;
+          try {
+            decoded = jwt.verify(token, secret as string, {
+              algorithms: JWT_ALGORITHMS,
+            }) as JwtPayload;
+          } catch (err) {
+            if (err instanceof jwt.TokenExpiredError) {
+              refuse(401, 'TOKEN_EXPIRED', 'Token has expired');
+            }
+            refuse(401, 'INVALID_TOKEN', 'Invalid token');
+          }
+
+          // Revocation check — covers single logout and logout-all
+          if (decoded.jti) {
+            const revocation = await checkTokenRevocation(decoded.jti, decoded.sub, decoded.iat);
+            if (revocation === 'revoked') refuse(401, 'TOKEN_REVOKED', 'Token has been revoked');
+            if (revocation === 'unknown' && failureMode === 'closed') {
+              refuse(
+                503,
+                'REVOCATION_CHECK_UNAVAILABLE',
+                'Cannot verify token status right now. Please retry.',
+              );
+            }
+          }
+
+          identity.userId = decoded.sub;
+          identity.userEmail = decoded.email;
+          identity.userRole = decoded.role;
+          // Tokens issued before multi-role support carry only `role`.
+          identity.userRoles = decoded.roles?.length ? decoded.roles : [decoded.role];
+          identity.userPermissions = decoded.permissions ?? [];
+        },
+        { kind: 'auth' },
+      ),
+    );
 };
 
 /**
@@ -210,15 +231,20 @@ export const requireAuth = (options?: string | RequireAuthOptions) => {
 export const requireRole = (...roles: UserRole[]) =>
   new Elysia({ name: `require-role-${roles.join('-')}-${crypto.randomUUID()}` })
     .use(authStore())
-    .onBeforeHandle({ as: 'scoped' }, ({ request, set }) => {
-      const { userRoles, userRole } = requestCtx(request);
-      const held = userRoles.length ? userRoles : userRole ? [userRole] : [];
+    .onTransform(
+      { as: 'scoped' },
+      tagGuard(
+        ({ request }: { request: Request }) => {
+          const { userRoles, userRole } = requestCtx(request);
+          const held = userRoles.length ? userRoles : userRole ? [userRole] : [];
 
-      if (!held.some((role) => roles.includes(role))) {
-        set.status = 403;
-        return authError('FORBIDDEN', `Requires one of roles: ${roles.join(', ')}`);
-      }
-    });
+          if (!held.some((role) => roles.includes(role))) {
+            refuse(403, 'FORBIDDEN', `Requires one of roles: ${roles.join(', ')}`);
+          }
+        },
+        { kind: 'role', roles: [...roles] },
+      ),
+    );
 
 /**
  * Elysia plugin: check that the authenticated user holds every listed
@@ -233,7 +259,23 @@ export const requireRole = (...roles: UserRole[]) =>
 export const requirePermission = (...required: string[]) =>
   new Elysia({ name: `require-permission-${required.join('-')}-${crypto.randomUUID()}` })
     .use(authStore())
-    .onBeforeHandle({ as: 'scoped' }, permissionGuard(...required));
+    .onTransform(
+      { as: 'scoped' },
+      tagGuard(
+        ({ request }: { request: Request }) => {
+          const missing = missingPermissions(request, required);
+          if (missing.length > 0) {
+            refuse(403, 'FORBIDDEN', `Requires permission: ${missing.join(', ')}`);
+          }
+        },
+        { kind: 'permission', permissions: [...required] },
+      ),
+    );
+
+function missingPermissions(request: Request, required: string[]): string[] {
+  const held = new Set(requestCtx(request).userPermissions);
+  return required.filter((permission) => !held.has(permission));
+}
 
 /**
  * The same check as a bare handler, for routes that need a different permission
@@ -241,13 +283,15 @@ export const requirePermission = (...required: string[]) =>
  * `beforeHandle`. One implementation backs both forms.
  */
 export function permissionGuard(...required: string[]) {
-  return ({ request, set }: { request: Request; set: { status?: number | string } }) => {
-    const held = new Set(requestCtx(request).userPermissions);
-    const missing = required.filter((permission) => !held.has(permission));
+  return tagGuard(
+    ({ request, set }: { request: Request; set: { status?: number | string } }) => {
+      const missing = missingPermissions(request, required);
 
-    if (missing.length > 0) {
-      set.status = 403;
-      return authError('FORBIDDEN', `Requires permission: ${missing.join(', ')}`);
-    }
-  };
+      if (missing.length > 0) {
+        set.status = 403;
+        return authError('FORBIDDEN', `Requires permission: ${missing.join(', ')}`);
+      }
+    },
+    { kind: 'permission', permissions: [...required] },
+  );
 }

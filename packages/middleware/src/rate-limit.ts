@@ -2,6 +2,7 @@ import { TooManyRequestsError } from '@longeny/errors';
 import Elysia from 'elysia';
 import Redis from 'ioredis';
 import { requestCtx } from './request-context.js';
+import { resolveClientAddress } from './trusted-proxy.js';
 
 export interface RateLimitConfig {
   windowMs: number;
@@ -42,19 +43,15 @@ export interface LimitedRequest {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * Where a request came from, for the limiter's `ip` key.
+ * Where a request came from, for the limiter's `ip` key and the audit trail.
  *
- * THE ONE PLACE the client address is decided (V-W14-2 / G42): it currently trusts the first
- * `X-Forwarded-For`, then `X-Real-IP`, with no trusted-proxy check, so a client can pick a new
- * address per request. The fix (trust the header only behind the gateway or the load balancer,
- * otherwise the socket address) changes this function and nothing else. See docs/33.
+ * THE ONE PLACE the client address is decided (G42, closed in V-W14-2): the socket address of the
+ * connection, unless that peer is a proxy we run (`TRUSTED_PROXY_CIDRS`), in which case the
+ * right-most `X-Forwarded-For` hop that is not itself a trusted proxy. With the list empty (the
+ * default) both headers are ignored. The rule and its tests are in `trusted-proxy.ts`; see docs/38.
  */
 export function clientAddress(request: Request): string {
-  return (
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    request.headers.get('X-Real-IP') ||
-    'unknown'
-  );
+  return resolveClientAddress(request);
 }
 
 /**

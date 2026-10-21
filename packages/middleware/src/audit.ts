@@ -1,6 +1,7 @@
 import { createLogger } from '@longeny/utils';
 import Elysia from 'elysia';
 import { requestCtx } from './request-context.js';
+import { resolveClientAddress } from './trusted-proxy.js';
 
 /** One audited request, as handed to the sink and written to the log. */
 export interface AuditEntry {
@@ -92,10 +93,7 @@ export const auditLog = (config: AuditConfig) =>
         statusCode: status,
         success,
         durationMs: Date.now() - (state.auditStartTime || Date.now()),
-        ip:
-          request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-          request.headers.get('X-Real-IP') ||
-          'unknown',
+        ip: resolveClientAddress(request),
         userAgent: request.headers.get('User-Agent') || 'unknown',
         correlationId:
           state.correlationId || (request.headers.get('X-Correlation-ID') ?? undefined),

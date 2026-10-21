@@ -1,5 +1,6 @@
 import type { UserRole } from '@longeny/types';
 import Elysia from 'elysia';
+import { recordPeer, trustedProxies } from './trusted-proxy.js';
 
 /**
  * Per-request state for the whole middleware stack.
@@ -97,20 +98,28 @@ export function requestCtx(request: Request): RequestContext {
  * `requestCtx(request)`, which is why these stay at their zero values for the
  * life of the process.
  */
-export const requestContext = () =>
-  new Elysia({ name: 'request-context' })
-    .state('userId', '')
-    .state('userEmail', '')
-    .state('userRole', '' as UserRole)
-    .state('userRoles', [] as UserRole[])
-    .state('userPermissions', [] as string[])
-    .state('activeProfileId', '')
-    .state('serviceName', '')
-    .state('rawBody', '')
-    .state('correlationId', '')
-    .state('requestStartTime', 0)
-    .state('auditStartTime', 0)
-    .state('auditProfileId', '')
-    .derive({ as: 'scoped' }, ({ request }): { store: RequestContext } => ({
-      store: requestCtx(request),
-    }));
+export const requestContext = () => {
+  // A malformed TRUSTED_PROXY_CIDRS stops the service from starting (V-W14-2), it is not ignored.
+  trustedProxies();
+  return (
+    new Elysia({ name: 'request-context' })
+      // The socket address of every request, for `clientAddress` (G42). Global: it must run for
+      // routes registered before this plugin too, and for 404s.
+      .onRequest(({ request, server }) => recordPeer(request, server))
+      .state('userId', '')
+      .state('userEmail', '')
+      .state('userRole', '' as UserRole)
+      .state('userRoles', [] as UserRole[])
+      .state('userPermissions', [] as string[])
+      .state('activeProfileId', '')
+      .state('serviceName', '')
+      .state('rawBody', '')
+      .state('correlationId', '')
+      .state('requestStartTime', 0)
+      .state('auditStartTime', 0)
+      .state('auditProfileId', '')
+      .derive({ as: 'scoped' }, ({ request }): { store: RequestContext } => ({
+        store: requestCtx(request),
+      }))
+  );
+};

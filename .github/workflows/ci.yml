@@ -29,6 +29,19 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+  # V-W14-2: no key, token or private key in the tree or in any commit (docs/38). Needs the full
+  # history, no database, no network beyond the checkout.
+  security-scan:
+    name: Secrets scan (tree + history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secrets scan
+        run: ./scripts/security-scan.sh --history
+
   # P-W12-1: the FREE AI quality gates. Rules provider, no model, no AWS: the placeholder
   # env from scripts/ci-env.sh only. No paid script can run here: every paid entry point
   # (eval --model --spend, eval:domains:model --spend, gold:eval --with-model, the classifier

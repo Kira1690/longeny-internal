@@ -1,4 +1,4 @@
-import { checkTokenRevocation, requestCtx } from '@longeny/middleware';
+import { checkTokenRevocation, requestCtx, tagGuard } from '@longeny/middleware';
 import type { UserRole } from '@longeny/types';
 import Elysia from 'elysia';
 import jwt from 'jsonwebtoken';
@@ -26,32 +26,37 @@ interface JwtPayload {
 export const optionalAuth = (jwtSecret?: string) =>
   new Elysia({ name: `optional-auth-${jwtSecret ?? 'default'}` }).onBeforeHandle(
     { as: 'scoped' },
-    async ({ request }) => {
-      const authHeader = request.headers.get('Authorization');
-      if (!authHeader?.startsWith('Bearer ')) return;
+    tagGuard(
+      async ({ request }: { request: Request }) => {
+        const authHeader = request.headers.get('Authorization');
+        if (!authHeader?.startsWith('Bearer ')) return;
 
-      const secret = jwtSecret || Bun.env.JWT_ACCESS_SECRET;
-      if (!secret) return;
+        const secret = jwtSecret || Bun.env.JWT_ACCESS_SECRET;
+        if (!secret) return;
 
-      try {
-        const decoded = jwt.verify(authHeader.slice(7), secret) as JwtPayload;
+        try {
+          const decoded = jwt.verify(authHeader.slice(7), secret, {
+            algorithms: ['HS256'],
+          }) as JwtPayload;
 
-        if (decoded.jti) {
-          const revocation = await checkTokenRevocation(decoded.jti, decoded.sub, decoded.iat);
-          // 'unknown' means Redis could not answer. These routes are public with
-          // personalisation, so an outage degrades to anonymous rather than
-          // failing the request — the opposite call from the health-data routes.
-          if (revocation !== 'valid') return;
+          if (decoded.jti) {
+            const revocation = await checkTokenRevocation(decoded.jti, decoded.sub, decoded.iat);
+            // 'unknown' means Redis could not answer. These routes are public with
+            // personalisation, so an outage degrades to anonymous rather than
+            // failing the request — the opposite call from the health-data routes.
+            if (revocation !== 'valid') return;
+          }
+
+          const identity = requestCtx(request);
+          identity.userId = decoded.sub;
+          identity.userEmail = decoded.email;
+          identity.userRole = decoded.role;
+          identity.userRoles = decoded.roles?.length ? decoded.roles : [decoded.role];
+          identity.userPermissions = decoded.permissions ?? [];
+        } catch {
+          // Token invalid or expired — continue unauthenticated
         }
-
-        const identity = requestCtx(request);
-        identity.userId = decoded.sub;
-        identity.userEmail = decoded.email;
-        identity.userRole = decoded.role;
-        identity.userRoles = decoded.roles?.length ? decoded.roles : [decoded.role];
-        identity.userPermissions = decoded.permissions ?? [];
-      } catch {
-        // Token invalid or expired — continue unauthenticated
-      }
-    },
+      },
+      { kind: 'optional-auth' },
+    ),
   );

@@ -1,6 +1,7 @@
-import { UnauthorizedError } from '@longeny/errors';
+import { AppError } from '@longeny/errors';
 import { createLogger, hmacSign, hmacVerify } from '@longeny/utils';
 import Elysia from 'elysia';
+import { tagGuard } from './guard-audit.js';
 import { requestCtx } from './request-context.js';
 
 const HMAC_MAX_AGE_MS = 30_000; // 30 seconds
@@ -54,60 +55,58 @@ export const verifyHmac = (secret: string) =>
     // 'scoped' so the guard propagates to the routes of the instance that
     // .use()s this plugin. Without it the hook stays local to this (route-less)
     // plugin and the parent's /internal/* routes run unauthenticated.
-    .onBeforeHandle({ as: 'scoped' }, async ({ request, set }) => {
-      const ctx = requestCtx(request);
-      const serviceName = request.headers.get('X-Service-Name');
-      const timestamp = request.headers.get('X-Timestamp');
-      const signature = request.headers.get('X-Signature');
+    // onTransform: the signature is checked BEFORE the body is validated, so an unsigned caller
+    // learns nothing about a route's schema (V-W14-2).
+    .onTransform(
+      { as: 'scoped' },
+      tagGuard(
+        async ({ request }: { request: Request }) => {
+          const ctx = requestCtx(request);
+          const serviceName = request.headers.get('X-Service-Name');
+          const timestamp = request.headers.get('X-Timestamp');
+          const signature = request.headers.get('X-Signature');
 
-      if (!serviceName || !timestamp || !signature) {
-        rejected('missing_headers', request, serviceName);
-        set.status = 401;
-        return {
-          success: false,
-          error: { code: 'UNAUTHORIZED', message: 'Missing HMAC authentication headers' },
-        };
-      }
+          if (!serviceName || !timestamp || !signature) {
+            rejected('missing_headers', request, serviceName);
+            throw new AppError('Missing HMAC authentication headers', 401, 'UNAUTHORIZED');
+          }
 
-      // Replay attack prevention
-      const age = Date.now() - Number.parseInt(timestamp, 10);
-      if (Math.abs(age) > HMAC_MAX_AGE_MS) {
-        rejected('stale_timestamp', request, serviceName);
-        set.status = 401;
-        return {
-          success: false,
-          error: { code: 'UNAUTHORIZED', message: 'Request timestamp outside acceptable window' },
-        };
-      }
+          // Replay attack prevention
+          // `Number.isFinite`: a non-numeric timestamp made `age` NaN, and `NaN > MAX` is false, so it
+          // used to skip this check and rely on the signature alone (V-W14-2).
+          const age = Date.now() - Number.parseInt(timestamp, 10);
+          if (!Number.isFinite(age) || Math.abs(age) > HMAC_MAX_AGE_MS) {
+            rejected('stale_timestamp', request, serviceName);
+            throw new AppError('Request timestamp outside acceptable window', 401, 'UNAUTHORIZED');
+          }
 
-      const method = request.method.toUpperCase();
-      // Path AND query. The signing clients (`createServiceClient`, the gateway
-      // proxy) build one string containing both, so verifying over the pathname
-      // alone rejected every internal call that carried query parameters — and,
-      // worse, would have left those parameters outside the signature on the
-      // calls it did accept. `?providerId=` deciding who may read a patient's
-      // records is exactly the value that has to be covered.
-      const url = new URL(request.url);
-      const path = `${url.pathname}${url.search}`;
-      // store is a shared singleton and onParse only runs for bodied requests;
-      // bodiless methods are always signed over an empty body, so pin them to ''
-      // rather than risk reading a previous request's stale rawBody.
-      const hasBody = method !== 'GET' && method !== 'HEAD' && method !== 'DELETE';
-      const body = hasBody ? (ctx.rawBody ?? '') : '';
+          const method = request.method.toUpperCase();
+          // Path AND query. The signing clients (`createServiceClient`, the gateway
+          // proxy) build one string containing both, so verifying over the pathname
+          // alone rejected every internal call that carried query parameters — and,
+          // worse, would have left those parameters outside the signature on the
+          // calls it did accept. `?providerId=` deciding who may read a patient's
+          // records is exactly the value that has to be covered.
+          const url = new URL(request.url);
+          const path = `${url.pathname}${url.search}`;
+          // store is a shared singleton and onParse only runs for bodied requests;
+          // bodiless methods are always signed over an empty body, so pin them to ''
+          // rather than risk reading a previous request's stale rawBody.
+          const hasBody = method !== 'GET' && method !== 'HEAD' && method !== 'DELETE';
+          const body = hasBody ? (ctx.rawBody ?? '') : '';
 
-      const isValid = hmacVerify(signature, method, path, timestamp, body, secret);
+          const isValid = hmacVerify(signature, method, path, timestamp, body, secret);
 
-      if (!isValid) {
-        rejected('bad_signature', request, serviceName);
-        set.status = 401;
-        return {
-          success: false,
-          error: { code: 'UNAUTHORIZED', message: 'Invalid HMAC signature' },
-        };
-      }
+          if (!isValid) {
+            rejected('bad_signature', request, serviceName);
+            throw new AppError('Invalid HMAC signature', 401, 'UNAUTHORIZED');
+          }
 
-      ctx.serviceName = serviceName;
-    });
+          ctx.serviceName = serviceName;
+        },
+        { kind: 'hmac' },
+      ),
+    );
 
 /**
  * Utility to create HMAC headers for outbound inter-service requests.
