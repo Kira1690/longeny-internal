@@ -11,7 +11,7 @@ import {
   type RroSuggestedState,
 } from '@longeny/types';
 import { RRO_DOMAIN_CONFIG_V1 } from '../src/db/reference-data/rro-domain-config.v1.js';
-import { RRO_EVIDENCE_RULES_V1 } from '../src/services/rro/domain-engine/rules/rro-evidence-rules.v1.js';
+import { RRO_EVIDENCE_RULES_V2 } from '../src/services/rro/domain-engine/rules/rro-evidence-rules.v2.js';
 import { scoreDomains } from '../src/services/rro/domain-engine/score-domains.js';
 import {
   DOMAIN_EVAL_SECTIONS,
@@ -23,7 +23,7 @@ import {
 export const AGREEMENT_TARGET = 0.9;
 
 export function runEngine(f: DomainFixture): DomainClassification {
-  return scoreDomains(f.input, RRO_DOMAIN_CONFIG_V1, RRO_EVIDENCE_RULES_V1);
+  return scoreDomains(f.input, RRO_DOMAIN_CONFIG_V1, RRO_EVIDENCE_RULES_V2);
 }
 
 const label = (f: DomainFixture) => `[${f.id}] (${f.source})`;

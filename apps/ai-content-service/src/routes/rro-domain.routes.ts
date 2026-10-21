@@ -52,7 +52,7 @@ const CLASSIFICATION_SHAPE: OpenApiFragment = {
     'The full deterministic result. Each domain scores as its highest-severity evidence, never an average.',
   properties: {
     configVersion: { type: 'string', example: 'v1' },
-    rulesVersion: { type: 'string', example: 'rules-1' },
+    rulesVersion: { type: 'string', example: 'rules-2' },
     domains: {
       type: 'object',
       description: `One entry per domain: ${RRO_DOMAINS.join(', ')}`,
@@ -139,7 +139,7 @@ const STORED_SHAPE: OpenApiFragment = {
     rules_version: {
       type: 'string',
       nullable: true,
-      example: 'rules-1',
+      example: 'rules-2',
       description: 'The engine’s rules version; null when the AI assessor produced the scores.',
     },
     suggested_state: {
@@ -175,10 +175,10 @@ const EXAMPLE = {
   intake_version: 2,
   provider: 'rules',
   modelId: null,
-  promptVersion: 'rules-1',
+  promptVersion: 'rules-2',
   contract_version: 'domain-1',
   config_version: 'v1',
-  rules_version: 'rules-1',
+  rules_version: 'rules-2',
   suggested_state: 'reverse',
   refused_reason: null,
   refused_detail: null,
@@ -187,7 +187,7 @@ const EXAMPLE = {
   created_at: '2026-10-20T09:14:22.000Z',
   classification: {
     configVersion: 'v1',
-    rulesVersion: 'rules-1',
+    rulesVersion: 'rules-2',
     domains: {
       metabolic: {
         score: 3,

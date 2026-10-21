@@ -14,8 +14,9 @@ const ITEM_SHAPE: OpenApiFragment = {
     label: { type: 'string', example: 'Limit refined sugar' },
     category: {
       type: 'string',
-      enum: ['nutrition', 'training', 'lifestyle', 'monitoring', 'prescription'],
-      description: '`prescription` appears once, as the clinician placeholder.',
+      enum: ['nutrition', 'training', 'lifestyle', 'monitoring', 'prescription', 'safety'],
+      description:
+        '`prescription` and `safety` each appear once, as the two clinician placeholders (the prescription line and the urgent-care line).',
     },
     frequency: { type: 'string', enum: ['daily', 'weekly', 'custom'] },
     target_count: { type: 'integer', minimum: 1 },
@@ -23,7 +24,7 @@ const ITEM_SHAPE: OpenApiFragment = {
     clinician_to_complete: {
       type: 'boolean',
       description:
-        'True only on the prescription placeholder: it blocks approval until the lead completes or removes it.',
+        'True only on the two clinician placeholders (prescription line, urgent-care line): it blocks approval until the lead completes it. The urgent-care line must be completed, not removed (user-provider patch pending, see G232).',
     },
   },
 };
@@ -106,7 +107,7 @@ export function createCarePlanDraftRoutes(controller: CarePlanDraftController) {
         tags: TAGS,
         summary: 'Generate a draft care plan version',
         description:
-          'Drafts a care plan from the latest domain classification, the report sections (suggestion, next step and flag) of confirmed readings, the confirmed RRO stage and the intake, with the configured provider (`RRO_AI_PROVIDER`): the deterministic template drafter (`rules`) or the model (`bedrock`, falling back to `rules` when it cannot deliver a valid draft: see `fallbackFrom`). Items use categories nutrition, training, lifestyle and monitoring; the AI never writes a prescription, so the draft carries one placeholder item (category `prescription`, `clinician_to_complete: true`) for the lead clinician. Medication names, doses and diagnosis wording are rejected.\n\nThe result is a **draft** in user-provider: it is never approved, creates no tasks and is invisible to the account holder. The lead edits it with `PUT /profiles/{id}/care-plans/{planId}` and approves it with `POST …/approve`; approval is refused (`CARE_PLAN_CLINICIAN_ITEMS_PENDING`) while the placeholder remains.\n\nRefused with **422 `INSUFFICIENT_DATA`** when there is no domain classification, the latest one was a refusal, or no domain scored: nothing is invented. **409 `CARE_PLAN_DRAFT_EXISTS`** when the plan already has a draft.',
+          'Drafts a care plan from the latest domain classification, the report sections (suggestion, next step and flag) of confirmed readings, the confirmed RRO stage and the intake, with the configured provider (`RRO_AI_PROVIDER`): the deterministic template drafter (`rules`) or the model (`bedrock`, falling back to `rules` when it cannot deliver a valid draft: see `fallbackFrom`). Items use categories nutrition, training, lifestyle and monitoring; the AI never writes a prescription, so the draft carries a placeholder item (category `prescription`, `clinician_to_complete: true`) for the lead clinician. The same holds for the patient-facing "when to seek urgent care" line (key `general_urgent_care_clinician_line`, category `safety`): only the lead clinician writes it, no model text is accepted for it, and urgent or emergency wording from the model rejects its answer. Medication names, doses and diagnosis wording are rejected.\n\nThe result is a **draft** in user-provider: it is never approved, creates no tasks and is invisible to the account holder. The lead edits it with `PUT /profiles/{id}/care-plans/{planId}` and approves it with `POST …/approve`; approval is refused (`CARE_PLAN_CLINICIAN_ITEMS_PENDING`) while either placeholder remains.\n\nRefused with **422 `INSUFFICIENT_DATA`** when there is no domain classification, the latest one was a refusal, or no domain scored: nothing is invented. **409 `CARE_PLAN_DRAFT_EXISTS`** when the plan already has a draft.',
         ...bearer,
         responses: {
           201: okDoc('Draft stored', RESPONSE_SHAPE),

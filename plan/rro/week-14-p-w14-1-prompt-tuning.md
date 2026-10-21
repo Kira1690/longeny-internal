@@ -161,3 +161,51 @@ changed prompts except `rro-2026-10-21.1`, and step 2 alone ($0.42) tests that o
 3. **Aria** (`bravelabs-agent`, not edited; Pushparaj): (a) not in the prompt registry or hash guard, so its prompt can change silently (G228); (b) says "Never prescribe" but not "never give a dose or tell the patient to stop a medicine"; (c) emergency cues (chest pain, suicidal thoughts, severe bleeding) set `urgency=asap` but Aria is never told what to say to the person, and the finalize schema has a separate `urgency_level` enum with `emergency` that the cue rule does not mention. The working tree for that repo already has uncommitted changes from someone else.
 4. **Report extraction and consent** (existing G147): report reading and the model extraction fallback are still not gated by pending consent.
 5. **Stale doc text** that cites the old versions as current: `plan/rro/care-plan-draft.md` (`care-plan-draft-2`, lines 44 and 105) and the registry paragraph in `plan/rro/real-pipeline.md` (versions listed on 2026-10-21 before this card). They were not edited (not files this card owns); the registry file and the hash snapshot are the truth.
+
+## 6. Reviewer decisions applied (2026-10-21, Pushparaj; internal only)
+
+Paid calls: none. `RRO_AI_PROVIDER` stayed `rules`, `REPORT_OCR_PROVIDER` fake, `internal-notes/aws/env.sh` never sourced.
+
+**G230, the clinician-owned urgent-care line (DONE in ai-content; user-provider patch below).** The draft now carries a second
+placeholder next to the prescription one (`validator.ts`): key `general_urgent_care_clinician_line`, label "When to seek urgent care
+— to be written by the lead clinician", category `safety`, `clinician_to_complete: true`, no instructions. It is exactly the prescription
+mechanism: the existing approval gate (`care-plan.service.ts:472-477`, `CARE_PLAN_CLINICIAN_ITEMS_PENDING`) holds the plan while any
+`clinician_to_complete` item remains, so the AI text can never reach the patient. The model cannot supply it: a model item with that
+key or category `safety` or `clinician_to_complete` rejects the whole reply (rules drafter used instead, as for a prescription line),
+and any urgent or emergency wording (urgent care, emergency, ambulance, A&E, call 999 or 911, go to the hospital ...) in the title, summary
+or any item rejects it too. Prompt `care-plan-draft-4` (rule 10 tells the model it never writes the line and its text is discarded).
+Tests: `test/care-plan-urgent-line.test.ts` (pure: placeholder shape, exactly one of each, byte-for-byte, 8 model-reply variants refused,
+the allowed safety sentence passes) plus the e2e suites (`care-plan-draft`, `care-plan-draft-fallback`, `section7-flow`, the lead now
+writes the urgent line in the edit).
+**user-provider patch (not applied; file owned by the notes-retention agent):**
+1. `apps/user-provider-service/src/services/care-plan.service.ts` after line 477 (inside the approve transaction, after the
+   `CARE_PLAN_CLINICIAN_ITEMS_PENDING` block): refuse approval unless the version holds the line, written. Pseudocode:
+   `const u = pending.success ? pending.data.find(i => i.item_key === 'general_urgent_care_clinician_line') : undefined;`
+   `if (!u || u.clinician_to_complete === true || !(u.instructions ?? '').trim()) throw new ConflictError('The plan must carry the "when to seek urgent care" line written by the lead clinician', 'CARE_PLAN_URGENT_CARE_LINE_REQUIRED');`
+   Without it the lead can still delete the placeholder and approve a plan with no such line (today's prescription behaviour). The patch also
+   applies to hand-made plans (every patient-facing plan needs the line), so user-provider plan fixtures and e2e (`care-plan.e2e`,
+   `care-plan-tasks.e2e`, `check-ins`, `adherence` ...) need the line added.
+2. `apps/user-provider-service/src/services/care-plan-task.service.ts:37-60` (`createTasksForVersion`): skip `item_key ===
+   'general_urgent_care_clinician_line'` so the safety line is shown to the patient but is not a task to tick.
+3. Register the code `CARE_PLAN_URGENT_CARE_LINE_REQUIRED` in the plan route's error docs (`routes/care-plan.routes.ts`).
+
+**G228, Aria (PARTIAL: the code guard is built; Aria's own prompt is in another repo and was not edited).** Aria's prompt is
+`bravelabs-agent/ai_engine/agents/aria.py` (line 308 holds the cue rule), outside `longeny-internal`, and the working tree there
+already has uncommitted changes by someone else (`aria.py`, `api/routes/onboarding.py`, `onboarding/service.py` ...), so I stopped there.
+Built in this repo instead, because the cue must not depend on the model anyway:
+- `src/services/onboarding-emergency.ts`: deterministic cue detection (chest pain, self-harm, severe breathlessness, stroke signs, severe
+  bleeding, collapse, severe allergic reaction; English and a few Hindi forms) using the domain engine's matcher (negation: "no chest pain",
+  "denies suicidal thoughts", "I don't have chest pain"; relatives: "my father had chest pain"). Registry key `aria-emergency`
+  (`aria-emergency-1`, kind `agent`, hashed in `test/fixtures/prompt-hashes.json`; the guard test failed until the one
+  `UPDATE_PROMPT_HASHES=1` run, which changed only `care-plan-draft` and the new key).
+- `onboarding.controller.ts` `step`: after the ownership check, a cue (or an already flagged session) is answered by a fixed generic message
+  (contact local emergency services, no number, no diagnosis, no question) as an SSE stream (`emergency` {cue, urgency asap, stop},
+  `token`s, `message_done`, never `final_payload`); the agent is not called; the session is flagged (migration
+  `0020_onboarding_emergency_flag`: `emergency_flagged_at`, `emergency_cue`, a code only, no patient words). Every later step on that session
+  gets the same message, so no further question can be asked. The follow-up chat (`post-onboarding.controller.ts`) has the same check.
+- Tests: `test/onboarding-emergency.test.ts` (42, pure) and `test/onboarding-emergency.e2e.ts` (20, real HTTP route, Postgres, auth; the agent is a
+  FAKE AGENT the suite starts on `AI_AGENT_URL`, because Aria is a paid Python model that does not run in the local stack).
+**Patch for Aria's prompt (other repo, Pushparaj to apply):** in `aria.py` replace the cue rule at line 308 with the text of
+`ARIA_EMERGENCY_INSTRUCTION` (`onboarding-emergency.ts`), add a version constant for the agent's prompt and a hash test there, and
+make the finalize `urgency_level` enum value `emergency` follow the same cue. The frontend must handle the new `emergency` SSE event and the
+Hindi wording needs a native review (G253).

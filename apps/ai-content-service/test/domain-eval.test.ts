@@ -30,7 +30,6 @@ const KNOWN_GAP_ALLOWLIST = [
   'ind-gap-micronutrient-deficiency',
   'ind-gap-pcos',
   'ind-gap-thyroid',
-  'ind-sleep-apnoea-risk',
 ];
 
 const results = evaluate();

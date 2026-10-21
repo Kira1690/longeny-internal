@@ -3,6 +3,7 @@ import type { RequestContext } from '@longeny/middleware';
 import { createLogger, createServiceClient } from '@longeny/utils';
 import { config } from '../config/index.js';
 import type { OnboardingAgentService } from '../services/onboarding-agent.service.js';
+import { detectEmergencyCue, emergencyStream } from '../services/onboarding-emergency.js';
 import type { OnboardingOwnershipService } from '../services/onboarding-ownership.service.js';
 
 const logger = createLogger('ai-content:onboarding');
@@ -55,7 +56,31 @@ export class OnboardingController {
     const { session_id, answer } = body;
     // Answers are appended to a conversation that carries health data — the
     // caller has to own it.
-    await this.ownership.assertOwned(session_id, store.userId);
+    const owned = await this.ownership.assertOwned(session_id, store.userId);
+
+    // G228: an emergency cue is handled here, in code, before the model sees the words. Once a
+    // session is flagged it stays flagged: every later step gets the same message and the agent is
+    // never called again, so no further question can be asked.
+    const cue = owned.emergency_cue ?? detectEmergencyCue(answer);
+    if (owned.emergency_flagged_at || cue) {
+      const code = cue ?? 'unspecified';
+      if (!owned.emergency_flagged_at) {
+        await this.ownership.flagEmergency(session_id, code);
+        logger.warn(
+          { sessionId: session_id, profileId: owned.profile_id, cue: code },
+          'Onboarding emergency cue: session flagged, flow stopped',
+        );
+      }
+      return new Response(emergencyStream(code, answer), {
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        },
+      });
+    }
+
     await this.agentSvc.submitAnswer(session_id, answer);
 
     const streamUrl = this.agentSvc.streamUrl(session_id);

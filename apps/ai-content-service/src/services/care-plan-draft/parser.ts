@@ -4,6 +4,7 @@ import type { DraftItem, DraftRefusalReason } from './types.js';
 import {
   containsClinicalClaim,
   containsMedicationContent,
+  containsUrgentCareWording,
   validateDraftItems,
 } from './validator.js';
 
@@ -46,7 +47,11 @@ export function parseDraftReply(replyText: string): DraftParseOutcome {
   }
   const { title, summary } = shape.data;
   const prose = `${title} ${summary}`;
-  if (containsMedicationContent(prose) || containsClinicalClaim(prose)) {
+  if (
+    containsMedicationContent(prose) ||
+    containsClinicalClaim(prose) ||
+    containsUrgentCareWording(prose)
+  ) {
     return {
       ok: false,
       reason: 'invalid_output',

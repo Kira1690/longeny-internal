@@ -76,6 +76,10 @@ export type ParseOutcome =
     }
   | { ok: false; reason: 'malformed_output' | 'invalid_output'; detail: string };
 
+/** Contains the validator's sentence on purpose: `decideRetry` keys on it (domain-assessment-retry.ts). */
+const NULL_OVERALL_WITH_FUNCTION =
+  'overall.state: overall state may be null only when every domain is insufficient_data (measured function was supplied, so Optimise is not withheld)';
+
 const invalid = (detail: string): ParseOutcome => ({
   ok: false,
   reason: 'invalid_output',
@@ -169,6 +173,17 @@ export function parseDomainAssessment(
 
   const checked = checkDomainClassification(classification);
   if (!checked.ok) return invalid(checked.issues.slice(0, 3).join('; '));
+  // rules-2 (G222): the shared validator lets overall be null when Optimise is withheld for lack of
+  // measured function. That is only true when none was supplied; a model that ignores supplied
+  // function and answers null breaks the same contract as before (and earns the same one retry).
+  if (
+    checked.value.overall.state === null &&
+    evidence.intake?.functional &&
+    Object.keys(evidence.intake.functional).length > 0 &&
+    !RRO_DOMAINS.every((d) => checked.value.domains[d].status === 'insufficient_data')
+  ) {
+    return invalid(NULL_OVERALL_WITH_FUNCTION);
+  }
   return {
     ok: true,
     classification: checked.value,

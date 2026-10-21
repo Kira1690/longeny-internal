@@ -1,3 +1,6 @@
+import { EXTRACTION_PROMPT_VERSION } from './biomarkers/extraction-prompt.js';
+import { DRAFT_PROMPT_VERSION } from './care-plan-draft/prompt.js';
+import { RULES_PROMPT_VERSION } from './care-plan-draft/rules-generator.js';
 /**
  * The ONE list of every prompt version in use (P-W12-1).
  *
@@ -8,20 +11,20 @@
  * prompt text changes without a version bump (hash snapshot test/fixtures/prompt-hashes.json).
  *
  * Kinds: `model` = a text sent to a model (hashed in the snapshot); `rules` = the deterministic
- * baseline's label, which has no prompt (not hashed).
+ * baseline's label, which has no prompt (not hashed); `agent` = wording this repo owns that the Python
+ * agent (Aria, bravelabs-agent) must also carry or that replaces its output (hashed like `model`; the
+ * agent's own prompt file is outside this repo and is not hashed here, G228).
  */
-import { EXTRACTION_PROMPT_VERSION } from './biomarkers/extraction-prompt.js';
-import { DRAFT_PROMPT_VERSION } from './care-plan-draft/prompt.js';
-import { RULES_PROMPT_VERSION } from './care-plan-draft/rules-generator.js';
+import { ARIA_EMERGENCY_VERSION } from './onboarding-emergency.js';
 import { NARRATIVE_PROMPT_VERSION } from './outcome-narrative/prompt.js';
 import { RULES_NARRATIVE_PROMPT_VERSION } from './outcome-narrative/rules-generator.js';
 import { REPORT_SECTIONS_PROMPT_VERSION } from './report-sections/prompt.js';
 import { RULES_SECTIONS_PROMPT_VERSION } from './report-sections/rules-writer.js';
 import { PROMPT_VERSION as DOMAIN_ASSESS_PROMPT_VERSION } from './rro/domain-engine/providers/domain-assessment-prompt.js';
-import { RULES_VERSION } from './rro/domain-engine/rules/rro-evidence-rules.v1.js';
+import { RULES_VERSION_V2 } from './rro/domain-engine/rules/rro-evidence-rules.v2.js';
 import { RRO_PROMPT_VERSION } from './rro/prompts.js';
 
-export type PromptKind = 'model' | 'rules';
+export type PromptKind = 'model' | 'rules' | 'agent';
 
 export interface PromptRegistration {
   /** Stable key: the prompt family. */
@@ -71,6 +74,13 @@ export const PROMPT_REGISTRY: readonly PromptRegistration[] = [
     owner: 'rro/prompts.ts (classifier + pre-consult summary, with the guardrail wording)',
   },
   {
+    key: 'aria-emergency',
+    kind: 'agent',
+    version: ARIA_EMERGENCY_VERSION,
+    owner:
+      'onboarding-emergency.ts (cue list, fixed replies, the instruction Aria carries); runs in code before the agent',
+  },
+  {
     key: 'sections-rules',
     kind: 'rules',
     version: RULES_SECTIONS_PROMPT_VERSION,
@@ -91,8 +101,8 @@ export const PROMPT_REGISTRY: readonly PromptRegistration[] = [
   {
     key: 'domain-rules',
     kind: 'rules',
-    version: RULES_VERSION,
-    owner: 'rro/domain-engine/rules/rro-evidence-rules.v1.ts',
+    version: RULES_VERSION_V2,
+    owner: 'rro/domain-engine/rules/rro-evidence-rules.v2.ts',
   },
 ];
 

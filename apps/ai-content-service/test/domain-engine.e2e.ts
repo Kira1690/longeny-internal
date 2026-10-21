@@ -438,10 +438,10 @@ try {
       d.config_version === 'v1' &&
       d.classification.configVersion === 'v1' &&
       row?.rules_version === d.rules_version &&
-      d.rules_version === 'rules-1' &&
-      d.classification.rulesVersion === 'rules-1',
+      d.rules_version === 'rules-2' &&
+      d.classification.rulesVersion === 'rules-2',
   );
-  check('prompt_version carries the rules version', row?.prompt_version === 'rules-1');
+  check('prompt_version carries the rules version', row?.prompt_version === 'rules-2');
   check('suggested_state', row?.suggested_state === d.suggested_state);
   check(
     'refused_* null',

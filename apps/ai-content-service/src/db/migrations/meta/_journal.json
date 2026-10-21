@@ -141,6 +141,13 @@
       "when": 1792561251355,
       "tag": "0019_gdpr_privileged_erasure",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792572305626,
+      "tag": "0020_onboarding_emergency_flag",
+      "breakpoints": true
     }
   ]
 }

@@ -82,6 +82,12 @@ export interface TextRules {
   familyWindow: number;
   /** List entries that mean "nothing" and are neither counted as medications nor scanned. */
   emptyEntries: string[];
+  /**
+   * rules-2: a hyphen between letters matches a space and the reverse ("sleep-apnoea" =
+   * "sleep apnoea"). Matching only; negation and family cues still read the original text.
+   * Absent / false = rules-1 behaviour.
+   */
+  hyphenAsSpace?: boolean;
 }
 
 export interface RroEvidenceRules {
@@ -90,6 +96,13 @@ export interface RroEvidenceRules {
   keywords: KeywordRule[];
   functional: FunctionalRules;
   text: TextRules;
+  /**
+   * rules-2 (G222, reviewer decision): the overall suggestion is Optimise only when at least one
+   * domain carries a scored measured-function item (input C), the same evidence the transition
+   * review requires (`requireFunctionEvidence`). Otherwise the overall state is null
+   * ("insufficient_data", stored as a refusal) and the reasons say why. Absent / false = rules-1.
+   */
+  optimiseRequiresFunctionEvidence?: boolean;
 }
 
 // ── PROPOSED markers ─────────────────────────────────────────────────────────

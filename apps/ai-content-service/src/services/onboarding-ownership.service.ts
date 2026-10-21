@@ -1,6 +1,6 @@
 import { NotFoundError } from '@longeny/errors';
 import { createLogger } from '@longeny/utils';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { onboarding_sessions } from '../db/schema.js';
 
@@ -72,6 +72,22 @@ export class OnboardingOwnershipService {
       .where(eq(onboarding_sessions.auth_id, authId))
       .orderBy(desc(onboarding_sessions.created_at))
       .limit(50);
+  }
+
+  /**
+   * Flag a session as an emergency (G228). Idempotent: the first cue wins and keeps its time.
+   * Stores a cue code only, never the patient's words.
+   */
+  async flagEmergency(sessionId: string, cue: string) {
+    await db
+      .update(onboarding_sessions)
+      .set({ emergency_flagged_at: new Date(), emergency_cue: cue })
+      .where(
+        and(
+          eq(onboarding_sessions.session_id, sessionId),
+          isNull(onboarding_sessions.emergency_flagged_at),
+        ),
+      );
   }
 
   async markComplete(sessionId: string) {

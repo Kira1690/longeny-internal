@@ -196,6 +196,8 @@ export const MEDICATION_FIXTURES: DomainFixture[] = [
       '§5 cross-cutting layer raises a mild opportunity only (score 1); a score-0 domain is untouched',
     description: 'Domain at 0 stays optimal under polypharmacy',
     input: input({ bm: at('liver', 'optimal'), intake: intake({ medications: FIVE_MEDS }) }),
-    expect: { overall: 'optimise', domains: { liver: 'optimise' }, riskFlags: [] },
+    // rules-2: no measured function, so no Optimise suggestion (overall null). Adding function
+    // here would score muscle_function 1 and the layer would raise it: that is not this case.
+    expect: { overall: null, domains: { liver: 'optimise' }, riskFlags: [] },
   },
 ];

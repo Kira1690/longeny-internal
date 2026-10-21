@@ -1,13 +1,17 @@
 import type { RroDomain, RroDomainStatus, RroState } from '@longeny/types';
 import type { UsageContext } from '../usage/recorder.js';
 
-/** The categories an AI draft may use. `prescription` is only ever the clinician placeholder. */
+/**
+ * The categories an AI draft may use. `prescription` and `safety` are only ever the two clinician
+ * placeholders (prescription line, urgent-care line); the AI writes neither.
+ */
 export const DRAFT_CATEGORIES = [
   'nutrition',
   'training',
   'lifestyle',
   'monitoring',
   'prescription',
+  'safety',
 ] as const;
 export type DraftCategory = (typeof DRAFT_CATEGORIES)[number];
 

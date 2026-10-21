@@ -68,7 +68,8 @@ const draft = (token: string | null, pid: string) => ai$('POST', draftUrl(pid), 
 const RL_PREFIX = 'care_plan.draft';
 
 const PLACEHOLDER_LABEL = 'Prescription — to be written by the lead clinician';
-const CATEGORIES = ['nutrition', 'training', 'lifestyle', 'monitoring', 'prescription'];
+const CATEGORIES = ['nutrition', 'training', 'lifestyle', 'monitoring', 'prescription', 'safety'];
+const URGENT_LABEL = 'When to seek urgent care — to be written by the lead clinician';
 /** Independent of the app's validator: no drug/dose wording may reach a stored draft. */
 const MEDICATION_WORDS =
   /metformin|insulin|\b\d+\s?(mg|mcg|iu|units?)\b|tablet|capsule|dose|prescribed/i;
@@ -397,9 +398,20 @@ try {
       rx[0].instructions === undefined,
     rx,
   );
+  const urgent = items.filter((i) => i.item_key === 'general_urgent_care_clinician_line');
   check(
-    'no other item is flagged clinician_to_complete',
-    items.filter((i) => i.clinician_to_complete).length === 1,
+    'G230: exactly one urgent-care line, the clinician placeholder: stable key, category safety, no AI text',
+    urgent.length === 1 &&
+      urgent[0].label === URGENT_LABEL &&
+      urgent[0].category === 'safety' &&
+      urgent[0].clinician_to_complete === true &&
+      urgent[0].instructions === undefined &&
+      items.filter((i) => i.category === 'safety').length === 1,
+    urgent,
+  );
+  check(
+    'no other item is flagged clinician_to_complete (the two placeholders only)',
+    items.filter((i) => i.clinician_to_complete).length === 2,
   );
   check(
     'no medication name, dose or unit anywhere in the draft (the intake held "metformin 500 mg")',
@@ -673,6 +685,14 @@ try {
     frequency: 'daily',
     target_count: 1,
   });
+  edited.push({
+    item_key: 'general_urgent_care_clinician_line',
+    label: 'When to seek urgent care',
+    category: 'safety',
+    frequency: 'custom',
+    target_count: 1,
+    instructions: 'Written by the lead clinician for this patient.',
+  });
   r = await http('PUT', `/profiles/${dadId}/care-plans/${d.care_plan_id}`, P1.token, {
     title: 'Dad plan, reviewed by lead',
     summary: v.summary,
@@ -721,8 +741,9 @@ try {
     tasks,
   );
   check(
-    '  no task for the placeholder',
-    !tasks.some((t) => t.item_key === 'prescription_clinician_placeholder'),
+    '  no task for the placeholders',
+    !tasks.some((t) => t.item_key === 'prescription_clinician_placeholder') &&
+      !tasks.some((t) => t.label === URGENT_LABEL),
   );
   check(
     '  task fields match the approved items (category, frequency, target_count)',

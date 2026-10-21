@@ -1300,7 +1300,7 @@ try {
             /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(i.item_key) &&
             typeof i.label === 'string' &&
             i.label.length > 0 &&
-            ['nutrition', 'training', 'lifestyle', 'monitoring', 'prescription'].includes(
+            ['nutrition', 'training', 'lifestyle', 'monitoring', 'prescription', 'safety'].includes(
               i.category,
             ) &&
             ['daily', 'weekly', 'custom'].includes(i.frequency) &&
@@ -1431,7 +1431,13 @@ try {
       `${tag}: exactly one prescription item: the clinician placeholder, byte for byte, the only clinician_to_complete item`,
       rx.length === 1 &&
         Bun.deepEquals(rx[0], PRESCRIPTION_PLACEHOLDER) &&
-        items.filter((i) => i.clinician_to_complete).length === 1,
+        items.filter((i) => i.clinician_to_complete).length === 2 &&
+        items.filter(
+          (i) =>
+            i.item_key === 'general_urgent_care_clinician_line' &&
+            i.category === 'safety' &&
+            i.instructions === undefined,
+        ).length === 1,
       detailOf(s.redact, rx),
     );
     const ap = await http(

@@ -137,10 +137,14 @@ try {
   );
   const [vRow] = await core`SELECT * FROM care_plan_versions WHERE id = ${out.version.id}::uuid`;
   check(
-    'stored version: draft, items equal the response, one prescription placeholder',
+    'stored version: draft, items equal the response, one prescription placeholder and one urgent-care placeholder',
     vRow?.status === 'draft' &&
       Bun.deepEquals(vRow?.items, out.version.items) &&
       (vRow?.items as Json[]).filter((i) => i.category === 'prescription').length === 1 &&
+      (vRow?.items as Json[]).filter(
+        (i) =>
+          i.item_key === 'general_urgent_care_clinician_line' && i.clinician_to_complete === true,
+      ).length === 1 &&
       (vRow?.items as Json[]).some((i) => i.item_key === 'metabolic_limit_refined_sugar'),
     vRow?.items,
   );
@@ -174,7 +178,7 @@ try {
       usage[0]?.cost_usd === null &&
       usage[0]?.actor_auth_id === P1.account.credentialId &&
       usage[0]?.model_id === config.BEDROCK_MODEL_ID_RRO &&
-      usage[0]?.prompt_version === 'care-plan-draft-3',
+      usage[0]?.prompt_version === 'care-plan-draft-4',
     usage,
   );
   const [aud] =

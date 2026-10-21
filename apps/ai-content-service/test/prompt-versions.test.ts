@@ -28,6 +28,13 @@ import {
   buildDraftUserPrompt,
 } from '../src/services/care-plan-draft/prompt.js';
 import { RulesDraftGenerator } from '../src/services/care-plan-draft/rules-generator.js';
+import {
+  ARIA_EMERGENCY_INSTRUCTION,
+  EMERGENCY_CUES,
+  EMERGENCY_REPLY_EN,
+  EMERGENCY_REPLY_HI,
+  EMERGENCY_REPLY_SELF_HARM_EN,
+} from '../src/services/onboarding-emergency.js';
 import { BedrockNarrativeGenerator } from '../src/services/outcome-narrative/bedrock-generator.js';
 import {
   NARRATIVE_SYSTEM_PROMPT,
@@ -47,7 +54,7 @@ import {
   buildUserPrompt as buildDomainUserPrompt,
 } from '../src/services/rro/domain-engine/providers/domain-assessment-prompt.js';
 import { buildRetryMessage } from '../src/services/rro/domain-engine/providers/domain-assessment-retry.js';
-import { RULES_VERSION } from '../src/services/rro/domain-engine/rules/rro-evidence-rules.v1.js';
+import { RULES_VERSION_V2 as RULES_VERSION } from '../src/services/rro/domain-engine/rules/rro-evidence-rules.v2.js';
 import {
   CLASSIFIER_SYSTEM_PROMPT,
   SUMMARY_SYSTEM_PROMPT,
@@ -70,6 +77,13 @@ function renderTexts(): Record<string, string[]> {
       buildDomainSystemPrompt(RRO_DOMAIN_CONFIG_V1),
       buildDomainUserPrompt(evidence as NonNullable<typeof evidence>, RRO_DOMAIN_CONFIG_V1),
       buildRetryMessage('fixed violation sentence'),
+    ],
+    'aria-emergency': [
+      ARIA_EMERGENCY_INSTRUCTION,
+      JSON.stringify(EMERGENCY_CUES),
+      EMERGENCY_REPLY_EN,
+      EMERGENCY_REPLY_SELF_HARM_EN,
+      EMERGENCY_REPLY_HI,
     ],
     extract: [
       EXTRACTION_SYSTEM_PROMPT,
@@ -121,7 +135,7 @@ interface Snapshot {
 function current(): Snapshot {
   const texts = renderTexts();
   const out: Snapshot = {};
-  for (const p of PROMPT_REGISTRY.filter((r) => r.kind === 'model')) {
+  for (const p of PROMPT_REGISTRY.filter((r) => r.kind === 'model' || r.kind === 'agent')) {
     const t = texts[p.key];
     if (!t) throw new Error(`no rendered text for ${p.key}`);
     out[p.key] = { version: p.version, sha256: sha(t) };
@@ -141,7 +155,7 @@ describe('prompt registry', () => {
   });
 
   test('every model prompt has rendered texts, and nothing else is hashed', () => {
-    const modelKeys = PROMPT_REGISTRY.filter((r) => r.kind === 'model')
+    const modelKeys = PROMPT_REGISTRY.filter((r) => r.kind === 'model' || r.kind === 'agent')
       .map((r) => r.key)
       .sort();
     expect(Object.keys(renderTexts()).sort()).toEqual(modelKeys);
@@ -168,6 +182,7 @@ describe('prompt registry', () => {
     expect(promptVersionOf('sections')).toMatch(/^sections-/);
     expect(promptVersionOf('care-plan-draft')).toMatch(/^care-plan-draft-\d+$/);
     expect(promptVersionOf('outcome-narrative')).toBe('outcome-narrative-1');
+    expect(promptVersionOf('aria-emergency')).toBe('aria-emergency-1');
   });
 
   test('an unknown key throws', () => {

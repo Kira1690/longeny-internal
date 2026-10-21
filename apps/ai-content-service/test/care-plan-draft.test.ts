@@ -364,7 +364,7 @@ describe('model prompt', () => {
     expect(DRAFT_SYSTEM_PROMPT).toContain('Do not name any medicine or supplement');
     expect(DRAFT_SYSTEM_PROMPT).toContain('Do not diagnose');
     expect(DRAFT_SYSTEM_PROMPT).toContain('"nutrition" | "training" | "lifestyle" | "monitoring"');
-    expect(DRAFT_PROMPT_VERSION).toBe('care-plan-draft-3');
+    expect(DRAFT_PROMPT_VERSION).toBe('care-plan-draft-4');
     for (const d of RRO_DOMAINS) expect(DRAFT_SYSTEM_PROMPT).toContain(d);
     expect(DRAFT_SYSTEM_PROMPT).toContain('"<domain>_<short_slug>"');
     expect(DRAFT_SYSTEM_PROMPT).toContain('general_');

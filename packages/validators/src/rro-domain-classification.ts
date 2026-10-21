@@ -131,7 +131,13 @@ export const domainClassificationSchema = z
   .strict()
   .superRefine((c, ctx) => {
     const all = RRO_DOMAINS.every((d) => c.domains[d].status === 'insufficient_data');
-    if (c.overall.state === null && !all) {
+    // rules-2 (G222): Optimise is withheld, so overall is null, when nothing is above Optimise
+    // level, there is no red flag and no measured function (input C) is scored.
+    const optimiseWithheld =
+      c.redFlags.length === 0 &&
+      RRO_DOMAINS.every((d) => ['insufficient_data', 'optimise'].includes(c.domains[d].status)) &&
+      !RRO_DOMAINS.some((d) => c.domains[d].basis.some((b) => b.input === 'C' && b.score !== null));
+    if (c.overall.state === null && !all && !optimiseWithheld) {
       ctx.addIssue({
         code: 'custom',
         path: ['overall', 'state'],

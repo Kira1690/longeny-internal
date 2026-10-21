@@ -3,12 +3,13 @@
  *
  *   bun run eval:domains        (from apps/ai-content-service)
  *
- * Prints a per-section table and exits 1 on any mismatch. Known gaps are listed, not failed;
+ * Runs the 92 document fixtures plus the rules-2 cases (Optimise gate, hyphen). Prints a per-section table and exits 1 on any mismatch. Known gaps are listed, not failed;
  * a known gap that starts matching the document also fails (remove the mark).
  */
+import { RULES2_FIXTURES } from '../test/fixtures/domain-eval/index.js';
 import { bySection, evaluate } from './domain-eval.js';
 
-const results = evaluate();
+const results = [...evaluate(), ...evaluate(RULES2_FIXTURES)];
 const rows = bySection(results);
 
 console.log('\nRRO per-domain eval: engine vs framework document worked examples\n');

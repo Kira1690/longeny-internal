@@ -777,6 +777,13 @@ export const onboarding_sessions = pgTable(
     /** Subject of care the session is about. */
     profile_id: uuid('profile_id').notNull(),
     completed_at: timestamp('completed_at', { withTimezone: true }),
+    /**
+     * G228: set when the patient's words matched an emergency cue. The flow stops for good: later
+     * steps answer the emergency message and never reach the agent. Holds no patient text.
+     */
+    emergency_flagged_at: timestamp('emergency_flagged_at', { withTimezone: true }),
+    /** Which cue family matched (e.g. chest_pain). A code, never the patient's words. */
+    emergency_cue: varchar('emergency_cue', { length: 40 }),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({

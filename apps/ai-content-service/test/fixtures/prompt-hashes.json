@@ -12,8 +12,8 @@
     "sha256": "c1beb8d2acc208d54a7a7d56cada6a16d8b580c23c1b98f4d629781adaeca616"
   },
   "care-plan-draft": {
-    "version": "care-plan-draft-3",
-    "sha256": "b1e7687752f6baa702a92728d8cdd40fa25c0d0d07dfecd969b3759966fb2798"
+    "version": "care-plan-draft-4",
+    "sha256": "ba7e87da337d64bf5b10f647a2a74a758ea9a34e855c0121eda50b68998bd609"
   },
   "outcome-narrative": {
     "version": "outcome-narrative-1",
@@ -22,5 +22,9 @@
   "rro-classifier-summary": {
     "version": "rro-2026-10-21.1",
     "sha256": "a88de55e33311ef91a23a01d7a565700d22bba2699a2adccbc9c5417dd39043e"
+  },
+  "aria-emergency": {
+    "version": "aria-emergency-1",
+    "sha256": "23856cf467f5250d418b9b07ea8298c91ea3cc354507c18e6f632fe964964001"
   }
 }

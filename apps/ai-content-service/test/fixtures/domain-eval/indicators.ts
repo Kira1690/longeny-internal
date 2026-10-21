@@ -90,17 +90,13 @@ export const INDICATOR_FIXTURES: DomainFixture[] = [
     'conditions',
     'significant insomnia',
   ),
-  {
-    ...rev(
-      'ind-sleep-apnoea-risk',
-      'sleep_recovery',
-      '§5 Sleep Reverse "sleep-apnoea risk"',
-      'symptoms',
-      'sleep-apnoea risk',
-    ),
-    knownGap:
-      'The document spells it "sleep-apnoea" with a hyphen; the vocabulary has "sleep apnoea" and text is not hyphen-normalised, so the document\'s own wording does not match.',
-  },
+  rev(
+    'ind-sleep-apnoea-risk',
+    'sleep_recovery',
+    '§5 Sleep Reverse "sleep-apnoea risk"',
+    'symptoms',
+    'sleep-apnoea risk',
+  ),
   rev(
     'ind-nutrition-deficiency',
     'nutrition_lifestyle',

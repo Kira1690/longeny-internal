@@ -343,6 +343,9 @@ export function scoreDomains(
   });
   const insufficient = RRO_DOMAINS.filter((d) => domains[d].score === null);
   const acute = scored.filter((s) => s.score >= 4);
+  const hasFunctionEvidence = RRO_DOMAINS.some((d) =>
+    domains[d].basis.some((e) => e.input === 'C' && isScored(e)),
+  );
 
   const redFlags = detectRedFlags(evidence, config, rules);
   const labelOf = (code: string) => config.red_flags.find((f) => f.code === code)?.label ?? code;
@@ -384,6 +387,13 @@ export function scoreDomains(
       if (restoreHits.length) {
         state = 'restore';
         reasons.push(...restoreHits.map((h) => `Restore: ${h}`));
+      } else if (rules.optimiseRequiresFunctionEvidence && !hasFunctionEvidence) {
+        // G222: "functional capacity is adequate" (section 4) cannot be claimed without a
+        // measured function. Same evidence as the transition review's requireFunctionEvidence.
+        state = null;
+        reasons.push(
+          'Insufficient data for Optimise: no measured function (input C) is scored, so no Optimise suggestion is made and the current stage stands; no gating condition for Reverse or Restore is met',
+        );
       } else {
         state = 'optimise';
         reasons.push('Optimise: no gating condition for Reverse or Restore is met');

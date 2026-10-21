@@ -33,6 +33,7 @@ import {
 } from '../src/services/rro/domain-engine/providers/domain-assessment-retry.js';
 import { BedrockDomainProvider } from '../src/services/rro/domain-engine/providers/index.js';
 import { setUsageSink } from '../src/services/usage/recorder.js';
+import { STRONG_FUNCTION } from './fixtures/domain-eval/build.js';
 import { DOMAIN_FIXTURES } from './fixtures/domain-eval/index.js';
 
 const SYSTEM = buildSystemPrompt(CONFIG);
@@ -151,6 +152,43 @@ const AFFECTED: [string, Hand, Hand['overall']][] = [
   ],
 ];
 
+// rules-2 (G222): overall null is valid for an all-Optimise reply only when no measured function
+// was supplied. These replies were rejected in the paid run because the validator said so
+// unconditionally; the cases are therefore given function, as the 14 Optimise fixtures are.
+function withFunction(id: string) {
+  const f = fixture(id).input;
+  if (f.intake?.functional) return f;
+  return {
+    ...f,
+    intake: {
+      ...(f.intake ?? { symptoms: [], conditions: [], medications: [] }),
+      functional: STRONG_FUNCTION,
+    },
+  };
+}
+
+describe('rules-2: Optimise withheld without function (G222)', () => {
+  const hand = AFFECTED.find(([id]) => id === 'layer-does-not-lower-or-touch-optimal')?.[1] as Hand;
+  test('no function supplied: a null overall over all-Optimise domains is a valid answer, no retry', () => {
+    const r = interpretDomainReply(
+      textReply(handReply(hand)),
+      fixture('layer-does-not-lower-or-touch-optimal').input,
+      CONFIG,
+    );
+    expect(r.refused).toBe(false);
+    expect(decideRetry(r)).toEqual({ retry: false });
+  });
+  test('function supplied: the same null is the old contract violation and earns the one retry', () => {
+    const r = interpretDomainReply(
+      textReply(handReply(hand)),
+      withFunction('layer-does-not-lower-or-touch-optimal'),
+      CONFIG,
+    );
+    expect(r.refused).toBe(true);
+    expect(decideRetry(r)).toEqual({ retry: true, violation: OVERALL_NULL_VIOLATION });
+  });
+});
+
 describe('prompt v2', () => {
   test('version is domain-assess-2', () => expect(PROMPT_VERSION).toBe('domain-assess-2'));
 
@@ -199,7 +237,7 @@ describe('decideRetry: the contract violation the first paid eval hit', () => {
 
   for (const [id, hand] of AFFECTED) {
     test(`${id}: overall null with a scored domain is rejected and earns the one retry`, () => {
-      const r = interpretDomainReply(textReply(handReply(hand)), fixture(id).input, CONFIG);
+      const r = interpretDomainReply(textReply(handReply(hand)), withFunction(id), CONFIG);
       expect(r.refused).toBe(true);
       expect(decideRetry(r)).toEqual({ retry: true, violation: OVERALL_NULL_VIOLATION });
     });

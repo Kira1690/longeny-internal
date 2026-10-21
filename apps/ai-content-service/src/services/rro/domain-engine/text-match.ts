@@ -62,12 +62,16 @@ function negatedAfter(lower: string, end: number, rules: TextRules): boolean {
 export function findTerm(text: string, terms: readonly string[], rules: TextRules): string | null {
   const lower = normaliseText(text);
   if (lower === '') return null;
+  // rules-2: match on a copy where a letter-hyphen-letter becomes a space (same length, so the
+  // indices still point into `lower`, which the negation and family checks keep reading).
+  const hy = rules.hyphenAsSpace ? lower.replace(/(?<=[a-z])-(?=[a-z])/g, ' ') : lower;
   const negation = cueRegex(rules.negationCues);
   const family = cueRegex(rules.familyCues);
-  for (const term of terms) {
+  for (const rawTerm of terms) {
+    const term = rules.hyphenAsSpace ? rawTerm.replace(/(?<=[a-z])-(?=[a-z])/g, ' ') : rawTerm;
     let from = 0;
     while (from <= lower.length) {
-      const idx = lower.indexOf(term, from);
+      const idx = hy.indexOf(term, from);
       if (idx === -1) break;
       from = idx + 1;
       if (idx > 0 && /[a-z0-9]/.test(lower[idx - 1] ?? ' ')) continue; // inside a word

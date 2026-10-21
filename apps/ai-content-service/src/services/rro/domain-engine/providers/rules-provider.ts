@@ -1,5 +1,6 @@
 import type { DomainEvidenceInput, RroDomainConfigV1 } from '@longeny/types';
-import { RRO_EVIDENCE_RULES_V1, type RroEvidenceRules } from '../rules/rro-evidence-rules.v1.js';
+import type { RroEvidenceRules } from '../rules/rro-evidence-rules.v1.js';
+import { RRO_EVIDENCE_RULES_V2 } from '../rules/rro-evidence-rules.v2.js';
 import { scoreDomains } from '../score-domains.js';
 import type { DomainAssessmentProvider, DomainAssessmentResult } from './types.js';
 
@@ -12,7 +13,7 @@ export class RulesDomainProvider implements DomainAssessmentProvider {
   readonly modelId = null;
   readonly promptVersion = null;
 
-  constructor(private readonly rules: RroEvidenceRules = RRO_EVIDENCE_RULES_V1) {}
+  constructor(private readonly rules: RroEvidenceRules = RRO_EVIDENCE_RULES_V2) {}
 
   async assess(
     evidence: DomainEvidenceInput,

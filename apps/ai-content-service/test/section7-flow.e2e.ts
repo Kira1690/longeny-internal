@@ -488,11 +488,18 @@ try {
   );
   const rx = items.filter((i) => i.category === 'prescription');
   check(
-    'exactly one prescription item: the clinician placeholder, and it is the only clinician_to_complete line',
+    'exactly one prescription item (clinician placeholder) and one urgent-care placeholder (G230); they are the only clinician_to_complete lines',
     rx.length === 1 &&
       rx[0].label === PLACEHOLDER_LABEL &&
       rx[0].clinician_to_complete === true &&
-      items.filter((i) => i.clinician_to_complete).length === 1,
+      items.filter((i) => i.clinician_to_complete).length === 2 &&
+      items.filter(
+        (i) =>
+          i.item_key === 'general_urgent_care_clinician_line' &&
+          i.category === 'safety' &&
+          i.clinician_to_complete === true &&
+          i.instructions === undefined,
+      ).length === 1,
     rx,
   );
   check(
@@ -727,6 +734,14 @@ try {
     frequency: 'daily',
     target_count: 1,
   });
+  edited.push({
+    item_key: 'general_urgent_care_clinician_line',
+    label: 'When to seek urgent care',
+    category: 'safety',
+    frequency: 'custom',
+    target_count: 1,
+    instructions: 'Written by the lead clinician for this patient.',
+  });
   const edit = { title: 'Dad plan, reviewed by lead', summary: v.summary, items: edited };
   r = await http('PUT', `${plansUrl(dadId)}/${d.care_plan_id}`, A.token, edit);
   check('edit: the account holder -> 403', r.status === 403, r.body);
@@ -953,6 +968,14 @@ try {
     category: 'prescription',
     frequency: 'daily',
     target_count: 1,
+  });
+  v2Items.push({
+    item_key: 'general_urgent_care_clinician_line',
+    label: 'When to seek urgent care',
+    category: 'safety',
+    frequency: 'custom',
+    target_count: 1,
+    instructions: 'Written by the lead clinician for this patient.',
   });
   r = await http('PUT', `${plansUrl(dadId)}/${d.care_plan_id}`, P1.token, {
     title: 'Dad plan v2, reviewed by lead',

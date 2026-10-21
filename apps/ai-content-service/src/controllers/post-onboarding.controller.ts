@@ -1,4 +1,5 @@
 import { AppError } from '@longeny/errors';
+import { detectEmergencyCue, emergencyStream } from '../services/onboarding-emergency.js';
 import type { PostOnboardingService } from '../services/post-onboarding.service.js';
 
 export class PostOnboardingController {
@@ -17,6 +18,18 @@ export class PostOnboardingController {
   }
 
   async step({ body }: { body: { session_id: string; answer: string } }) {
+    // G228: the same code-level emergency check as the onboarding chat, before the agent.
+    const cue = detectEmergencyCue(body.answer);
+    if (cue) {
+      return new Response(emergencyStream(cue, body.answer), {
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        },
+      });
+    }
     await this.svc.submitAnswer(body.session_id, body.answer);
 
     const streamUrl = this.svc.streamUrl(body.session_id);

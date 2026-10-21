@@ -13,7 +13,7 @@ import {
   hasOpenDraft,
   storeDraft,
 } from './user-provider-client.js';
-import { validateDraftItems, withPrescriptionPlaceholder } from './validator.js';
+import { validateDraftItems, withClinicianPlaceholders } from './validator.js';
 
 const logger = createLogger('care-plan-draft');
 
@@ -103,7 +103,7 @@ export class CarePlanDraftService {
     const generated = validateDraftItems(outcome.items);
     if (!generated.ok)
       throw new Error(`the rules drafter broke its own rules: ${generated.detail}`);
-    const items: DraftItem[] = withPrescriptionPlaceholder(generated.items);
+    const items: DraftItem[] = withClinicianPlaceholders(generated.items);
     const final = validateDraftItems(items, { allowPlaceholder: true });
     if (!final.ok) throw new Error(`final draft invalid: ${final.detail}`);
 

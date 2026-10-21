@@ -26,7 +26,8 @@ import {
   RulesDomainProvider,
   selectDomainProvider,
 } from './providers/index.js';
-import { RRO_EVIDENCE_RULES_V1, type RroEvidenceRules } from './rules/rro-evidence-rules.v1.js';
+import type { RroEvidenceRules } from './rules/rro-evidence-rules.v1.js';
+import { RRO_EVIDENCE_RULES_V2 } from './rules/rro-evidence-rules.v2.js';
 import { scoreDomains } from './score-domains.js';
 
 const logger = createLogger('rro-domain');
@@ -127,7 +128,7 @@ export async function classifyDomains(
   options: ClassifyOptions = {},
 ): Promise<DomainClassificationResult> {
   const { evidence, config, intake } = await gatherEvidence(profileId, options);
-  const rules = options.rules ?? RRO_EVIDENCE_RULES_V1;
+  const rules = options.rules ?? RRO_EVIDENCE_RULES_V2;
   return { ...scoreDomains(evidence, config, rules), intake };
 }
 

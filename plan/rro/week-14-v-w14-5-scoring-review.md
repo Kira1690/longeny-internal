@@ -135,3 +135,35 @@ family); Aria and the Python classifier are outside the hash registry (G228).
 | G229 | §7 | The stored domain classification does not carry clinician-raised red flags; user-provider forces the suggestion to Reverse instead | Accept (behaviour is right) or pass them in |
 | G230 | §8 | Emergency language policy for patient-facing AI text: prompts now say write no emergency or urgent-care instructions | Vijay confirms, or supplies one clinician-owned sentence to use |
 | G231 | paid plan | Eval v2 dry-run estimate is $3.255 (92 fixtures, domain-assess-2 prompt is larger than at the first run); the approved ceiling is $3.14 and the first run actually cost $2.15 | User to confirm the ceiling applies to actual metered spend |
+
+## 5. Reviewer decisions applied (2026-10-21, Pushparaj; internal only)
+
+Status of rows 4, 5, 6, 19 and G221, G222, G230 after the reviewer's decisions. Code under `apps/ai-content-service/`.
+
+**Rows 6 and 19 (G222): DONE, `rules-2`.** The overall suggestion is **Optimise only with scored measured function (input C)**, the
+same evidence the transition review requires (`requireFunctionEvidence`, `packages/types/src/rro-transition-review.ts:39-47`; it reads
+input C in `user-provider-service/src/services/transition-criteria.ts:337`). Exact rule (`score-domains.ts`, flag
+`optimiseRequiresFunctionEvidence` in `rules/rro-evidence-rules.v2.ts`): after Reverse and Restore gating find nothing, if no domain
+carries a scored basis item with `input === 'C'` then `overall.state` is **null** (the existing `insufficient_data` handling: stored as a
+refusal, `suggested_state` null, `refused_reason insufficient_data`, the current stage stands) and the reasons say "Insufficient data
+for Optimise: no measured function (input C) ...". Reverse (including red flags and acute) and Restore are unchanged and need no
+function. A behaviour signal (input D) is not function. `rules-1` is untouched (the old rows stay explainable); `rules_version`
+is now `rules-2` everywhere (route default, `classifyDomains`, rules provider, registry `domain-rules`, route examples).
+The shared validator (`packages/validators/src/rro-domain-classification.ts`) accepts a null overall for this case only (no red flag,
+every domain optimise or insufficient, no scored input C); the model-reply parser still rejects a null overall when function WAS
+supplied (same violation text, same one retry).
+Fixtures: 14 earlier fixtures that expect Optimise are given adequate function by `withAdequateFunction` in
+`test/fixtures/domain-eval/index.ts` (one, `layer-does-not-lower-or-touch-optimal`, now expects null: polypharmacy raises a function
+score of 1 to 2, see G254). The 92 document fixtures stay 92 (the paid eval and its estimate are unchanged in size); the new
+`RULES2_FIXTURES` (11: no function not Optimise, adequate function Optimise, below cut-off Restore, behaviour is not function,
+Restore and Reverse need no function, 5 hyphen cases) run in `bun run eval:domains` (103 cases, 94 pass, 9 known gaps, 0 fail) and in
+`test/domain-rules2.test.ts`. The model prompt `domain-assess-2` is unchanged on purpose (the paid eval v2 measures it); it still tells
+the model Optimise otherwise, so a model and the engine will disagree on these profiles until the prompt is revised after the paid run
+(G250).
+
+**Row 4 / G221 hyphen: DONE for "sleep-apnoea".** `rules-2` text rule `hyphenAsSpace`: a hyphen between letters matches a space and the
+reverse, for matching only (negation and family cues still read the original text: "no sleep-apnoea" and "father has sleep-apnoea"
+do not match). The fixture `ind-sleep-apnoea-risk` is no longer a known gap. The other eight vocabulary gaps and the two conflicts
+are **not** added (Vijay's rows).
+
+**G230: built on the ai-content side, user-provider patch needed.** See G252 and `week-14-p-w14-1-prompt-tuning.md` section 6.

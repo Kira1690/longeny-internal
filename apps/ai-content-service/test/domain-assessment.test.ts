@@ -817,7 +817,7 @@ describe('eval arguments', () => {
 });
 
 describe('eval safety gates', () => {
-  test('92 fixtures; the estimate is positive and per-fixture sane', () => {
+  test('92 fixtures (the rules-2 cases are not part of the paid run); the estimate is positive and per-fixture sane', () => {
     expect(DOMAIN_FIXTURES).toHaveLength(92);
     const e = estimate(DOMAIN_FIXTURES, CONFIG, 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0');
     expect(e.outputTokens).toBe(92 * ASSUMED_OUTPUT_TOKENS);
