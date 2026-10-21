@@ -8,19 +8,19 @@
     "sha256": "2bd4e5bc1c707555a1e6c57b42fad5c475b1214658ae9b2ea7d60dbcba979399"
   },
   "sections": {
-    "version": "sections-2026-10-07.1",
-    "sha256": "3b68bc94fb63204cd6754f6d64a74c5e2de30670429b800d4dde2c331fca83a6"
+    "version": "sections-2026-10-21.1",
+    "sha256": "c1beb8d2acc208d54a7a7d56cada6a16d8b580c23c1b98f4d629781adaeca616"
   },
   "care-plan-draft": {
-    "version": "care-plan-draft-2",
-    "sha256": "ef0e794ed9e03c33cef942758248345abf5a884bd3277d7e1bc41cdc68d69f4b"
+    "version": "care-plan-draft-3",
+    "sha256": "b1e7687752f6baa702a92728d8cdd40fa25c0d0d07dfecd969b3759966fb2798"
   },
   "outcome-narrative": {
     "version": "outcome-narrative-1",
     "sha256": "c384fdfd49ae05db04d5f4c6a2809dd15ffcd95b42de2d931adfe4ed2c98fd40"
   },
   "rro-classifier-summary": {
-    "version": "rro-2026-08-27.1",
-    "sha256": "50f3aca2bafb0e8689d4e1e60c0c695886916361a40e75eb72d8e5aaa814f1f5"
+    "version": "rro-2026-10-21.1",
+    "sha256": "a88de55e33311ef91a23a01d7a565700d22bba2699a2adccbc9c5417dd39043e"
   }
 }

@@ -60,7 +60,7 @@ const CLASSIFICATION_SHAPE: OpenApiFragment = {
     },
     model_id: { type: 'string', nullable: true },
     contract_version: { type: 'string', example: 'v1' },
-    prompt_version: { type: 'string', example: 'rro-2026-08-27.1' },
+    prompt_version: { type: 'string', example: 'rro-2026-10-21.1' },
     state: {
       type: 'string',
       nullable: true,

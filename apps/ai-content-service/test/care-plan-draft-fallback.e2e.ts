@@ -174,7 +174,7 @@ try {
       usage[0]?.cost_usd === null &&
       usage[0]?.actor_auth_id === P1.account.credentialId &&
       usage[0]?.model_id === config.BEDROCK_MODEL_ID_RRO &&
-      usage[0]?.prompt_version === 'care-plan-draft-2',
+      usage[0]?.prompt_version === 'care-plan-draft-3',
     usage,
   );
   const [aud] =

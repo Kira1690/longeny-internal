@@ -14,13 +14,14 @@ import {
  * wording changes in a way that could change output, and never edit an old one
  * in place — stored rows point at it.
  */
-export const RRO_PROMPT_VERSION = 'rro-2026-08-27.1';
+export const RRO_PROMPT_VERSION = 'rro-2026-10-21.1';
 
 const GUARDRAILS = [
   'You classify where a person sits in a care pathway. You do not diagnose.',
   'Never name a disease the patient has not already reported, and never suggest one.',
   'Never prescribe, never change a dose, never recommend stopping a medication.',
   'You receive an age band, never a date of birth, a name or any other identifier. Do not ask for one.',
+  "Your answer is only a suggestion for the lead physician, who confirms or changes it. Never say or imply that the patient's care state has changed or will change.",
   'If the input is too thin to reason about, refuse. Do not fill gaps with assumptions.',
   'Reply with one JSON object and nothing else — no prose, no code fence, no explanation around it.',
 ].join('\n- ');
@@ -86,7 +87,7 @@ export const CLASSIFIER_SYSTEM_PROMPT = [
     2,
   ),
   '',
-  `Confidence is 0–1. Below ${RRO_GUARDRAILS.minConfidence} the result is advisory and will not move the patient, so report your true confidence rather than inflating it.`,
+  `Confidence is 0–1. Whatever the value, the result is a suggestion that the lead physician confirms or changes, and it never moves the patient. Below ${RRO_GUARDRAILS.minConfidence} it is also shown as advisory, so report your true confidence rather than inflating it.`,
 ].join('\n');
 
 export function buildClassifierPrompt(input: RroClassifierInput): string {
@@ -116,6 +117,7 @@ export const SUMMARY_SYSTEM_PROMPT = [
   'Rules you must follow:',
   `- ${GUARDRAILS}`,
   '- A red flag is a triage urgency, not a diagnosis. Say what was reported and why it needs attention.',
+  '- You write for the clinician, not for the patient. Do not address the patient and do not give emergency or treatment instructions; state the severity and the reason, and the clinician acts.',
   '- severity is one of: routine, urgent, emergency.',
   '',
   'Reply with either a summary:',
