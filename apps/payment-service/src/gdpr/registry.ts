@@ -105,11 +105,11 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
     table: 'gateway_webhook_events',
     class: 'retain_by_law',
     keys: [],
-    unkeyed: 'G182: the event id and payload carry gateway ids, not the account id',
+    unkeyed: 'G207: the event id and payload carry gateway ids, not the account id',
     reason:
-      'The gateway’s event ledger (idempotency and reconciliation). Payloads are the gateway’s data and can name a gateway customer; they are not keyed to the account here (G182).',
+      'The gateway’s event ledger (idempotency and reconciliation). Payloads are the gateway’s data and can name a gateway customer; they are not keyed to the account here (G207).',
     export: 'none',
-    exportReason: 'Not keyed to the account (G182): the gateway holds the payload.',
+    exportReason: 'Not keyed to the account (G207): the gateway holds the payload.',
   },
   {
     table: 'processed_events',

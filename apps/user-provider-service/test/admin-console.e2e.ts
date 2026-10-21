@@ -327,12 +327,19 @@ check(
     q.res.body.meta?.offset === 0,
   q.res.body.meta,
 );
-const ids = (q.res.body.data.items as Json[]).map((i) => i.provider_id);
+// The queue is oldest first and capped at 100 per page; a database that has run this suite before holds
+// more pending providers than that and the fixtures (the newest) sit on a later page. Read every page.
+const allPending: Json[] = [...(q.res.body.data.items as Json[])];
+for (let off = 100; off < (q.res.body.meta?.total ?? 0); off += 100) {
+  const more = await http('GET', `/admin/console/providers?limit=100&offset=${off}`, admin.token);
+  allPending.push(...((more.body?.data?.items as Json[]) ?? []));
+}
+const ids = allPending.map((i) => i.provider_id);
 check(
   'providers: the six fixture providers are all in the pending queue',
   mine.every((m) => ids.includes(m.providerId)),
 );
-const itemA = (q.res.body.data.items as Json[]).find((i) => i.provider_id === pA.providerId);
+const itemA = allPending.find((i) => i.provider_id === pA.providerId);
 check(
   'providers: pa shows its name as registered, 2 pending documents and a submitted_at',
   itemA?.name === `acon Clinic pa ${RUN}` &&
@@ -341,7 +348,7 @@ check(
     itemA?.last_reviewed_at === null,
   itemA,
 );
-const itemC = (q.res.body.data.items as Json[]).find((i) => i.provider_id === pC.providerId);
+const itemC = allPending.find((i) => i.provider_id === pC.providerId);
 check(
   'providers: pc submitted nothing -> submitted_at null, zero documents',
   itemC?.submitted_at === null && itemC?.documents.pending === 0,

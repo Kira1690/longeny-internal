@@ -276,7 +276,7 @@ Result `201`: the request is `verified` with `verification_method: "guardian_att
 - No email is sent. The audit row is `attested` (category and declaration version only; the reason text is not copied into the audit).
 - Who sees what: the **lead and the care team** see the method, the category and the reason on `GET /profiles/{id}/case` (`consent.verification_method`, `consent.attestation`) next to the status; the **account holder** sees the status, method, category and reason on `GET /profiles/{id}/consent-verification` and the method on the dashboard `consent` section. Nobody else.
 - Rate limit: the `consent-request` budget (10 a minute per account), the same as a request, because both write a consent record about someone who did not ask.
-- Not built: a "withdraw" link for an attested row (nobody has an address to send it to). The account holder withdraws by deactivating the profile; a lead who doubts an attestation can say so in a note (G177).
+- Not built: a "withdraw" link for an attested row (nobody has an address to send it to). The account holder withdraws by deactivating the profile; a lead who doubts an attestation can say so in a note (G202).
 
 ### 8.3 What a care team seat rests on (A1 D-4)
 
@@ -287,7 +287,7 @@ When the account holder confirms a member (`POST /profiles/{id}/care-team/{membe
 | `verified` (the person's own word, or a guardian attestation) | `consent_basis: "verified_consent"`, `consent_id` = the verification id. **No new `caregiver_consent` row is written.** |
 | anything else | unchanged: a `caregiver_consent` row (`verification_method: "self_attested"`), `consent_basis: "caregiver_consent"` |
 
-Seats confirmed before this change stay as they were (no backfill; G178). `caregiver_consent` gains `verification_method` (always `self_attested` today) and the case detail's `consent.care_team_consent` shows `basis` for a verified-consent seat. The `care_team_member` responses gain `consent_basis`.
+Seats confirmed before this change stay as they were (no backfill; G203). `caregiver_consent` gains `verification_method` (always `self_attested` today) and the case detail's `consent.care_team_consent` shows `basis` for a verified-consent seat. The `care_team_member` responses gain `consent_basis`.
 
 What stays for later: a withdrawal by the person ends the seat's access through the consent gate (as in part 1), but the seat row itself is not removed; per-member withdrawal by the person is not a thing (the person withdraws everything or nothing); guardian proof documents (G95).
 
@@ -313,4 +313,4 @@ Everything a person reads stays in `apps/user-provider-service/src/config/consen
 
 ### 8.8 Not in part 2
 
-The self profile stays `not_required`: no `account_email` verification is created for it (the account email is not itself verified at registration, and turning it on would change `consent_status` for every account; G180). The GDPR export and erase of these tables are in `docs/37-gdpr-export-erase.md`.
+The self profile stays `not_required`: no `account_email` verification is created for it (the account email is not itself verified at registration, and turning it on would change `consent_status` for every account; G205). The GDPR export and erase of these tables are in `docs/37-gdpr-export-erase.md`.

@@ -54,7 +54,7 @@ What is in it, what is not:
 - **Rows of every table that holds the account's data**, keyed by the account's profiles (all statuses), user ids, provider id and addresses. Each table entry has its `class`, `count`, `rows` and, when columns were left out, `omitted_columns` and a `note`.
 - **Decrypted for the data subject:** the encrypted columns of the core database (names, phone, date of birth, health fields, notification destinations) come back in clear under the plain column name. A value written under a retired key comes back `null`; it never fails the export.
 - **Never in it:** password hashes, MFA secrets, verification and reset tokens, token hashes of the consent links, storage keys, checksums, encryption key ids, and the IP address and user agent of the people who READ a record (third-party data).
-- **Clinician notes are in it** (G184): the patient's right of access covers what the care team wrote about them. The author's identity is redacted (`author_role` stays); the same goes for other clinician-authored rows (`created_by`, `approved_by`, ...).
+- **Clinician notes are in it** (G209): the patient's right of access covers what the care team wrote about them. The author's identity is redacted (`author_role` stays); the same goes for other clinician-authored rows (`created_by`, `approved_by`, ...).
 - **Counted, not listed:** usage metering, embeddings and administrative audit entries appear as a count with the reason in `note` (they describe the service, not the person). `completeness.counted_not_listed` lists them.
 - A second call lists the same rows. Each call writes a `data_export_requests` row (`dsar`) and the usual PHI access audit.
 
@@ -154,7 +154,7 @@ Counts:
 | `orders` | retain-by-law | columns cleared or replaced: user_id, profile_id, notes, metadata | Orders are accounting records. Totals, tax, fees, currency, status and dates stay; user and profile are replaced by the nil uuid and free text is cleared. |
 | `subscriptions` | retain-by-law | columns cleared or replaced: user_id, status, cancellation_reason | Billing history of the plan. Cancelled at the gateway by the erase handler; the customer link is cut. |
 | `payouts` | retain-by-law | rows kept as they are | Payouts to providers are financial records kept for the retention period; they hold a provider id, amounts and dates only. |
-| `gateway_webhook_events` | retain-by-law | rows kept as they are; not keyed to the account | The gateway’s event ledger (idempotency and reconciliation). Payloads are the gateway’s data and can name a gateway customer; they are not keyed to the account here (G182). |
+| `gateway_webhook_events` | retain-by-law | rows kept as they are; not keyed to the account | The gateway’s event ledger (idempotency and reconciliation). Payloads are the gateway’s data and can name a gateway customer; they are not keyed to the account here (G207). |
 
 **Reference (1, not personal):** processed_events.
 
@@ -202,24 +202,24 @@ Kept, and why:
 |---|---|---|
 | `users` row | email replaced by `erased-<id>@erased.invalid`, name "Deleted", phone gone, `deactivated`, login link (`auth_id`) replaced | clinician-authored records, bookings and audit rows point at it |
 | access logs (`phi_access_log`, both services) | row kept; IP address and user agent blanked | HIPAA 164.312(b): who read which record |
-| `caregiver_consent_audit`, `consent_verification_audit`, `care_team_audit` | rows kept; free text in `care_team_audit.metadata` cleared | evidence of lawful processing (G193) |
+| `caregiver_consent_audit`, `consent_verification_audit`, `care_team_audit` | rows kept; free text in `care_team_audit.metadata` cleared | evidence of lawful processing (G218) |
 | bookings | user and profile replaced by the nil uuid; title, notes, provider notes, meeting link, cancellation reason, calendar event id cleared | the provider's schedule history |
-| orders, payments, invoices, refunds, subscriptions | person cut loose; free-text descriptions and reasons cleared; orders older than 7 years deleted | tax and accounting retention (G191) |
+| orders, payments, invoices, refunds, subscriptions | person cut loose; free-text descriptions and reasons cleared; orders older than 7 years deleted | tax and accounting retention (G216) |
 | `ai_usage`, `ai_usage_log` | profile and caller cut loose | cost metering |
 | auth `audit_logs` | email, IP, user agent replaced by `[ANONYMIZED]`, metadata emptied | security audit |
 | the erasure certificate | a hash and counts | proof the erasure happened |
 
-Clinical notes are erased with the patient (G185). Whether a statutory medical-record retention period applies to a clinician's note about a patient who asks for erasure is a legal question for the clinical owner; the decision here is the data subject's right, and the registry entry is one line to change.
+Clinical notes are erased with the patient (G210). Whether a statutory medical-record retention period applies to a clinician's note about a patient who asks for erasure is a legal question for the clinical owner; the decision here is the data subject's right, and the registry entry is one line to change.
 
 ### 5.2 A clinician (provider)
 
-Erased by an admin (`POST /users/{id}/gdpr-erase`, `immediate`) or on request. Decisions (G183):
+Erased by an admin (`POST /users/{id}/gdpr-erase`, `immediate`) or on request. Decisions (G208):
 
 - The `providers` row is anonymised and deactivated (orders, bookings and seats point at it).
 - Marketplace, onboarding, verification, availability and calendar data are deleted.
 - **Every care team seat ends** (`removed`, `removed_reason: admin_removed`). The patient keeps their team's history.
-- **Records the clinician authored on other patients stay**, byte for byte: notes, plan versions, reviews, red flags. They belong to the patient's record. The author id now points at the anonymised `users` row. The patient's own export shows the role, not the name (G184).
-- Review ratings the clinician received are deleted with the reviews; the provider's rating average is not recomputed (G181).
+- **Records the clinician authored on other patients stay**, byte for byte: notes, plan versions, reviews, red flags. They belong to the patient's record. The author id now points at the anonymised `users` row. The patient's own export shows the role, not the name (G209).
+- Review ratings the clinician received are deleted with the reviews; the provider's rating average is not recomputed (G206).
 
 ## 6. The erasure certificate
 
@@ -263,7 +263,7 @@ Without it an erasure fails at the first append-only table with `permission deni
 
 **A failed erasure.** `SELECT id, status, last_error, services_completed FROM gdpr_erasure_requests WHERE status = 'processing';` The services listed in `services_completed` are done. Fix the cause (a service down, a missing grant), then run the scan again (`{"userId": "<users.id>"}` with `asOf` after the grace period limits it to one account). It resumes; nothing is erased twice.
 
-**Redis.** The rate-limit counters and recommendation cache of the account are deleted. `user_invalidated_before:<credentialId>` is kept on purpose (15 minutes): it is what makes access tokens issued so far stop working (G188).
+**Redis.** The rate-limit counters and recommendation cache of the account are deleted. `user_invalidated_before:<credentialId>` is kept on purpose (15 minutes): it is what makes access tokens issued so far stop working (G213).
 
 **Not covered by the application.** Backups and replicas (retention policy of the deployment), the mail server (Mailpit in development; the provider's retention in production), logs. Say so in the privacy notice.
 

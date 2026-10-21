@@ -96,8 +96,22 @@ async function spawnUp(port: number, env: Record<string, string>) {
   }
   return proc;
 }
-const DEAD_AI_PORT = Number(process.env.DASH_DEAD_AI_PORT ?? 3246);
-const DEAD_BK_PORT = Number(process.env.DASH_DEAD_BK_PORT ?? 3247);
+// Bun lets two listeners share a port, so a leftover process on a fixed port would answer some of the
+// requests with ITS configuration (and the sections would read "unavailable" for the wrong reason).
+// The preferred port is used only when nothing listens on it; otherwise the OS hands out a free one.
+async function freePort(preferred: number): Promise<number> {
+  try {
+    await fetch(`http://localhost:${preferred}/health`, { signal: AbortSignal.timeout(1500) });
+  } catch {
+    return preferred; // refused: nothing is listening
+  }
+  const probe = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } });
+  const port = probe.port;
+  probe.stop(true);
+  return port;
+}
+const DEAD_AI_PORT = await freePort(Number(process.env.DASH_DEAD_AI_PORT ?? 3246));
+const DEAD_BK_PORT = await freePort(Number(process.env.DASH_DEAD_BK_PORT ?? 3247));
 const DEAD_AI = `http://localhost:${DEAD_AI_PORT}`;
 const DEAD_BK = `http://localhost:${DEAD_BK_PORT}`;
 // Started just before section 9, NOT at the top: every user-provider instance consumes the same

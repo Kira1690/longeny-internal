@@ -410,7 +410,7 @@ export const CORE_REGISTRY: GdprTable[] = [
     class: 'erase',
     keys: [{ column: 'user_id', kind: 'account' }],
     reason:
-      'Reviews written by the account. Erased (not anonymised): a unique index on (user, target) makes a tombstone user collide. A provider’s stored rating average is not recomputed (G181).',
+      'Reviews written by the account. Erased (not anonymised): a unique index on (user, target) makes a tombstone user collide. A provider’s stored rating average is not recomputed (G206).',
     export: 'rows',
   },
   {
