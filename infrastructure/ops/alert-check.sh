@@ -25,7 +25,7 @@
 #                     least ALERT_REASSESS_GROWTH_MIN (50) over the sample 24 h ago: the clinicians are
 #                     not keeping up, or the scan is queueing a flood.
 #   outcomes_data_stale     the newest profile_outcome.computed_at is older than
-#                     ALERT_OUTCOMES_MAX_AGE_H (192 = 8 days) hours. Rows are WEEKLY (docs/22), so on
+#                     ALERT_OUTCOMES_MAX_AGE_H (216 = 9 days) hours. Rows are WEEKLY (docs/22), so on
 #                     6 days of 7 a healthy job creates nothing; the 36 hour rule belongs to the job
 #                     (job_timer_outcomes-compute), this one to the data it should have produced.
 #   consent_overdue   verified-consent requests still `pending` more than a day past their 14-day
@@ -45,7 +45,7 @@
 #   ALERT_TOPIC_ARN, ALERT_WINDOW_MIN=10, ALERT_COOLDOWN_MIN=30, ALERT_STATE_DIR,
 #   ALERT_MODEL_ERRORS=2, ALERT_HMAC=5, AWS_REGION=ap-south-1,
 #   ALERT_JOB_TIMERS="reassessment-scan outcomes-compute consent-scan" (empty disables the job checks),
-#   ALERT_JOB_MAX_AGE_H=36, ALERT_OUTCOMES_MAX_AGE_H=192, ALERT_REASSESS_GROWTH_PCT=50,
+#   ALERT_JOB_MAX_AGE_H=36, ALERT_OUTCOMES_MAX_AGE_H=216, ALERT_REASSESS_GROWTH_PCT=50,
 #   ALERT_REASSESS_GROWTH_MIN=50, ALERT_REDFLAG_DAYS=7, ALERT_5XX=10, ALERT_CORE_DB=longeny_core
 set -uo pipefail
 
@@ -61,7 +61,7 @@ HMAC_MIN="${ALERT_HMAC:-5}"
 PG_CONTAINER="${ALERT_PG_CONTAINER:-longeny-postgres}"
 JOB_TIMERS="${ALERT_JOB_TIMERS-reassessment-scan outcomes-compute consent-scan}"
 JOB_MAX_AGE_H="${ALERT_JOB_MAX_AGE_H:-36}"
-OUTCOMES_MAX_AGE_H="${ALERT_OUTCOMES_MAX_AGE_H:-192}"
+OUTCOMES_MAX_AGE_H="${ALERT_OUTCOMES_MAX_AGE_H:-216}"
 REASSESS_GROWTH_PCT="${ALERT_REASSESS_GROWTH_PCT:-50}"
 REASSESS_GROWTH_MIN="${ALERT_REASSESS_GROWTH_MIN:-50}"
 REDFLAG_DAYS="${ALERT_REDFLAG_DAYS:-7}"

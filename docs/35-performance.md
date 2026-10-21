@@ -175,12 +175,12 @@ work introduced. Counts, ages and error codes only; nothing patient-identifying 
 |---|---|---|---|
 | `job_timer_<job>` (three jobs) | the timer is not installed, not active, its last run failed, or there is no `ok http=` line in the journal (`journalctl -t longeny-<job>`) for the allowed age | 36 h (`ALERT_JOB_MAX_AGE_H`); jobs in `ALERT_JOB_TIMERS` | G73, G127, G145 were silent: nothing noticed a scheduler that never ran. A timer installed less than 36 h ago gets that long before it can be called stale |
 | `reassessments_growing` | pending reassessments grew by 50 % and by at least 50 over the sample 24 h ago (one sample per run, kept in the state directory) | `ALERT_REASSESS_GROWTH_PCT`, `ALERT_REASSESS_GROWTH_MIN` | clinicians not keeping up, or the scan queueing a flood |
-| `outcomes_data_stale` | the newest `profile_outcome.computed_at` is older than 192 h | `ALERT_OUTCOMES_MAX_AGE_H` | the admin adherence figures are stale. See below for why not 36 h |
+| `outcomes_data_stale` | the newest `profile_outcome.computed_at` is older than 216 h | `ALERT_OUTCOMES_MAX_AGE_H` | the admin adherence figures are stale. See below for why not 36 h |
 | `consent_overdue` | a verified-consent request is still `pending` more than a day past its 14-day expiry | fixed | the consent scan is not expiring them, so a `pending` row blocks a profile for ever |
 | `red_flag_open_long` | a red flag has been open 7 days or more on an active profile (count and age of the oldest, no ids) | `ALERT_REDFLAG_DAYS` | the patient is paused until the lead clears it |
 | `errors_5xx` | 10 or more `"status":5xx` request-log lines across auth, user-provider, ai-content and the gateway in the window | `ALERT_5XX`, window `ALERT_WINDOW_MIN` (10) | server errors as a rate, from the services' own log |
 
-**Why `outcomes_data_stale` is 192 hours and not 36.** The stored outcome rows are WEEKLY (docs/22, docs/30: a stored period is
+**Why `outcomes_data_stale` is 216 hours (9 days, reviewer decision G169: keep the weekly grid) and not 36.** The stored outcome rows are WEEKLY (docs/22, docs/30: a stored period is
 never recomputed, so the period is a fixed Monday-to-Sunday grid, otherwise every day would add an overlapping row per profile).
 On six days of seven a healthy job creates nothing, so `max(computed_at)` is up to a week old by design; a 36-hour rule on the
 data would page five days a week. The 36 hours apply to the JOB (`job_timer_outcomes-compute`: has it succeeded in 36 h?); the
