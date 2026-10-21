@@ -74,14 +74,14 @@ const idList = (ids: string[]) =>
 /**
  * The class of move, in SQL so one definition serves the provider and the admin report. Mutually
  * exclusive, first match wins; see TRANSITION_DIRECTIONS. The enum's declared order is the stage
- * order (intake, reverse, restore, optimise).
+ * order (intake, reverse, restore, optimise), and Postgres compares enum values by that order
+ * directly (G165: calling enum_range per row cost 1 s on a 366-day admin report).
  */
 const DIRECTION_SQL = sql`CASE
   WHEN COALESCE(t.metadata->>'red_flag_step_back', '') = 'true' THEN 'red_flag_step_back'
   WHEN t.override_of_review THEN 'override_of_review'
   WHEN t.from_state = t.to_state THEN 'hold'
-  WHEN array_position(enum_range(NULL::rro_state_value), t.to_state)
-     > array_position(enum_range(NULL::rro_state_value), t.from_state) THEN 'forward'
+  WHEN t.to_state > t.from_state THEN 'forward'
   ELSE 'step_back' END`;
 
 /** The class of reason (never the free text) and the role that made the move. */
@@ -430,12 +430,15 @@ export class OutcomesReportingService {
              AND t.created_at <  ${range.end.toISOString()}::timestamptz
            GROUP BY 1, 2`),
         // The newest stored outcome row of each active profile whose period ended in the range.
+        // `computed_at` is the newest compute time among exactly those rows (G127): how fresh the
+        // stored figures behind this block are.
         db.execute(sql`
           SELECT CASE WHEN l.adherence_pct IS NULL THEN 'no_data'
                       ELSE ${BUCKET_SQL('l.adherence_pct')} END AS k,
-                 count(*)::int AS n
+                 count(*)::int AS n,
+                 max(l.computed_at) AS computed_at
             FROM (
-              SELECT DISTINCT ON (o.profile_id) o.profile_id, o.adherence_pct
+              SELECT DISTINCT ON (o.profile_id) o.profile_id, o.adherence_pct, o.computed_at
                 FROM profile_outcome o JOIN profiles p ON p.id = o.profile_id
                WHERE p.status = 'active'
                  AND o.period_end BETWEEN ${range.from}::date AND ${range.to}::date
@@ -482,6 +485,13 @@ export class OutcomesReportingService {
       }
     }
 
+    // Newest compute time of the stored rows this block was built from; null when it used none.
+    // A timestamp says nothing about any bucket's size, so it is not subject to suppression.
+    const adherenceComputedAt = rowsOf(adherenceRows).reduce<number | null>((newest, r) => {
+      if (r.computed_at === null || r.computed_at === undefined) return newest;
+      const t = new Date(r.computed_at as string | Date).getTime();
+      return newest === null || t > newest ? t : newest;
+    }, null);
     const adherence = fill([...ADHERENCE_BUCKETS, 'no_data'] as const, adherenceRows);
     const { no_data: adherenceNoData, ...adherenceBuckets } = adherence;
 
@@ -504,6 +514,8 @@ export class OutcomesReportingService {
       },
       adherence: {
         source: 'profile_outcome',
+        computed_at:
+          adherenceComputedAt === null ? null : new Date(adherenceComputedAt).toISOString(),
         distribution: suppressAll(adherenceBuckets),
         no_data: suppress(adherenceNoData),
       },

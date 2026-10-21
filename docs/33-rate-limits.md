@@ -29,6 +29,8 @@ X-RateLimit-Reset: 1792520213743
 
 ONE module, `packages/middleware/src/rate-limit-policy.ts`. Every limiter in user-provider, auth and ai-content is `rateLimit(limit('<key>'))`; the keys and numbers are the table below, and `apps/user-provider-service/test/rate-limits.test.ts` fails if this table and the code disagree. The limiter itself is `packages/middleware/src/rate-limit.ts`; the Redis key rule (`ratelimit:<key>:account:<id>`, `ratelimit:<key>:ip:<address>` or, for HMAC service routes, `ratelimit:<key>:service:<name>`) is the single exported function `rateLimitKey`, and the address is decided by the single exported function `clientAddress`.
 
+**Through the gateway.** A browser reaches these budgets through the gateway, which forwards the caller's address in `X-Forwarded-For` (the address the per-address budgets count) and passes the `X-RateLimit-*` headers back. The public verified-consent link routes (`/api/v1/consent/verify`, `/api/v1/consent/decline`) have no login and no auth middleware at the gateway; their budget is `consent-public` (20 a minute per address), proven through the gateway by `apps/gateway/test/gateway-routing.e2e.ts` (G144, docs/36-gateway-routes.md).
+
 Not in the registry (kept as they were): `login` (login / forgot-password / reset-password, 5 per 15 minutes per address, `LOGIN_RATE_LIMIT_MAX`) and the gateway's own `gateway` budget (100 per minute per address, `RATE_LIMIT_MAX_REQUESTS` / `RATE_LIMIT_WINDOW_MS`).
 
 ### Environment overrides (`LIMITS_*`)

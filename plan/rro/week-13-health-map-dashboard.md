@@ -14,5 +14,5 @@ Proposed 10–14 Nov 2026. Takes the content of [week-10-dashboards-reporting.md
 - **V-W13-3 Admin console — 3h.** V-W13-4 verified consent part 1 — 6h.
 
 ## AI — Pushparaj 6h: P-W13-1 outcome-review narrative.
-## DevOps — Milan 6h: M-W13-1 index/query performance on seeded data, monitoring.
+## DevOps — Milan 6h: M-W13-1 index/query performance on seeded data, monitoring. **Built 2026-10-21, local only (not committed, not deployed):** gateway routes for the AI-content, dashboard, public consent and `/users` paths with a route audit of every service (`docs/36-gateway-routes.md`, G99, G121, G144); three systemd timers behind one signed client `infrastructure/ops/internal-job.sh` (reassessment 02:00, outcomes compute 02:30, consent scan 03:00 IST; runbook section 11; suite `infrastructure/ops/test/internal-jobs.e2e.ts`); `adherence.computed_at` on the admin report (G127); performance on 20,000 seeded profiles with migration 0019 (`scripts/perf-seed.ts`, `docs/35-performance.md`, G122); six new alert checks. Framework diagram, "Shared infrastructure": scheduled jobs, monitoring and performance evidence now exist locally. Open: the `enum_range` patch (G165), a decision on the weekly outcome grid (G169).
 ## Vijay 2h: VG-W13-1 consent wording. (Medication layer moved to Week 10 as VG-W10-3.)

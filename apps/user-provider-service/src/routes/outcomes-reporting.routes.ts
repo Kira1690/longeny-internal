@@ -205,6 +205,13 @@ const ADMIN_SHAPE: OpenApiFragment = {
       type: 'object',
       properties: {
         source: { type: 'string', example: 'profile_outcome' },
+        computed_at: {
+          type: 'string',
+          format: 'date-time',
+          nullable: true,
+          description:
+            'Newest compute time among the stored outcome rows this block was built from (null when it used none). The block is only as fresh as the daily outcomes compute job: compare with now to see staleness.',
+        },
         distribution: maskedKeys(ADHERENCE_BUCKETS),
         no_data: { oneOf: [{ type: 'integer' }, { type: 'string', enum: ['<5'] }] },
       },

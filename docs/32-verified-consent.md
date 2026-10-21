@@ -193,7 +193,7 @@ Not a browser route; the gateway does not proxy it. Body (optional): `{ "asOf": 
 
 Idempotent: a reminder is claimed with a guarded update before it is sent. A failed send gives the claim back, so the next scan retries it. A deactivated profile is skipped.
 
-**There is no scheduler in this repository.** An operator job (the systemd timer, card M-W13-1) must call this route daily, or nobody is ever reminded and no request ever expires.
+**Scheduling.** `longeny-consent-scan.timer` (daily 03:00 Asia/Kolkata) runs `infrastructure/ops/internal-job.sh consent-scan`, which signs `POST /internal/consent-scan` with body `{}` (never an `asOf`). Without that call nobody is reminded and no request ever expires; installing the timer on a box is a manual step (runbook section 11) and the alert check pages when it is missing, failed, or a pending request is still open a day past its expiry.
 
 ### `GET /internal/profiles/{profileId}/consent-gate` (HMAC)
 
@@ -234,7 +234,7 @@ SMTP is the existing `SMTP_*` configuration. The wording of every email and page
 
 ## 7. Gateway
 
-`/api/v1/profiles/*` already covers the owner routes. The public routes `/consent/verify` and `/consent/decline` are **not routed by the gateway yet** (the gateway is not part of this card); add `.all('/api/v1/consent/*', …)` as a public proxy to user-provider, or point `CONSENT_LINK_BASE_URL`'s frontend at user-provider directly in development. `/internal/*` stays unproxied.
+`/api/v1/profiles/*` covers the owner routes. The two public routes are proxied by the gateway with NO auth middleware (the person has no account; the single-use token in the link is the credential): `GET /api/v1/consent/verify`, `POST /api/v1/consent/verify` and `POST /api/v1/consent/decline`. Nothing else under `/api/v1/consent` is routed. The per-address budget is the `consent-public` budget of docs/33 (20 a minute per address, with the `X-RateLimit-*` headers on every answer, `429` on the 21st), on top of the gateway's own 100 a minute per address. `/internal/*` stays unproxied. The e2e in `apps/gateway/test/gateway-routing.e2e.ts` (section 5e) drives the whole link flow through the gateway. See docs/36-gateway-routes.md (G144).
 
 ## 8. Not in part 1
 

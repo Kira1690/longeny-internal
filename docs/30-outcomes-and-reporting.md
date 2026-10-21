@@ -184,6 +184,7 @@ Response `200`, abridged:
     },
     "adherence": {
       "source": "profile_outcome",
+      "computed_at": "2026-11-12T21:00:41.318Z",
       "distribution": { "0-25": 40, "25-50": 31, "50-75": 22, "75-100": "<5" },
       "no_data": 12
     },
@@ -204,6 +205,10 @@ Response `200`, abridged:
 | `outcome_review_decisions` | lead decisions by type | the range |
 
 The adherence block is only as fresh as the outcome compute job (`POST /internal/outcomes/compute`, service-to-service): a profile that never had an outcome row is not in it.
+
+**`adherence.computed_at` (G127).** The newest `computed_at` among exactly the stored rows the distribution was built from (the newest row of each active profile whose period ended in the range), as an ISO instant, or `null` when the block used no row. Compare it with `generated_at` to see how stale the figures are; a client should show it next to the chart. A timestamp says nothing about the size of any bucket, so it is not subject to the small-cell rule. The provider adherence report has no such field: it is computed live from the check-ins (window ending today UTC) and reads no stored row.
+
+**The compute job (M-W13-1).** `infrastructure/ops/internal-job.sh outcomes-compute`, run by `longeny-outcomes-compute.timer` daily at 02:30 Asia/Kolkata, sends `{ "periodStart", "periodEnd" }` for the most recent COMPLETE calendar week (Monday to Sunday, UTC: the last Sunday strictly before today UTC). A stored period is never recomputed, so the period has to be a fixed grid; a rolling window would store a new, overlapping row per profile every day. Every run in the same week asks for the same period and answers `created: 0`, so the job is idempotent and a catch-up after downtime is harmless (`OUTCOMES_WEEKS=N` also asks for the N-1 weeks before it, to backfill). Consequence for the report: a profile's newest stored row is at most about eight days old, and `computed_at` moves forward once a week, not daily. See docs/35-performance.md for what the job costs at 14,000 patients.
 
 ### Small-cell suppression
 
@@ -236,7 +241,7 @@ Migration `0015_outcomes_reporting_indexes`: `rro_transition(created_at)`, `care
 1. **Admin moves per period, 366 days.** 8 ms. Sequential scan of `rro_transition` (1,017 of 10,160 rows qualify; at 10 % of the table the planner rightly prefers it). `rro_transition_created_idx` becomes the plan when the range is a small part of a larger table.
 2. **Admin newest outcome per active profile.** 3.5 ms. Bitmap index scan on `profile_outcome_period_end_idx` (163 rows), hash join to active profiles, distinct on profile.
 
-For comparison, the provider transitions query for the largest local caseload (11 seats) runs in 3 ms (a sequential scan at this size; `rro_transition_profile_idx` is the access path on a larger table) and the streak query in 0.4 ms. None of this is a load test (G133).
+For comparison, the provider transitions query for the largest local caseload (11 seats) runs in 3 ms (a sequential scan at this size; `rro_transition_profile_idx` is the access path on a larger table) and the streak query in 0.4 ms. None of this is a load test (G133). The load test on synthetic volume (20,000 profiles, 60,000 seats, 200,000 transitions) is in docs/35-performance.md; it found that the "8 ms" admin moves query is 1 second at that size because of how the direction is computed, not because of a missing index (G165).
 
 ### Where each number comes from
 

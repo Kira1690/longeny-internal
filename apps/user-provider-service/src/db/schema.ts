@@ -366,17 +366,24 @@ export const providers = pgTable('providers', {
   updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const provider_verification = pgTable('provider_verification', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  provider_id: uuid('provider_id').notNull(),
-  document_type: varchar('document_type', { length: 50 }).notNull(),
-  document_url: text('document_url').notNull(),
-  status: verificationStatusEnum('status').default('pending').notNull(),
-  reviewer_id: uuid('reviewer_id'),
-  reviewed_at: timestamp('reviewed_at', { withTimezone: true }),
-  notes: text('notes'),
-  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const provider_verification = pgTable(
+  'provider_verification',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider_id: uuid('provider_id').notNull(),
+    document_type: varchar('document_type', { length: 50 }).notNull(),
+    document_url: text('document_url').notNull(),
+    status: verificationStatusEnum('status').default('pending').notNull(),
+    reviewer_id: uuid('reviewer_id'),
+    reviewed_at: timestamp('reviewed_at', { withTimezone: true }),
+    notes: text('notes'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    // M-W13-1: the admin console's provider queue counts a provider's documents by status.
+    index('provider_verification_provider_idx').on(table.provider_id, table.status),
+  ],
+);
 
 export const programs = pgTable('programs', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -599,16 +606,23 @@ export const saved_items = pgTable('saved_items', {
 // Tables — Admin Module
 // ─────────────────────────────────────────────────────────────
 
-export const admin_actions = pgTable('admin_actions', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  admin_id: uuid('admin_id').notNull(),
-  action_type: adminActionTypeEnum('action_type').notNull(),
-  target_type: varchar('target_type', { length: 50 }).notNull(),
-  target_id: uuid('target_id').notNull(),
-  details: jsonb('details'),
-  reason: text('reason'),
-  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const admin_actions = pgTable(
+  'admin_actions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    admin_id: uuid('admin_id').notNull(),
+    action_type: adminActionTypeEnum('action_type').notNull(),
+    target_type: varchar('target_type', { length: 50 }).notNull(),
+    target_id: uuid('target_id').notNull(),
+    details: jsonb('details'),
+    reason: text('reason'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    // M-W13-1: the admin console counts and pages admin actions by date.
+    index('admin_actions_created_idx').on(table.created_at),
+  ],
+);
 
 export const moderation_queue = pgTable('moderation_queue', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -1256,6 +1270,10 @@ export const notification_log = pgTable(
   },
   (table) => [
     index('notification_log_profile_idx').on(table.profile_id, table.created_at),
+    // M-W13-1: the admin console counts failed sends of the last 7 days; failures are a small part of the table.
+    index('notification_log_failed_idx')
+      .on(table.created_at, table.channel)
+      .where(sql`${table.status} = 'failed'`),
     // One row per event (V-W13-8): a message that carries metadata.idempotency_key is claimed by
     // inserting its row, so a retry, a replay or a concurrent call cannot send twice.
     uniqueIndex('notification_log_idempotency_idx')
@@ -1306,6 +1324,11 @@ export const phi_access_log = pgTable(
     index('phi_access_log_actor_idx').on(table.actor_id, table.occurred_at),
     // Denials are what an access review looks for first.
     index('phi_access_log_denied_idx').on(table.success, table.occurred_at),
+    // M-W13-1: the admin console's "admin read" audit type reads the successful admin.* rows by date.
+    // Those are a small part of a table that grows with every read; the predicate is the query's own.
+    index('phi_access_log_admin_read_idx')
+      .on(table.occurred_at)
+      .where(sql`${table.success} AND ${table.action} LIKE 'admin.%'`),
   ],
 );
 
@@ -1668,6 +1691,16 @@ export const profile_outcome = pgTable(
     index('profile_outcome_profile_idx').on(table.profile_id, table.period_end),
     // V-W13-2: the admin report reads the outcome rows whose period ended in a range.
     index('profile_outcome_period_end_idx').on(table.period_end),
+    // M-W13-1: "the newest row of each profile" (admin adherence distribution) as an index-only
+    // scan, already in profile order: no heap fetch, no sort. adherence_pct rides in the key
+    // because the schema builder cannot declare INCLUDE.
+    index('profile_outcome_latest_idx').on(
+      table.profile_id,
+      table.period_end.desc().nullsFirst(),
+      table.computed_at.desc().nullsFirst(),
+      table.id,
+      table.adherence_pct,
+    ),
   ],
 );
 

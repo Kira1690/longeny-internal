@@ -337,41 +337,63 @@ Record the result as a table in the card (pass/fail per step, with the commit sh
 5. `scripts/run-e2e.sh` and `testing/real-api.ts` assume local DB and Redis; there is no supported "run against a remote box" mode.
 6. `TWILIO_*` names exist in booking config but no code uses them (relevant to M-W12-2).
 
-## 11. M-W12-3: daily reassessment scan timer (G73)
+## 11. M-W12-3 / M-W13-1: the three daily jobs (G73, G127, G145)
 
-Nothing in the repo called `POST /internal/reassessment-scan`, so observation-period reassessments were never queued.
-This installs the caller. Files (all under `infrastructure/ops/`, like the alert check): `reassessment-scan.sh`,
-`longeny-reassessment-scan.service` (oneshot), `longeny-reassessment-scan.timer`. Not deployed by this card; install is Milan's step.
+Nothing in the repo called three user-provider routes, so three things never happened: observation-period reassessments were
+never queued (G73), the admin adherence figures had no data (G127), and verified-consent reminders and the 14-day expiry never
+ran (G145). One signed client, `infrastructure/ops/internal-job.sh <job>`, and one service/timer pair per job fix that. Not
+deployed by the cards; install is Milan's step. The timers are independent: each can be installed, run and fail alone.
 
-**What it does.** Once a day at 02:00 Asia/Kolkata (`OnCalendar=*-*-* 02:00:00 Asia/Kolkata`, same as 20:30 UTC; checked with
-`systemd-analyze calendar` on systemd 255), `Persistent=true` (a box that was off runs it once on boot), up to 5 min random delay.
-The script signs the request like every internal caller (`X-Service-Name`, `X-Timestamp`, `X-Signature`, HMAC-SHA256 over
-`METHOD\nPATH\nTIMESTAMP_MS\nsha256(body)`), body `{}`, and exits non-zero on any non-2xx or a connection failure, so the
-unit shows as failed in `systemctl --failed`. The route is idempotent per profile and period; a repeat run answers `queued: 0`.
+| Job (`internal-job.sh <job>`) | Route | Timer | Time (Asia/Kolkata = UTC) | Body | Idempotent because |
+|---|---|---|---|---|---|
+| `reassessment-scan` | `POST /internal/reassessment-scan` | `longeny-reassessment-scan.timer` | 02:00 (20:30 UTC, the day before) | `{}` | one trigger per profile and period |
+| `outcomes-compute` | `POST /internal/outcomes/compute` | `longeny-outcomes-compute.timer` | 02:30 (21:00 UTC, the day before) | `{"periodStart","periodEnd"}` of the last complete Monday-Sunday UTC week | a stored period is never recomputed: a rerun answers `created: 0` |
+| `consent-scan` | `POST /internal/consent-scan` | `longeny-consent-scan.timer` | 03:00 (21:30 UTC, the day before) | `{}` | a reminder is claimed before it is sent |
+
+Files (all under `infrastructure/ops/`): `internal-job.sh` (the client; `reassessment-scan.sh` is now a two-line wrapper kept so a unit
+installed before this card keeps working), and `longeny-{reassessment-scan,outcomes-compute,consent-scan}.{service,timer}`. Each
+service is a oneshot; each timer has `Persistent=true` (a box that was off at the time runs the job once on boot) and up to 5 min of
+random delay. `systemd-analyze verify` is clean on all six units (checked on systemd 255 with temporary copies, nothing installed).
+
+**What a job does.** It signs the request like every internal caller (`X-Service-Name`, `X-Timestamp`, `X-Signature`, HMAC-SHA256 over
+`METHOD\nPATH\nTIMESTAMP_MS\nsha256(body)`) and exits non-zero on any non-2xx or a connection failure, so the unit shows as failed in
+`systemctl --failed`. **The scans never send `asOf`** (the test clock; it would evaluate a date that is not today). `outcomes-compute`
+does not take one either. For `outcomes-compute` the period is the last complete week: the last Sunday strictly before today UTC
+(run on any day of a week, the same period) and `OUTCOMES_WEEKS=N` also asks for the N-1 weeks before it (backfill after a long
+outage; existing rows are untouched). `OUTCOMES_DRY_RUN=1 OUTCOMES_TODAY_UTC=2026-10-21 internal-job.sh outcomes-compute` prints the
+period(s) without calling anything.
 
 **Install (on the box, as root).**
-1. Create `/etc/longeny-reassessment-scan.env`, mode 600, owner root (the service reads it as root via systemd, before dropping to `ubuntu`).
-   Variable NAMES only, values come from the box `.env`: `HMAC_SECRET` (the same value user-provider and ai-content use) and
-   `USER_PROVIDER_SERVICE_URL` (e.g. `http://127.0.0.1:4003`, the box port). Optional: `SCAN_SERVICE_NAME`, `SCAN_TIMEOUT_SEC`.
-   This file is never committed.
-2. `install -m 644 infrastructure/ops/longeny-reassessment-scan.{service,timer} /etc/systemd/system/`
-   (the unit's `ExecStart` is `/home/ubuntu/longeny/infrastructure/ops/reassessment-scan.sh`; adjust if the checkout path differs, and make sure the script is executable).
-3. `systemctl daemon-reload && systemctl enable --now longeny-reassessment-scan.timer`
-4. `systemctl list-timers longeny-reassessment-scan.timer --no-pager` shows the next 02:00 IST.
+1. Create `/etc/longeny-internal-jobs.env`, mode 600, owner root (systemd reads it as root before dropping to `ubuntu`). Variable
+   NAMES only, values come from the box `.env`: `HMAC_SECRET` (the same value user-provider and ai-content use) and
+   `USER_PROVIDER_SERVICE_URL` (e.g. `http://127.0.0.1:4003`, the box port). Optional: `SCAN_SERVICE_NAME`, `SCAN_TIMEOUT_SEC`
+   (default 300 / 900 / 120 for reassessment-scan / outcomes-compute / consent-scan), `OUTCOMES_WEEKS`. Never committed. An install made before this card keeps its
+   `/etc/longeny-reassessment-scan.env`; the units and the script read it as well (same variables), so nothing has to be renamed.
+2. `install -m 644 infrastructure/ops/longeny-{reassessment-scan,outcomes-compute,consent-scan}.{service,timer} /etc/systemd/system/`
+   (each unit's `ExecStart` is `/home/ubuntu/longeny/infrastructure/ops/internal-job.sh <job>`; adjust if the checkout path
+   differs, and make sure the scripts are executable).
+3. `systemctl daemon-reload && systemctl enable --now longeny-reassessment-scan.timer longeny-outcomes-compute.timer longeny-consent-scan.timer`
+4. `systemctl list-timers 'longeny-*-scan.timer' longeny-outcomes-compute.timer --no-pager` shows the next 02:00, 02:30 and 03:00 IST.
 
-**Test it now.** `systemctl start longeny-reassessment-scan.service` (blocks until done), then
-`systemctl status longeny-reassessment-scan.service` (expect `status=0/SUCCESS`).
-Logs: `journalctl -u longeny-reassessment-scan.service -n 20 --no-pager`, or `journalctl -t longeny-reassessment-scan`.
-A good line: `ok http=200 {"success":true,"data":{"as_of":...,"evaluated":N,"due":..,"queued":..,"already_queued":..,"not_due":..,"no_reference":..}}`.
-Failures: `http=401` wrong `HMAC_SECRET` or clock skew over 30 s; `http=502` ai-content unreachable (user-provider cannot read the observation period; start ai-content and rerun);
-`could not reach` wrong URL or user-provider down. A failed day is not lost: rerun by hand, the scan evaluates "now" and is idempotent.
+**Test each now.** `systemctl start longeny-<job>.service` (blocks until done), then `systemctl status longeny-<job>.service`
+(expect `status=0/SUCCESS`). Logs: `journalctl -t longeny-<job> -n 20 --no-pager`. A good line:
+* `reassessment-scan: ok http=200 {"data":{"as_of":..,"evaluated":N,"due":..,"queued":..,"already_queued":..,"not_due":..,"no_reference":..}}`
+* `outcomes-compute: ok http=200 period=2026-10-12..2026-10-18 {"data":{"profiles_considered":N,"created":..,"existing":..,"skipped_inactive":0}}` (the first run of a week creates, every later run says `existing`)
+* `consent-scan: ok http=200 {"data":{"evaluated":N,"reminded":..,"expired":..,"failed":0,"skipped_inactive":..,"not_due":..}}`
 
-**Warning: never send `asOf`.** The optional body field `asOf` is the test clock and would queue reassessments for a date that is not today.
-The script never sends it. Do not add it to the unit or run a hand `curl` with it on a live box.
+Failures: `http=401` wrong `HMAC_SECRET` or clock skew over 30 s; `http=502` (reassessment-scan) ai-content unreachable, start it and rerun;
+`could not reach` wrong URL or user-provider down; `curl: (28)` the job outran `SCAN_TIMEOUT_SEC` (outcomes-compute at very large volume,
+see docs/35-performance.md). A failed day is not lost: rerun by hand, every job is idempotent.
 
-**Local proof (2026-10-20).** Against real auth (3191), user-provider (3192) and ai-content (3194) on the dev DB: run 1 and run 2 both 200 with
-`evaluated 173, due 0, queued 0, not_due 171, no_reference 2` (no profile past 90 days today, so nothing to queue; queueing and idempotency
-with real due profiles are driven by `change-team-outcome-review.e2e` using the test clock); wrong secret gives 401 and exit 1; dead URL and missing env give exit 1.
+**Monitoring.** `alert-check.sh` (every two minutes) pages when a timer is missing, stopped or its last run failed, or a job has no
+`ok http=` line for 36 hours; plus the data signals listed in docs/35-performance.md (outcomes data age, reassessments growing, consent
+requests past expiry, red flags open too long, 5xx rate).
+
+**Local proof (2026-10-20, M-W13-1).** Against real auth (3321), user-provider (3322), ai-content (3324) and booking (3323) on the dev
+database, with `LOGIN_RATE_LIMIT_MAX=1000`: reassessment-scan, outcomes-compute and consent-scan each answered 200 with counts on
+two runs in a row (outcomes: `created 503`, then `created 0 existing 503`; 503 equals an independent SQL count of the eligible
+profiles and of the stored rows for that period), a wrong secret gave 401 and exit 1 for each, a dead URL gave exit 1.
+Suite: `infrastructure/ops/test/internal-jobs.e2e.ts`.
 
 ## 12. Pre-migration checks and upgrade notes added in Week 13 (read before running migrations on any deployed database)
 
@@ -393,5 +415,10 @@ with real due profiles are driven by `change-team-outcome-review.e2e` using the 
    `case:read`, `outcome_review:*`, `reassessment:*`, `red_flag:*`, and later ones), run the auth-service
    seed on that database: `cd apps/auth-service && bun run db:seed` (idempotent). Without it the new routes
    answer 403 for every token.
-3. **Timers.** The reassessment scan timer (section 11) and, from Week 13, the outcomes-compute timer
-   and the consent scan are not installed by any deploy; Milan installs them from `infrastructure/ops/`.
+3. **Timers.** The three daily job timers (section 11: reassessment scan, outcomes compute, consent scan) are not
+   installed by any deploy; Milan installs them from `infrastructure/ops/`.
+4. **Migration 0019 (performance, M-W13-1).** Six indexes (all `IF NOT EXISTS`, none locks writers for long at pilot size; on a
+   table that already holds millions of rows create them with `CREATE INDEX CONCURRENTLY` by hand first) and one database
+   setting: `ALTER DATABASE <db> SET jit = off`. The migration role must own the database for the setting; otherwise it raises a
+   WARNING and the setting has to be put in the parameter group (RDS: `jit = 0`). Existing connections keep JIT on until they
+   reconnect: restart user-provider after the migration. Why: docs/35-performance.md.

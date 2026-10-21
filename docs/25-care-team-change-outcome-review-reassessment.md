@@ -185,7 +185,7 @@ Service to service, signed like every `/internal` call, never proxied by the gat
 
 Queues `observation_period` reassessments for every profile whose period has elapsed. Idempotent. Returns `{ as_of, observation_period_days, evaluated, due, queued, already_queued, not_due, no_reference }`. `502 AI_CONTENT_UNAVAILABLE` if the period cannot be read (nothing is queued).
 
-**There is no scheduler in this repository.** The check-in reminder job runs in-process, but this scan does not: an operator job (cron, EventBridge, anything that can sign an HMAC request) **must call this route once a day**. Until it is wired, observation-period reassessments are never queued; report and check-in triggers work without it. Hand to DevOps: sign `POST /internal/reassessment-scan` with `X-Service-Name`, `X-Timestamp`, `X-Signature` as the other internal callers do, body `{}`.
+**Scheduling.** The check-in reminder job runs in-process, but this scan does not: an operator job must call this route once a day or observation-period reassessments are never queued (report and check-in triggers work without it). The job is `longeny-reassessment-scan.timer` (daily 02:00 Asia/Kolkata), which runs `infrastructure/ops/internal-job.sh reassessment-scan`; it signs `POST /internal/reassessment-scan` like every internal caller, body `{}`. Installing it on a box is a manual step (runbook section 11 in `plan/rro/week-12-m-w12-1-dev-deploy-runbook.md`); the alert check pages when it is missing or stale (docs/35-performance.md).
 
 The optional body `{ "asOf": "<ISO instant>" }` is the **test clock**: it evaluates the scan as of another instant so the 90 days can be exercised. It exists only on this HMAC route; it is not reachable by users and not used in production.
 

@@ -914,6 +914,11 @@ async function adminExpected(from: string, to: string, g: string) {
     if (!cur || key(o) > key(cur)) latest.set(o.profile_id, o);
   }
   const dist = Object.fromEntries([...BUCKETS, 'no_data'].map((b) => [b, 0]));
+  // G127: the newest computed_at among the rows the distribution used (independent of the service).
+  const computedAt = [...latest.values()].reduce<number | null>((m, o) => {
+    const t = new Date(o.computed_at).getTime();
+    return m === null || t > m ? t : m;
+  }, null);
   for (const o of latest.values()) {
     const k = o.adherence_pct === null ? 'no_data' : bucketOf(Number(o.adherence_pct));
     dist[k] = (dist[k] ?? 0) + 1;
@@ -957,7 +962,7 @@ async function adminExpected(from: string, to: string, g: string) {
       DIRS,
     ),
   }));
-  return { stage: stageC, periods, dist, reassess, flags, reviews };
+  return { stage: stageC, periods, dist, computedAt, reassess, flags, reviews };
 }
 const maskObj = (o: Record<string, number>) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, maskCount(v)]));
@@ -992,6 +997,15 @@ async function checkAdmin(label: string, qs: string) {
       d.adherence.no_data === maskCount(no_data as number) &&
       d.adherence.source === 'profile_outcome',
     { api: d.adherence, sql: e.dist },
+  );
+  check(
+    `${label}: adherence.computed_at = max(computed_at) of the stored rows used (G127), null when none`,
+    (e.computedAt === null
+      ? d.adherence.computed_at === null
+      : typeof d.adherence.computed_at === 'string' &&
+        new Date(d.adherence.computed_at).getTime() === e.computedAt) &&
+      Object.keys(d.adherence).includes('computed_at'),
+    { api: d.adherence.computed_at, sql: e.computedAt && new Date(e.computedAt).toISOString() },
   );
   check(
     `${label}: reassessments pending by reason = suppressed SQL`,

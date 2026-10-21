@@ -565,7 +565,7 @@ The same job also runs inside `user-provider-service` on a timer.
 
 ### `POST /internal/outcomes/compute`
 
-Body `{ "periodStart", "periodEnd", "profileId"? }` (dates `YYYY-MM-DD`, at most 366 days, not in the future). With `profileId`: computes that profile's row (404 if it is missing or deactivated) and returns it as `outcome`. Without: computes a row for every active profile that has an active task or a check-in in the period. **Idempotent**: an existing row for `(profile, periodStart, periodEnd)` is returned exactly as stored and counted under `existing`. Returns `profiles_considered`, `created`, `existing` (and `skipped_inactive` for the batch). The Week 13 outcomes report reads these rows; nothing schedules this route yet.
+Body `{ "periodStart", "periodEnd", "profileId"? }` (dates `YYYY-MM-DD`, at most 366 days, not in the future). With `profileId`: computes that profile's row (404 if it is missing or deactivated) and returns it as `outcome`. Without: computes a row for every active profile that has an active task or a check-in in the period. **Idempotent**: an existing row for `(profile, periodStart, periodEnd)` is returned exactly as stored and counted under `existing`. Returns `profiles_considered`, `created`, `existing` (and `skipped_inactive` for the batch). The Week 13 outcomes report reads these rows. **Scheduled** (M-W13-1): `longeny-outcomes-compute.timer` calls it daily at 02:30 Asia/Kolkata for the last complete Monday-to-Sunday UTC week (docs/30); a rerun answers `created: 0`.
 
 ## Environment variables (backend)
 
