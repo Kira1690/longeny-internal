@@ -61,6 +61,7 @@ const {
   section,
   waitFor,
   withPermissions,
+  withUrgentLine,
 } = await import('../../../testing/real-api.js');
 const { config } = await import('../src/config/index.js');
 const { seedRroDomain } = await import('../src/db/seed-rro-domain.js');
@@ -378,7 +379,7 @@ try {
     r.body,
   );
 
-  r = await http('POST', `/profiles/${dadId}/care-plans`, P1.token, PLAN);
+  r = await http('POST', `/profiles/${dadId}/care-plans`, P1.token, withUrgentLine(PLAN));
   check('lead drafts a care plan (201)', r.status === 201, r.body);
   const planId = r.body?.data?.id as string;
   r = await http('POST', `/profiles/${dadId}/care-plans/${planId}/approve`, P1.token);

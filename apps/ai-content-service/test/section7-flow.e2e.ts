@@ -790,14 +790,17 @@ try {
       Bun.deepEquals(okV?.generation, gnr),
     [okV?.status, okP?.status],
   );
+  // The urgent-care line is shown in the plan but creates no task (G252/G255).
+  const taskItems = edited.filter((i) => i.item_key !== 'general_urgent_care_clinician_line');
   const tasks =
     await core`SELECT item_key, category, frequency, target_count, status, plan_version_id FROM care_plan_task WHERE care_plan_id = ${d.care_plan_id}::uuid ORDER BY item_key`;
   check(
     'tasks materialised on approval: one per approved item, active, linked to the version, none for the placeholder',
     Bun.deepEquals(
       tasks.map((t) => t.item_key as string).sort(),
-      edited.map((i) => i.item_key as string).sort(),
+      taskItems.map((i) => i.item_key as string).sort(),
     ) &&
+      !tasks.some((t) => t.item_key === 'general_urgent_care_clinician_line') &&
       tasks.every((t) => t.status === 'active' && t.plan_version_id === v.id) &&
       !tasks.some((t) => t.item_key === 'prescription_clinician_placeholder') &&
       tasks.every((t) => {
@@ -834,7 +837,7 @@ try {
   const afterApprove = await dadCounts();
   check(
     'only expected rows changed by the approval: +tasks, nothing else (plans, versions, flags, transitions, log, classifications)',
-    afterApprove.tasks === edited.length &&
+    afterApprove.tasks === taskItems.length &&
       afterApprove.plans === beforeApprove.plans &&
       afterApprove.versions === beforeApprove.versions &&
       afterApprove.flags === 0 &&
@@ -855,7 +858,11 @@ try {
     r.body,
   );
   r = await http('GET', `/profiles/${dadId}/care-plan/tasks`, A.token);
-  check('owner sees the tasks', r.status === 200 && r.body?.data?.length === edited.length, r.body);
+  check(
+    'owner sees the tasks',
+    r.status === 200 && r.body?.data?.length === taskItems.length,
+    r.body,
+  );
   r = await http('POST', approveUrl(dadId, d.care_plan_id), P1.token);
   check(
     'approve again with no draft -> 409 NO_DRAFT_VERSION',
@@ -1283,8 +1290,13 @@ try {
     'tasks for v2 materialised one per approved item (no placeholder)',
     Bun.deepEquals(
       v2Tasks.map((t) => t.item_key as string).sort(),
-      v2Items.map((i) => i.item_key as string).sort(),
-    ) && v2Tasks.every((t) => t.status === 'active'),
+      v2Items
+        .filter((i) => i.item_key !== 'general_urgent_care_clinician_line')
+        .map((i) => i.item_key as string)
+        .sort(),
+    ) &&
+      !v2Tasks.some((t) => t.item_key === 'general_urgent_care_clinician_line') &&
+      v2Tasks.every((t) => t.status === 'active'),
     v2Tasks,
   );
   check(

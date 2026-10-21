@@ -730,20 +730,23 @@ try {
     [okRow?.status, okPlan?.status],
   );
   check('approved version keeps its AI provenance', Bun.deepEquals(okRow?.generation, gnr));
+  // The urgent-care line is shown in the plan but creates no task (G252/G255).
+  const taskItems = edited.filter((i) => i.item_key !== 'general_urgent_care_clinician_line');
   const tasks =
     await core`SELECT item_key, category, frequency, target_count, status, plan_version_id FROM care_plan_task WHERE care_plan_id = ${d.care_plan_id}::uuid ORDER BY item_key`;
   check(
     'tasks generated on approval: one per approved item, active, linked to the version',
     Bun.deepEquals(
       tasks.map((t) => t.item_key as string).sort(),
-      edited.map((i) => i.item_key as string).sort(),
+      taskItems.map((i) => i.item_key as string).sort(),
     ) && tasks.every((t) => t.status === 'active' && t.plan_version_id === v.id),
     tasks,
   );
   check(
     '  no task for the placeholders',
     !tasks.some((t) => t.item_key === 'prescription_clinician_placeholder') &&
-      !tasks.some((t) => t.label === URGENT_LABEL),
+      !tasks.some((t) => t.label === URGENT_LABEL) &&
+      !tasks.some((t) => t.item_key === 'general_urgent_care_clinician_line'),
   );
   check(
     '  task fields match the approved items (category, frequency, target_count)',
@@ -777,7 +780,7 @@ try {
   r = await http('GET', `/profiles/${dadId}/care-plan/tasks`, A.token);
   check(
     'owner sees the generated tasks',
-    r.status === 200 && r.body?.data?.length === edited.length,
+    r.status === 200 && r.body?.data?.length === taskItems.length,
     r.body,
   );
 
@@ -810,7 +813,7 @@ try {
     'tasks of version 1 untouched (still active, none for v2)',
     (
       await core`SELECT count(*)::int AS n FROM care_plan_task WHERE care_plan_id = ${d.care_plan_id}::uuid AND status = 'active'`
-    )[0]?.n === edited.length,
+    )[0]?.n === taskItems.length,
   );
   r = await http('GET', `/profiles/${dadId}/care-plans`, A.token);
   check(
