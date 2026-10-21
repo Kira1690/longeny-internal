@@ -10,6 +10,17 @@ import {
   listDomainClassificationsForReview,
 } from '../services/rro/classification-read.js';
 
+const uuidList = t.Array(t.String({ format: 'uuid' }), { maxItems: 500 });
+/** The subject of an export or erasure; see GdprSubject in @longeny/types. */
+const gdprSubjectBody = t.Object({
+  subject: t.Object({
+    profileIds: uuidList,
+    accountIds: uuidList,
+    providerIds: uuidList,
+    emails: t.Array(t.String({ maxLength: 320 }), { maxItems: 50 }),
+  }),
+});
+
 export function createInternalRoutes(
   controller: InternalController,
   extraction: ExtractionService,
@@ -20,6 +31,9 @@ export function createInternalRoutes(
       .post('/embeddings/generate', controller.generateEmbedding)
       .get('/gdpr/user-data/:userId', controller.getUserData)
       .delete('/gdpr/user-data/:userId', controller.deleteUserData)
+      // V-W14-1: the complete, registry-driven export and erasure. The orchestrator names the subject.
+      .post('/gdpr/export', controller.exportSubject, { body: gdprSubjectBody })
+      .post('/gdpr/erase', controller.eraseSubject, { body: gdprSubjectBody })
       // Service-to-service: the caller is trusted by signature, not by token, so
       // it names the profile it believes the report belongs to and a mismatch is a 404.
       .get('/usage/reports/:reportId', usageController.report, {

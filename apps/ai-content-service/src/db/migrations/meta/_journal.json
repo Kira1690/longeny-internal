@@ -134,6 +134,13 @@
       "when": 1792508490793,
       "tag": "0018_outcome_narratives_log",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792561251355,
+      "tag": "0019_gdpr_privileged_erasure",
+      "breakpoints": true
     }
   ]
 }

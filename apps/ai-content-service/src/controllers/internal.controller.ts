@@ -1,4 +1,5 @@
 import { BadRequestError } from '@longeny/errors';
+import type { GdprSubject } from '@longeny/types';
 import { createLogger } from '@longeny/utils';
 import { eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
@@ -8,17 +9,43 @@ import {
   recommendation_cache,
   safety_logs,
 } from '../db/schema.js';
+import type { GdprService } from '../gdpr/gdpr.service.js';
 import type { DocumentService } from '../services/document.service.js';
 import type { EmbeddingEntityType, EmbeddingService } from '../services/embedding.service.js';
 
 const logger = createLogger('ai-content:internal');
+
+const emptySubject = (userId: string): GdprSubject => ({
+  profileIds: [],
+  accountIds: [userId],
+  providerIds: [],
+  emails: [],
+});
 
 export class InternalController {
   constructor(
     _prismaUnused: unknown,
     private embeddingService: EmbeddingService,
     private documentService: DocumentService,
+    private gdpr: GdprService,
   ) {}
+
+  /**
+   * POST /internal/gdpr/export (V-W14-1). The caller (user-provider's orchestrator) names the
+   * subject in full: profile ids, account ids, provider ids, emails.
+   */
+  exportSubject = async ({ body }: { body: { subject: GdprSubject } }) => ({
+    success: true,
+    data: await this.gdpr.export(body.subject),
+    meta: { timestamp: new Date().toISOString() },
+  });
+
+  /** POST /internal/gdpr/erase (V-W14-1). Idempotent: a second call finds nothing and reports zeros. */
+  eraseSubject = async ({ body }: { body: { subject: GdprSubject } }) => ({
+    success: true,
+    data: await this.gdpr.erase(body.subject),
+    meta: { timestamp: new Date().toISOString() },
+  });
 
   /**
    * POST /internal/embeddings/generate
@@ -55,6 +82,8 @@ export class InternalController {
    */
   getUserData = async ({ params }: any) => {
     const { userId } = params;
+    const subject = (await this.gdpr.resolveSubject(userId)) ?? emptySubject(userId);
+    const registry = await this.gdpr.export(subject);
 
     // Gather AI-related data
     const [recommendations, aiRequestsData, generatedDocs, safetyLogsData, documentData] =
@@ -111,6 +140,8 @@ export class InternalController {
           safetyLogs: safetyLogsData,
         },
         documents: documentData,
+        // V-W14-1: every table of the registry, keyed by the account's profiles and ids.
+        registry,
       },
       meta: { timestamp: new Date().toISOString() },
     };
@@ -125,53 +156,17 @@ export class InternalController {
 
     logger.info({ userId }, 'GDPR erasure initiated');
 
-    // 1. Delete embeddings
+    // The registry covers every table (reports, readings, classifications, plans, narratives ...).
+    // When user-provider no longer knows the account (already erased) only the rows keyed by the
+    // user id itself can be found, which is what this route erased before V-W14-1.
+    const subject = (await this.gdpr.resolveSubject(userId)) ?? emptySubject(userId);
+    const summary = await this.gdpr.erase(subject);
     const embeddingsDeleted = await this.embeddingService.deleteAllForUser(userId);
-
-    // 2. Delete recommendation cache
-    const recsResult = await db
-      .delete(recommendation_cache)
-      .where(eq(recommendation_cache.user_id, userId));
-    const recsDeleted = (recsResult as any).rowCount ?? 0;
-
-    // 3. Delete safety logs for user
-    const safetyResult = await db.delete(safety_logs).where(eq(safety_logs.user_id, userId));
-    const safetyLogsDeleted = (safetyResult as any).rowCount ?? 0;
-
-    // 4. Delete AI requests
-    // First unlink generated documents
-    await db
-      .update(generated_documents)
-      .set({ ai_request_id: null })
-      .where(eq(generated_documents.user_id, userId));
-
-    const aiRequestsResult = await db.delete(ai_requests).where(eq(ai_requests.user_id, userId));
-    const aiRequestsDeleted = (aiRequestsResult as any).rowCount ?? 0;
-
-    // 5. Delete generated documents
-    const genDocsResult = await db
-      .delete(generated_documents)
-      .where(eq(generated_documents.user_id, userId));
-    const genDocsDeleted = (genDocsResult as any).rowCount ?? 0;
-
-    // 6. Delete vault documents and S3 files
-    const documentResult = await this.documentService.deleteAllForUser(userId);
-
-    const summary = {
-      embeddingsDeleted,
-      recommendationsDeleted: recsDeleted,
-      safetyLogsDeleted,
-      aiRequestsDeleted,
-      generatedDocumentsDeleted: genDocsDeleted,
-      vaultDocumentsDeleted: documentResult.documentsDeleted,
-      s3FilesDeleted: documentResult.s3FilesDeleted,
-    };
-
-    logger.info({ userId, ...summary }, 'GDPR erasure completed');
+    logger.info({ userId, tables: summary.tables.length }, 'GDPR erasure completed');
 
     return {
       success: true,
-      data: summary,
+      data: { ...summary, embeddingsDeleted },
       meta: { timestamp: new Date().toISOString() },
     };
   };

@@ -1228,3 +1228,23 @@ export const outcome_narratives_log = pgTable(
 );
 
 export type OutcomeNarrativeLogRow = typeof outcome_narratives_log.$inferSelect;
+
+// ─────────────────────────────────────────────────────────────
+// gdpr_privileged_target — the allow-list of the privileged erasure function (migration 0019,
+// V-W14-1). Reference data written by migrations only; the registry test compares it with the
+// registry so a new append-only table cannot be forgotten.
+// ─────────────────────────────────────────────────────────────
+export const gdpr_privileged_target = pgTable(
+  'gdpr_privileged_target',
+  {
+    table_name: varchar('table_name', { length: 63 }).notNull(),
+    column_name: varchar('column_name', { length: 63 }).notNull(),
+    /** delete | update */
+    operation: varchar('operation', { length: 6 }).notNull(),
+    /** For update: the columns it may overwrite. */
+    settable: jsonb('settable'),
+  },
+  (t) => ({
+    pk: uniqueIndex('gdpr_privileged_target_pk').on(t.table_name, t.column_name, t.operation),
+  }),
+);

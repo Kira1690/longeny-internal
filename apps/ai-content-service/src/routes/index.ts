@@ -26,6 +26,7 @@ import { SchedulingController } from '../controllers/scheduling.controller.js';
 import { SessionController } from '../controllers/session.controller.js';
 import { db } from '../db/index.js';
 import { documents } from '../db/schema.js';
+import { GdprService } from '../gdpr/gdpr.service.js';
 import { AdminService } from '../services/admin.service.js';
 import { BedrockService } from '../services/bedrock.service.js';
 import { getDictionary } from '../services/biomarkers/dictionary.js';
@@ -151,7 +152,12 @@ export function createRoutes(reader: ReportReader | null = null) {
   const documentGenController = new DocumentGenController(documentGenService);
   const documentController = new DocumentController(documentService, profileAccessService);
   const reportController = new ReportController(reportService);
-  const internalController = new InternalController(null, embeddingService, documentService);
+  const internalController = new InternalController(
+    null,
+    embeddingService,
+    documentService,
+    new GdprService(s3Service),
+  );
   const adminController = new AdminController(embeddingService, adminService);
   const onboardingController = new OnboardingController(
     onboardingAgentService,

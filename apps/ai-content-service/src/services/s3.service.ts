@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NotFound,
   PutObjectCommand,
   S3Client,
@@ -182,6 +183,33 @@ export class S3Service {
     await s3Client.send(command);
 
     logger.info({ key, bucket: targetBucket }, 'Deleted S3 object');
+  }
+
+  /**
+   * Delete every object under a prefix (GDPR erasure, V-W14-1): the keys are ids, so a prefix per
+   * profile or owner finds files the database no longer lists. Returns how many were deleted; any
+   * storage error is thrown so the caller can stop before it forgets the keys.
+   */
+  async deletePrefix(prefix: string, bucket?: string): Promise<number> {
+    const targetBucket = bucket || config.S3_DOCUMENTS_BUCKET;
+    let deleted = 0;
+    let token: string | undefined;
+    do {
+      const page = await s3Client.send(
+        new ListObjectsV2Command({
+          Bucket: targetBucket,
+          Prefix: prefix,
+          ContinuationToken: token,
+        }),
+      );
+      for (const object of page.Contents ?? []) {
+        if (!object.Key) continue;
+        await s3Client.send(new DeleteObjectCommand({ Bucket: targetBucket, Key: object.Key }));
+        deleted++;
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return deleted;
   }
 
   /**

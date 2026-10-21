@@ -4,11 +4,9 @@ import { createLogger } from '@longeny/utils';
 import { eq } from 'drizzle-orm';
 import { redisUrl } from '../config/index.js';
 import { db } from '../db/index.js';
-import { processed_events, recommendation_cache } from '../db/schema.js';
+import { processed_events } from '../db/schema.js';
 import { BedrockService } from '../services/bedrock.service.js';
-import { DocumentService } from '../services/document.service.js';
 import { EmbeddingService } from '../services/embedding.service.js';
-import { S3Service } from '../services/s3.service.js';
 
 const logger = createLogger('ai-content:subscriber');
 
@@ -42,8 +40,6 @@ export function startSubscribers(): EventConsumer {
 
   const bedrockService = new BedrockService();
   const embeddingService = new EmbeddingService(bedrockService);
-  const s3Service = new S3Service();
-  const documentService = new DocumentService(s3Service);
 
   // ── provider.verified → embed provider ──
   consumer.on<ProviderVerifiedPayload>(
@@ -135,41 +131,29 @@ export function startSubscribers(): EventConsumer {
     },
   );
 
-  // ── user.gdpr.erasure.requested → delete all user data ──
+  // ── user.gdpr.erasure.requested ──
+  // V-W14-1: this event is published when the erasure is REQUESTED, which starts a 30 day grace
+  // period the account holder can cancel. It used to erase on receipt (with a payload shape the
+  // publisher never sent, so it erased nothing). Erasing here would defeat the grace period, so the
+  // handler only records the event. The erasure itself runs from user-provider's orchestrator
+  // (POST /internal/gdpr/erase on this service) after the grace period.
   consumer.on<GdprErasurePayload>(
     EVENT_NAMES.GDPR_ERASURE_REQUESTED,
     async (event: EventEnvelope<GdprErasurePayload>) => {
-      const { userId, requestId } = event.payload;
-
       const [existing] = await db
         .select()
         .from(processed_events)
         .where(eq(processed_events.event_id, event.correlationId))
         .limit(1);
-
       if (existing) return;
-
-      try {
-        logger.info({ userId, requestId }, 'Processing GDPR erasure from event');
-
-        // Delete embeddings
-        await embeddingService.deleteAllForUser(userId);
-
-        // Delete recommendation cache
-        await db.delete(recommendation_cache).where(eq(recommendation_cache.user_id, userId));
-
-        // Delete vault documents and S3 files
-        await documentService.deleteAllForUser(userId);
-
-        await db.insert(processed_events).values({
-          event_id: event.correlationId,
-          event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
-        });
-
-        logger.info({ userId, requestId }, 'GDPR erasure completed from event');
-      } catch (error) {
-        logger.error({ userId, requestId, error }, 'GDPR erasure failed from event');
-      }
+      logger.info(
+        { requestId: event.payload.requestId },
+        'GDPR erasure requested; nothing erased until the grace period ends',
+      );
+      await db.insert(processed_events).values({
+        event_id: event.correlationId,
+        event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
+      });
     },
   );
 

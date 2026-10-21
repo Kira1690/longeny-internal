@@ -11,8 +11,14 @@
 --   docker exec -i w7pg psql -U longeny -d longeny_ai_content \
 --     < apps/ai-content-service/src/db/enforce-append-only.sql
 
+-- V-W14-1: the one exception is the GDPR erasure role, which reaches this function only through
+-- gdpr_privileged_apply() (migration 0019). Keep this body identical to the migration's.
 CREATE OR REPLACE FUNCTION reject_audit_mutation() RETURNS trigger AS $$
 BEGIN
+  IF current_user = 'longeny_gdpr_eraser' THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
   RAISE EXCEPTION 'Table % is append-only: % is not permitted',
     TG_TABLE_NAME, TG_OP
     USING ERRCODE = 'insufficient_privilege';

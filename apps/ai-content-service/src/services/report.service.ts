@@ -4,7 +4,7 @@ import {
   ServiceUnavailableError,
   TooManyRequestsError,
 } from '@longeny/errors';
-import { type AuditEntry, requestCtx } from '@longeny/middleware';
+import { type AuditEntry, clientAddress, requestCtx } from '@longeny/middleware';
 import { UserRole } from '@longeny/types';
 import { createLogger } from '@longeny/utils';
 import type { DeclareReport, ReportTimelineQuery, UpdateReport } from '@longeny/validators';
@@ -261,10 +261,7 @@ export class ReportService {
       statusCode: 200,
       success: true,
       durationMs: 0,
-      ip:
-        request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-        request.headers.get('X-Real-IP') ||
-        'unknown',
+      ip: clientAddress(request),
       userAgent: request.headers.get('User-Agent') || 'unknown',
       correlationId: request.headers.get('X-Correlation-ID') ?? undefined,
       occurredAt: new Date(),
