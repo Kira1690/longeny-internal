@@ -400,12 +400,28 @@ describe('model path: a validated reply through the real store', () => {
     const attempt = (row: Record<string, unknown>) =>
       store.storeNew(r.id, () => [{ ...base, ...row }] as never);
 
-    await expect(
-      attempt({ extraction_method: 'parser', page_number: 1, source_snippet: null }),
-    ).rejects.toThrow(/biomarker_reading_extracted_has_source/);
-    await expect(
-      attempt({ extraction_method: 'model', page_number: 1, source_snippet: 'HbA1c 5.8 %' }),
-    ).rejects.toThrow(/biomarker_reading_model_has_version/);
+    // drizzle-orm 0.45 wraps the driver error ("Failed query: ...") and keeps Postgres's own message,
+    // which names the violated constraint, on .cause; older versions threw it directly. Read the chain.
+    const refusal = async (row: Record<string, unknown>): Promise<string> => {
+      try {
+        await attempt(row);
+      } catch (e) {
+        const parts: string[] = [];
+        for (let cur: unknown = e, i = 0; cur && i < 5; i++) {
+          const err = cur as { message?: string; constraint?: string; cause?: unknown };
+          parts.push(err.message ?? '', err.constraint ?? '');
+          cur = err.cause;
+        }
+        return parts.join(' | ');
+      }
+      return 'NOT REFUSED';
+    };
+    expect(
+      await refusal({ extraction_method: 'parser', page_number: 1, source_snippet: null }),
+    ).toMatch(/biomarker_reading_extracted_has_source/);
+    expect(
+      await refusal({ extraction_method: 'model', page_number: 1, source_snippet: 'HbA1c 5.8 %' }),
+    ).toMatch(/biomarker_reading_model_has_version/);
     expect(await readings(r.id)).toHaveLength(0);
   });
 });
