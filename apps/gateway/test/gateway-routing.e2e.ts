@@ -36,12 +36,14 @@ import {
   UP,
   check,
   core,
+  createProfile,
   db,
   expectRevoked,
   finish,
   hmac,
   loginSuperAdmin,
   logout,
+  mailSearch,
   makeAdmin,
   makeProvider,
   onCleanup,
@@ -556,6 +558,267 @@ r = await gw('GET', '/api/v1/profiles', viaToken);
 check(
   'and the token is then dead at the gateway (401 TOKEN_REVOKED)',
   r.status === 401 && code(r) === 'TOKEN_REVOKED',
+  r.body,
+);
+
+// ── 5e. Routes added for the frontend in Weeks 10-13 (M-W13-1, G99 / G121 / G144) ─────────
+
+section('5e. ai-content routes under /profiles, /dashboard, public /consent/*, /users (admin)');
+const AI_DB = db('AI_CONTENT_DATABASE_URL');
+const notRouteMissing = (res: { body: { error?: { message?: string } } }) =>
+  !/^Route .* not found$/.test(res.body?.error?.message ?? '');
+const onAi = (m: string, p: string, token: string, b?: unknown) => http(m, p, token, b, AI);
+
+// G99: the four ai-content paths nested under /profiles/:id, matched before the user-provider wildcard.
+const nested: Array<[string, string, unknown]> = [
+  ['POST', `/profiles/${callerSelf}/outcome-review/narrative`, {}],
+  ['GET', `/profiles/${callerSelf}/outcome-review/narratives`, undefined],
+  ['POST', `/profiles/${callerSelf}/care-plan/draft`, {}],
+  ['POST', `/profiles/${callerSelf}/rro/domain-classification`, {}],
+];
+const anon401: number[] = [];
+for (const [m, p, b] of nested) anon401.push((await gw(m, `/api/v1${p}`, null, b)).status);
+check(
+  'G99: all four ai-content profile paths answer 401 to an anonymous caller (routed, authenticated)',
+  anon401.every((s) => s === 401),
+  anon401,
+);
+for (const [m, p, b] of nested.slice(0, 3)) {
+  const viaGw = await gw(m, `/api/v1${p}`, caller.token, b);
+  const viaSvc = await onAi(m, p, caller.token, b);
+  check(
+    `G99: ${m} ${p.replace(callerSelf, ':id')} reaches ai-content (same status and code as the service port, not the gateway's or user-provider's route-not-found)`,
+    viaGw.status === viaSvc.status &&
+      code(viaGw) === code(viaSvc) &&
+      notRouteMissing(viaGw) &&
+      viaGw.status === 403,
+    { viaGw: [viaGw.status, viaGw.body], viaSvc: [viaSvc.status, viaSvc.body] },
+  );
+}
+r = await gw('POST', `/api/v1/profiles/${callerSelf}/rro/domain-classification`, caller.token, {});
+const classRows =
+  await AI_DB`SELECT id, profile_id FROM rro_classifications WHERE id = ${r.body.data?.id ?? GHOST}::uuid`;
+check(
+  'G99: domain-classification through the gateway → 200 and the stored row exists for that profile (ai-content database)',
+  r.status === 200 && classRows.length === 1 && classRows[0]?.profile_id === callerSelf,
+  { status: r.status, rows: classRows.length },
+);
+r = await gw('POST', `/api/v1/profiles/${callerSelf}/rro/domain-classification`, victim.token, {});
+check(
+  'cross-tenant: another account cannot classify this profile through the gateway (404, nothing stored)',
+  r.status === 404 &&
+    (
+      await AI_DB`SELECT count(*)::int AS n FROM rro_classifications WHERE profile_id = ${callerSelf}::uuid`
+    )[0]?.n === 1,
+  r.body,
+);
+r = await gw('POST', `/api/v1/profiles/${callerSelf}/care-plan/draft`, provider.token, {});
+check(
+  'a provider with no seat on the profile is answered by ai-content (4xx envelope that is not route-not-found)',
+  r.status >= 400 && r.status < 500 && notRouteMissing(r),
+  r.body,
+);
+r = await gw('POST', `/api/v1/profiles/${callerSelf}/care-plan/draft`, caller.token, 'not json{');
+check(
+  'a malformed body is refused by the service (4xx), not by the gateway',
+  r.status >= 400 && r.status < 500 && notRouteMissing(r),
+  r.status,
+);
+// The neighbours that share a prefix keep going to user-provider.
+for (const p of [
+  `/profiles/${callerSelf}/outcome-review`,
+  `/profiles/${callerSelf}/care-plan/tasks`,
+]) {
+  const viaGw = await gw('GET', `/api/v1${p}`, caller.token);
+  const viaUp = await http('GET', p, caller.token);
+  check(
+    `GET ${p.replace(callerSelf, ':id')} still reaches user-provider (same status and code as its own port)`,
+    viaGw.status === viaUp.status && code(viaGw) === code(viaUp) && notRouteMissing(viaGw),
+    { viaGw: viaGw.status, viaUp: viaUp.status },
+  );
+}
+r = await gw(
+  'POST',
+  `/api/v1/profiles/${callerSelf}/outcome-review/narrative/extra`,
+  caller.token,
+  {},
+);
+check(
+  'a longer path under narrative is not routed to ai-content (404)',
+  r.status === 404,
+  r.status,
+);
+
+// G121: the account-level dashboard.
+r = await gw('GET', '/api/v1/dashboard');
+check('G121: GET /dashboard without a token → 401', r.status === 401, r.status);
+r = await gw('GET', '/api/v1/dashboard', caller.token);
+const dashProfiles = (r.body.data?.profiles ?? []) as Array<{ profile_id: string }>;
+const ownedIds = (
+  await core`SELECT id FROM profiles WHERE account_user_id = ${callerUserId}::uuid AND status = 'active' ORDER BY id`
+).map((x) => x.id as string);
+check(
+  'G121: GET /dashboard with a token → 200, one card per active profile of the caller (database ids)',
+  r.status === 200 &&
+    Bun.deepEquals(dashProfiles.map((p) => p.profile_id).sort(), [...ownedIds].sort()) &&
+    ownedIds.length >= 1,
+  { status: r.status, got: dashProfiles.length, db: ownedIds.length },
+);
+r = await gw('GET', '/api/v1/dashboard', rev.token);
+check('GET /dashboard with a logged-out token → 401', r.status === 401, r.status);
+r = await gw('GET', `/api/v1/profiles/${callerSelf}/dashboard`, caller.token);
+check(
+  'GET /profiles/:id/dashboard (the per-profile view) still works (200)',
+  r.status === 200,
+  r.status,
+);
+
+// G144: the public verified-consent link routes.
+const consentIp = `10.${octet}.251.9`;
+const cgw = (m: string, p: string, b?: unknown, extra: Record<string, string> = {}) =>
+  http(m, `/api/v1${p}`, null, b, GATEWAY, { 'X-Forwarded-For': consentIp, ...extra });
+onCleanup(async () => {
+  await Bun.$`docker exec w7redis redis-cli DEL ratelimit:consent-public:ip:${consentIp} ratelimit:gateway:ip:${consentIp} ratelimit:consent-public:ip:10.${octet}.252.1 ratelimit:gateway:ip:10.${octet}.252.1`
+    .quiet()
+    .nothrow();
+});
+r = await cgw('GET', '/consent/verify?token=not-a-real-link');
+check(
+  'G144: GET /consent/verify needs no token: the service answers 404 CONSENT_LINK_INVALID (not 401, not the gateway route-not-found)',
+  r.status === 404 && code(r) === 'CONSENT_LINK_INVALID',
+  r.body,
+);
+check(
+  'and carries the consent-public budget headers (20 a minute per address, docs/33)',
+  r.headers.get('x-ratelimit-limit') === '20' && !!r.headers.get('x-ratelimit-remaining'),
+  Object.fromEntries(r.headers),
+);
+r = await cgw('POST', '/consent/decline?token=not-a-real-link', undefined, {
+  Authorization: 'Bearer not-a-jwt',
+});
+check(
+  'a garbage Authorization header does not matter on a public route (404 CONSENT_LINK_INVALID, never 401)',
+  r.status === 404 && code(r) === 'CONSENT_LINK_INVALID',
+  r.body,
+);
+r = await cgw('GET', '/consent/something-else');
+check(
+  'only verify and decline are routed: /consent/<other> → gateway 404',
+  r.status === 404 && !notRouteMissing(r),
+  r.body,
+);
+
+const consentEmail = (tag: string) => `gwconsent-${tag}-${RUN}@consent.test`;
+const mkDependent = async (tag: string) => {
+  const p = await createProfile(caller.token, {
+    relation: 'father',
+    firstName: `gw${tag}${RUN.replace(/[^a-z]/g, 'x')}`,
+    lastName: 'Consentfile',
+    email: consentEmail(tag),
+    dateOfBirth: '1950-03-04',
+  });
+  return p.id as string;
+};
+const linkToken = async (tag: string): Promise<string> => {
+  const msgs = await waitFor(
+    () => mailSearch(`to:"${consentEmail(tag)}"`),
+    (m) => m.length >= 1,
+    10_000,
+  );
+  const full = (await (
+    await fetch(
+      `${process.env.TEST_MAILPIT_URL ?? 'http://localhost:8026'}/api/v1/message/${msgs[0]?.ID}`,
+    )
+  ).json()) as { Text?: string };
+  const hit = /[?&]token=([A-Za-z0-9_%.\-]+)/.exec(full.Text ?? '');
+  return hit ? decodeURIComponent(hit[1] as string) : '';
+};
+
+const depA = await mkDependent('a');
+r = await gw('POST', `/api/v1/profiles/${depA}/consent-verification`, caller.token, {});
+check(
+  'the owner asks for consent through the gateway (authenticated, 201 pending)',
+  r.status === 201 && r.body.data?.status === 'pending',
+  r.body,
+);
+const verifId: string = r.body.data?.id;
+r = await gw('GET', `/api/v1/profiles/${depA}/consent-verification`);
+check(
+  'the owner read stays authenticated at the gateway (401 without a token)',
+  r.status === 401,
+  r.status,
+);
+const tokA = await linkToken('a');
+check('the emailed link carries a token', tokA.split('.').length === 4, tokA.slice(0, 12));
+r = await cgw('GET', `/consent/verify?token=${encodeURIComponent(tokA)}`);
+check(
+  'G144: the person opens the link through the gateway with no login → 200 landing content, no patient name',
+  r.status === 200 && !JSON.stringify(r.body).includes('Consentfile'),
+  r.body,
+);
+let vrow = (await core`SELECT status FROM consent_verification WHERE id = ${verifId}::uuid`)[0];
+check('DB: reading the link did not use it up (still pending)', vrow?.status === 'pending', vrow);
+r = await cgw('POST', `/consent/verify?token=${encodeURIComponent(tokA)}`);
+vrow = (await core`SELECT status FROM consent_verification WHERE id = ${verifId}::uuid`)[0];
+check(
+  'G144: agreeing through the gateway → 200 verified, and the database row says verified',
+  r.status === 200 && r.body.data?.status === 'verified' && vrow?.status === 'verified',
+  { body: r.body, row: vrow },
+);
+r = await cgw('POST', `/consent/verify?token=${encodeURIComponent(tokA)}`);
+check(
+  'the same link a second time → 404 CONSENT_LINK_INVALID (single use)',
+  r.status === 404 && code(r) === 'CONSENT_LINK_INVALID',
+  r.body,
+);
+
+const depB = await mkDependent('b');
+r = await gw('POST', `/api/v1/profiles/${depB}/consent-verification`, caller.token, {});
+const verifB: string = r.body.data?.id;
+const tokB = await linkToken('b');
+r = await cgw('POST', `/consent/decline?token=${encodeURIComponent(tokB)}`);
+vrow = (await core`SELECT status FROM consent_verification WHERE id = ${verifB}::uuid`)[0];
+check(
+  'G144: declining through the gateway → 200 declined, and the database row says declined',
+  r.status === 200 && r.body.data?.status === 'declined' && vrow?.status === 'declined',
+  { body: r.body, row: vrow },
+);
+
+// The per-address budget: the 21st request in a minute from one address is refused.
+const burnIp = `10.${octet}.252.1`;
+const burn: number[] = [];
+let lastBurn = r;
+for (let i = 0; i < 21; i++) {
+  lastBurn = await http('GET', '/api/v1/consent/verify?token=burn', null, undefined, GATEWAY, {
+    'X-Forwarded-For': burnIp,
+  });
+  burn.push(lastBurn.status);
+}
+check(
+  'G144 / docs-33: 20 requests from one address are answered, the 21st → 429 RATE_LIMITED with Retry-After',
+  burn.slice(0, 20).every((s) => s === 404) &&
+    lastBurn.status === 429 &&
+    code(lastBurn) === 'RATE_LIMITED' &&
+    !!lastBurn.headers.get('retry-after') &&
+    lastBurn.headers.get('x-ratelimit-remaining') === '0',
+  { burn, headers: Object.fromEntries(lastBurn.headers) },
+);
+r = await cgw('GET', '/consent/verify?token=x');
+check(
+  'another address is unaffected by that budget',
+  r.status === 404 && code(r) === 'CONSENT_LINK_INVALID',
+  r.status,
+);
+
+// GET /users: the admin list, role-checked at the edge.
+r = await gw('GET', '/api/v1/users');
+check('GET /users without a token → 401', r.status === 401, r.status);
+r = await gw('GET', '/api/v1/users', caller.token);
+check('GET /users with a patient token → 403 at the gateway', r.status === 403, r.status);
+r = await gw('GET', '/api/v1/users', admin.token);
+check(
+  'GET /users with an admin token → 200 (user-provider’s list)',
+  r.status === 200 && Array.isArray(r.body.data),
   r.body,
 );
 

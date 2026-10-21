@@ -1,0 +1,14 @@
+[Unit]
+Description=LONGENY daily outcomes compute (last complete week, idempotent)
+After=network-online.target longeny-user-provider.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+# Same file and variables as the other internal jobs; never in git.
+EnvironmentFile=-/etc/longeny-internal-jobs.env
+EnvironmentFile=-/etc/longeny-reassessment-scan.env
+ExecStart=/home/ubuntu/longeny/infrastructure/ops/internal-job.sh outcomes-compute
+# One request measures every active profile (SCAN_TIMEOUT_SEC defaults to 900 for this job).
+TimeoutStartSec=1800

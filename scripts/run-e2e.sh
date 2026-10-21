@@ -377,6 +377,7 @@ for suite in \
   "admin console|http://localhost:3002|apps/user-provider-service/test/admin-console.e2e.ts" \
   "family flows|http://localhost:3002|apps/user-provider-service/test/family-flows.e2e.ts" \
   "verified consent|http://localhost:3002|apps/user-provider-service/test/verified-consent.e2e.ts" \
+  "internal jobs (timers' client)|http://localhost:3002|infrastructure/ops/test/internal-jobs.e2e.ts" \
   "rate limits (own production-limit instances)|http://localhost:3002|apps/user-provider-service/test/rate-limits.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
   "ai classify+summary|http://localhost:3004|apps/ai-content-service/test/ai-classify.e2e.ts" \
@@ -393,6 +394,7 @@ for suite in \
   "care plan draft fallback|http://localhost:3004|apps/ai-content-service/test/care-plan-draft-fallback.e2e.ts" \
   "section 7 flow|http://localhost:3004|apps/ai-content-service/test/section7-flow.e2e.ts" \
   "outcome narrative|http://localhost:3004|apps/ai-content-service/test/outcome-narrative.e2e.ts" \
+  "internal ai service limit|http://localhost:3004|apps/ai-content-service/test/internal-ai-limit.e2e.ts" \
   "usage metering|http://localhost:3004|apps/ai-content-service/test/usage.e2e.ts" \
   "booking profiles+invite|http://localhost:3003|apps/booking-service/test/booking-profile.e2e.ts" \
   "payments rbac|http://localhost:3005|apps/payment-service/test/payments-rbac.e2e.ts" \

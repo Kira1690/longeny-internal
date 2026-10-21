@@ -6,7 +6,9 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=ubuntu
-# HMAC_SECRET and USER_PROVIDER_SERVICE_URL live here, on the box only, never in git.
-EnvironmentFile=/etc/longeny-reassessment-scan.env
-ExecStart=/home/ubuntu/longeny/infrastructure/ops/reassessment-scan.sh
-TimeoutStartSec=120
+# HMAC_SECRET and USER_PROVIDER_SERVICE_URL live here, on the box only, never in git. The older
+# name (/etc/longeny-reassessment-scan.env) is read too, so an existing install keeps working.
+EnvironmentFile=-/etc/longeny-internal-jobs.env
+EnvironmentFile=-/etc/longeny-reassessment-scan.env
+ExecStart=/home/ubuntu/longeny/infrastructure/ops/internal-job.sh reassessment-scan
+TimeoutStartSec=600

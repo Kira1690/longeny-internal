@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the LONGENY verified-consent scan daily at 03:00 IST
+
+[Timer]
+# systemd accepts a timezone suffix on OnCalendar (v235+; Ubuntu 24.04 has 255).
+# Equivalent without the suffix: *-*-* 21:30:00 UTC (the previous UTC day).
+OnCalendar=*-*-* 03:00:00 Asia/Kolkata
+# A box that was off at 03:00 runs the scan once on boot instead of skipping the day.
+Persistent=true
+RandomizedDelaySec=300
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

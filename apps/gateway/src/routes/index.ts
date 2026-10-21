@@ -74,6 +74,12 @@ export function createRoutes(): any {
     .use(requireAuth())
     .all('/api/v1/users/*', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
 
+  // `/users/*` does not match `/users`, the admin user list. Admin role at the edge, as for /admin/*.
+  const usersListProxy = new Elysia()
+    .use(requireAuth())
+    .use(requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN))
+    .all('/api/v1/users', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
+
   // ── Provider & Marketplace routes (optional auth) ──
   const providersProxy = new Elysia()
     .use(optionalAuth())
@@ -128,10 +134,53 @@ export function createRoutes(): any {
   // route of their own. The gateway does not narrow them by role: who may add a
   // member, approve a plan or read a draft depends on the caller's membership of
   // that profile, which only the service can see.
+  //
+  // The ai-content paths that live UNDER /profiles/:id are spelled out in `profileAiProxy` below and
+  // are matched before this wildcard (G99). `/profiles/:id/outcome-review` and
+  // `/profiles/:id/care-plan/tasks` stay user-provider's, so those two are never wildcarded.
+  //
+  // `/dashboard` (G121) is the account-level list (one card per profile of the caller); the
+  // per-profile `/profiles/:id/dashboard` falls under the wildcard.
   const profilesProxy = new Elysia()
     .use(requireAuth())
     .all('/api/v1/profiles', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL))
-    .all('/api/v1/profiles/*', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
+    .all('/api/v1/profiles/*', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL))
+    .all('/api/v1/dashboard', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
+
+  // ── ai-content routes nested under a profile (require auth) ──
+  //
+  // One entry per path, never a wildcard: user-provider owns the rest of /profiles/:id/*, including
+  // paths that share a prefix with these (`outcome-review`, `care-plan/tasks`). Before this block the
+  // wildcard sent all four to user-provider, which answered 404 (G99).
+  //   POST /profiles/:id/outcome-review/narrative    generate (model call, outcome.narrative budget)
+  //   GET  /profiles/:id/outcome-review/narratives   stored narratives
+  //   POST /profiles/:id/care-plan/draft             care plan draft (model call, care_plan.draft budget)
+  //   POST /profiles/:id/rro/domain-classification   domain classification (model call)
+  const profileAiProxy = new Elysia()
+    .use(requireAuth())
+    .all('/api/v1/profiles/:profileId/outcome-review/narrative', (ctx) =>
+      proxyRequest(ctx, AI_CONTENT_URL),
+    )
+    .all('/api/v1/profiles/:profileId/outcome-review/narratives', (ctx) =>
+      proxyRequest(ctx, AI_CONTENT_URL),
+    )
+    .all('/api/v1/profiles/:profileId/care-plan/draft', (ctx) => proxyRequest(ctx, AI_CONTENT_URL))
+    .all('/api/v1/profiles/:profileId/rro/domain-classification', (ctx) =>
+      proxyRequest(ctx, AI_CONTENT_URL),
+    );
+
+  // ── Verified consent: the emailed link (PUBLIC, no login) ──
+  //
+  // The person who opens the link has no account. There is no auth middleware here by design: the
+  // single-use token in the link is the credential, and user-provider checks it. Abuse is bounded
+  // twice: the gateway's own per-address budget (RATE_LIMIT_MAX_REQUESTS, every route) and the
+  // service's `consent-public` budget (20 a minute per address, docs/33), which answers with the
+  // X-RateLimit-* headers a client sees. The gateway forwards the client address in X-Forwarded-For,
+  // which is what the service counts (G144). Owner routes (`/profiles/:id/consent-verification*`)
+  // are authenticated and fall under the profiles wildcard.
+  const consentPublicProxy = new Elysia()
+    .all('/api/v1/consent/verify', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL))
+    .all('/api/v1/consent/decline', (ctx) => proxyRequest(ctx, USER_PROVIDER_URL));
 
   // ── Care team: the provider's own patient list (require auth + provider role) ──
   //
@@ -182,11 +231,14 @@ export function createRoutes(): any {
     .use(healthRoute)
     .use(authProxy)
     .use(webhookProxy)
+    .use(consentPublicProxy)
     .use(usersProxy)
+    .use(usersListProxy)
     .use(providersProxy)
     .use(adminProxy)
     .use(intakeProxy)
     .use(reportsProxy)
+    .use(profileAiProxy)
     .use(profilesProxy)
     .use(careTeamProxy)
     .use(progressProxy)

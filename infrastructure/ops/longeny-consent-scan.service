@@ -1,0 +1,13 @@
+[Unit]
+Description=LONGENY daily verified-consent scan (day-3 and day-10 reminders, 14-day expiry)
+After=network-online.target longeny-user-provider.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+# Same file and variables as the other internal jobs; never in git.
+EnvironmentFile=-/etc/longeny-internal-jobs.env
+EnvironmentFile=-/etc/longeny-reassessment-scan.env
+ExecStart=/home/ubuntu/longeny/infrastructure/ops/internal-job.sh consent-scan
+TimeoutStartSec=300
