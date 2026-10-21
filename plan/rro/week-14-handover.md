@@ -308,3 +308,28 @@ These are the items that block a real pilot rather than polish, taken from the d
 * **Kira**: user-provider S3 client defects (G239), unenforced production config (G244), the three triggers that exist only in a manual SQL file (G241), the open security findings F-02, F-12 and F-15 (G181, G182, G185; patches are written), financial rows past their retention (G236).
 * **Pushparaj**: prompt registry coverage for the Python agent (G228).
 * **The user**: the paid tuning plan is blocked on spend (G231), spend approvals for paid runs, billing and SSH approvals for any production action, SMS carrier (M-W12-2).
+
+
+## Internal working rules moved from docs/40 (V-W14 review, 2026-10-21)
+
+These rows were in the client-facing handover and are internal. Keep them here.
+
+| Rule | Detail | Source |
+|---|---|---|
+| **Two repositories** | `longeny-internal/` (this one) is private, always ahead of Trello, and **is never deployed**. `BraveLabs/` is the client's repository: it receives work one Trello card at a time, after the card is verified Done here. `BraveLabs/` is never ahead of Trello | root `CLAUDE.md` "The Two-Repo Rule" |
+| **Sibling folders** | `../BraveLabs/` (client repo), `../bravelabs-agent/` (Python AI agent), `../prep/` (planning: the XLS, `planning/`, `implementation/`, `testing/`), `../internal-notes/` (internal-only notes, AWS helpers; never committed to the client repo), `../trello/` (board scripts), `../pemKey/` (SSH keys, gitignored) | root `CLAUDE.md` "Folder Layout" |
+| **Client repo content** | no mention of Claude, AI assistance or Anthropic anywhere (commits, comments, docs, file names); no internal progress, test logs or `internal-notes/` content; commit messages are one plain line describing the shipped card | root `CLAUDE.md` "Client Repo Content Rules" |
+| **Commits** | no AI co-author trailer in either repo; the author identity matches the role that did the work (Backend work as the backend developer, infrastructure as DevOps). Git author "Kira" is the backend developer; do not re-author | root `CLAUDE.md` "Team & Attribution" |
+| **Scope** | work is driven by the Gantt XLS, then the Trello board; the board holds only the current week; do not pull future-week cards forward; sprint caps 6 h/day, 35 h/week per person, cards of at most 10 h | root `CLAUDE.md` "Weekly Trello Workflow" |
+| **Gate before anything moves to the client repo** | `bun run typecheck` zero errors, `bun run lint` passing, the phase test plan for the touched area, the service boots and answers its health endpoint, infra cards verified on the dev box, then copy, re-run both in the client repo, push | root `CLAUDE.md` "Testing Gate Before Migrating" |
+| **Python agent** | uses the conda environment the root `CLAUDE.md` names (`brave`) | root `CLAUDE.md` "Python Environment" |
+| **No AI attribution** in the client repo; plain one-line commits describing the card | | root `CLAUDE.md` |
+
+Where things stand relative to the client repo today (migration folders) is in [the migration list](../plan/rro/week-14-v-w14-4-migration-list.md) section 2.3.
+
+## 8. The plan folder and the gap register (pointers)
+
+All in [plan/rro/](../plan/rro/README.md); how to use them is in [week-14-handover.md](../plan/rro/week-14-handover.md): read **CARRY-FORWARD.md** first, append to **week-10-gaps.md** (never rewrite a row), find designs by name, find the scoring review and the clinical sign-off sheet. The decision register (D-numbers) is in CARRY-FORWARD.
+
+---
+
