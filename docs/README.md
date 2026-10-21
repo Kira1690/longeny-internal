@@ -35,13 +35,18 @@ here on purpose: if a number below matters to you, follow the link.
 | **Profile switching** | An account owns several profiles (its own `self` one and dependents). Profile routes carry the id in the path (`/profiles/{id}/...`). Routes that act "as" a profile but have no id in the path (`/progress/*`, `/users/me/onboarding`) read the header `X-Active-Profile-Id`; without it they act as the `self` profile; a profile that is not the account's is `404`, never `403`. `POST /profiles/{id}/activate` checks the choice up front; `GET /dashboard` is the account's switcher list. | [07](./07-profiles-rro-api.md), [09](./09-auth-permissions-and-profile-context.md), [29](./29-user-dashboard.md) |
 | **Consent states** | Every profile carries `consent_status`: `not_required`, `not_requested`, `self_attested`, `pending`, `verified`, `declined`, `expired`, `revoked`. `pending`, `declined`, `expired` and `revoked` block AI analysis and every provider surface with `403 CONSENT_PENDING`; the owner's own screens stay open. | [32 Verified consent](./32-verified-consent.md) |
 | **Rate limits** | Fixed 60-second windows per account (per address on public routes). Over the limit: `429 RATE_LIMITED` with `Retry-After`; every answer from a limited route carries `X-RateLimit-Limit`, `-Remaining`, `-Reset`. | [33 Rate limits](./33-rate-limits.md) |
-| **Error envelope** | `{ "success": false, "error": { "code", "message", "details"? }, "meta": { "timestamp", "requestId" } }`. A body that fails validation is `400 VALIDATION_ERROR` with `error.details.fields[] = { field, message }`. Success is `{ "success": true, "data": ... }`. Branch on `error.code`, never on the message. Codes per feature are in each document's "Errors" section. | [03](./03-error-handling.md) (see the note in "Known gaps"), [10 section 6](./10-intake-reports-and-rro-ai.md) |
+| **Error envelope** | `{ "success": false, "error": { "code", "message", "details"? }, "meta": { "timestamp", "requestId" } }`. A body that fails validation is `400 VALIDATION_ERROR` with `error.details.fields[] = { field, message }`. Success is `{ "success": true, "data": ... }`. Branch on `error.code`, never on the message. Codes per feature are in each document's "Errors" section. | [10 section 6](./10-intake-reports-and-rro-ai.md) is current; [03](./03-error-handling.md) still shows the older raw validation body (gap G265) |
 | **Pagination** | Two conventions. Most lists take `page` (default 1) and `limit` (default 20, max 100) and answer `pagination: { page, limit, total, totalPages, hasNext, hasPrev }`. The clinical queues and reports (provider queue, admin console, provider reports) take `limit` and `offset` and answer `meta: { total, limit, offset }`; their default and maximum `limit` differ per route, so read the route's own document. | [26](./26-provider-queue-and-case-detail.md), [30](./30-outcomes-and-reporting.md), [31](./31-admin-console.md) |
 
 **Auth requirement per route** is in the "Who may do what" section of documents 22 to 32 (role, permission,
 and whether an account holder, a care team member or an admin may call it). **Error codes per route** are in the
 "Errors" section of the same documents. The interactive version of both is the gateway Swagger above; it lists every Week 10
-to 14 route (checked against a running stack on 2026-10-21, see [39](./39-load-test.md) section 8).
+to 14 route (checked against a running stack on 2026-10-21, see [39](./39-load-test.md) section 8). It leaves out `/progress`,
+`/marketplace`, `/notifications` and the provider self-service groups, which the gateway does route (gap G266).
+
+**Known gaps in these documents** (register: `plan/rro/week-10-gaps.md`): documents 00, 01 and 02 still describe the
+auth service on `:3011` and call the gateway "coming soon" (the stack uses `:3001` behind the gateway on `:3000`); document 03
+shows the older validation error body; the OpenAPI examples of the paged care routes omit `hasNext` and `hasPrev` (gap G265).
 
 ## Documentation Index
 
