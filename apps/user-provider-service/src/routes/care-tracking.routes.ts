@@ -320,7 +320,7 @@ function group(prefix: string, action: string, resourceType: string, limiterPref
     new Elysia({ prefix })
       // Local, not scoped: a scoped hook would also run on every route registered after this
       // group, including the parameterless internal routes.
-      .onBeforeHandle(({ request, params }) => {
+      .onTransform(({ request, params }) => {
         requestCtx(request).auditProfileId = (params as { id: string }).id;
       })
       .use(requireAuth({ onRevocationCheckFailure: 'closed' }))

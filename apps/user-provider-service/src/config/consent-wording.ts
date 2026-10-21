@@ -130,3 +130,25 @@ export const LANDING = {
 export function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{([A-Z]+)\}/g, (whole, key: string) => values[key] ?? whole);
 }
+
+// ── Guardian attestation (V-W14-1) ────────────────────────────────────────────────────────────
+// What the account holder reads and accepts when they say a person can never answer. PROPOSED, like
+// everything above: the clinical owner reads it before real patients (VG-W13-1). The category labels
+// and the declaration are returned by GET /profiles/{id}/consent-verification so the app shows them
+// verbatim; the version is stored on every attested row.
+
+export const ATTESTATION_CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  minor_no_email: 'A child, and there is no parent or guardian address to ask (PROPOSED)',
+  incapacity: 'The person cannot understand or answer because of illness or disability (PROPOSED)',
+  deceased_guardian: "The child's parent or guardian has died, and I care for them (PROPOSED)",
+  other_cannot_respond: 'Another reason this person can never answer (explain below) (PROPOSED)',
+};
+
+export const ATTESTATION_DECLARATION = {
+  version: 'v1',
+  text: [
+    'I declare that this person cannot give or refuse their own agreement by email, for the reason I have given. (PROPOSED)',
+    'I am their parent, legal guardian or the person legally responsible for their care, and I am acting in their interest. (PROPOSED)',
+    'I understand this is my own statement, that the care team will see it, and that I can be asked to prove it. (PROPOSED)',
+  ].join(' '),
+} as const;

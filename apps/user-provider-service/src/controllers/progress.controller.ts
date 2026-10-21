@@ -163,7 +163,20 @@ export class ProgressController {
   };
 
   createReview = async ({ store, body, set }: any) => {
-    const review = await this.progressService.createReview(store.userId, body);
+    // The route schema guarantees a body; the target is `targetType` + `targetId`, or `providerId`.
+    const targetId: string | undefined = body.targetId ?? body.providerId;
+    const targetType: string | undefined =
+      body.targetType ?? (body.providerId ? 'PROVIDER' : undefined);
+    if (!targetId || !targetType) {
+      throw new BadRequestError('Name the target: targetType with targetId, or providerId');
+    }
+    const review = await this.progressService.createReview(store.userId, {
+      targetType,
+      targetId,
+      rating: body.rating,
+      title: body.title,
+      comment: body.comment,
+    });
     set.status = 201;
     return { success: true, data: review };
   };

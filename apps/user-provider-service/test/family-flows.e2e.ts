@@ -417,6 +417,7 @@ const B = (
     lastName: 'Fam',
   })
 ).id;
+// V-W14-1: both children are asked for consent at creation; this suite is about family flows.
 check('self, A and B are three distinct profile ids', new Set([PS, A, B]).size === 3, { PS, A, B });
 r = await http('GET', '/profiles', parent.token);
 check(

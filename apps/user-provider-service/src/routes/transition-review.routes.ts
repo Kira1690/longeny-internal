@@ -97,7 +97,7 @@ const REVIEW_SHAPE: OpenApiFragment = {
  */
 export function createTransitionReviewRoutes(controller: TransitionReviewController) {
   return new Elysia({ prefix: '/profiles/:id/rro-state/transition-review' })
-    .onBeforeHandle(({ request, params }) => {
+    .onTransform(({ request, params }) => {
       requestCtx(request).auditProfileId = (params as { id: string }).id;
     })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))

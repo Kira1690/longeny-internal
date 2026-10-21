@@ -26,6 +26,7 @@ import {
   user_profiles,
   users,
 } from '../db/schema.js';
+import { gdprService } from '../gdpr/gdpr.service.js';
 import { lookupHash } from './lookup-hash.js';
 
 const logger = createLogger('user-service');
@@ -1243,8 +1244,12 @@ export class UserService {
     const reviewsData = await db.select().from(reviews).where(eq(reviews.user_id, userId));
     const savedData = await db.select().from(saved_items).where(eq(saved_items.user_id, userId));
     const rroData = await this.getProfileScopedDataForGdpr(userId);
+    // V-W14-1: every table of the registry, keyed by the account's profiles and ids.
+    const ctx = await gdprService.buildSubject(userId);
+    const registry = ctx ? await gdprService.exportLocal(ctx.subject) : {};
 
     return {
+      registry,
       user,
       profile,
       healthProfile,
@@ -1261,98 +1266,26 @@ export class UserService {
   }
 
   /**
-   * GDPR erasure for an account and everyone under it.
+   * GDPR erasure of the CORE database for an account and everyone under it (the service-to-service
+   * `DELETE /internal/gdpr/user-data/:userId`). Local only and without a certificate: the complete
+   * erasure across services is `GdprService.eraseAccount` (docs/37).
    *
-   * Two scopes, because the data has two shapes. Account-scoped tables hang off
-   * `users.id`. Profile-scoped tables hang off `profiles.id`, have no foreign
-   * keys back to the account and therefore never cascade — a dependent parent
-   * profile would otherwise keep their name, email, notes, encrypted DOB and
-   * phone after the only person who could ask for erasure had asked for it.
-   *
-   * Deleted, in child-before-parent order so no row is ever orphaned mid-erasure.
-   *
-   * KEPT DELIBERATELY:
-   *   - `phi_access_log` — an access record, not user content. Deleting it would
-   *     destroy the evidence that the erasure happened and who touched the data
-   *     before it. It holds ids, routes and timestamps, no names or health data.
-   *   - `caregiver_consent_audit` — the proof that consent was granted and
-   *     revoked lawfully. Both tables are append-only in the database (see
-   *     db/enforce-append-only.sql); an UPDATE or DELETE against either raises
-   *     `insufficient_privilege`, so this method must not touch them.
-   *   - the `users` row itself, anonymised rather than deleted: other services
-   *     (bookings, payments) reference it and have their own retention duties.
+   * Driven by the registry (`gdpr/registry.ts`), which lists EVERY table and says what happens to
+   * it. Since V-W14-1 that includes the Week 6 to 13 tables (care teams, plans, tasks, notes,
+   * check-ins, red flags, outcomes, domain rows, goals, consent verification ...). In short:
+   *   - profile- and account-keyed rows are deleted, children before parents; append-only tables
+   *     (notes, check-ins, red flags ...) through the privileged function, never by dropping triggers;
+   *   - `phi_access_log`, `caregiver_consent_audit`, `consent_verification_audit`, `care_team_audit`
+   *     are KEPT as evidence (the IP address and user agent of the access log are blanked);
+   *   - the `users` row is anonymised, not deleted, and its login link (`auth_id`) is replaced.
    */
   async deleteAllUserData(userId: string) {
-    const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-
-    if (!user) {
-      throw new NotFoundError('User', userId);
-    }
-
-    const profileIds = await this.accountProfileIds(userId);
-
-    await db.transaction(async (tx) => {
-      await tx
-        .update(users)
-        .set({
-          email: `deleted_${userId}@erased.longeny.com`,
-          first_name: 'Deleted',
-          last_name: 'User',
-          phone_encrypted: null,
-          phone_hash: null,
-          avatar_url: null,
-          date_of_birth_encrypted: null,
-          status: 'deactivated',
-          updated_at: new Date(),
-        })
-        .where(eq(users.id, userId));
-
-      // ── Profile-scoped, child first ──
-      if (profileIds.length > 0) {
-        // Bodies and subjects of parent notifications are content, not audit.
-        await tx.delete(notification_log).where(inArray(notification_log.profile_id, profileIds));
-        await tx
-          .delete(notification_targets)
-          .where(inArray(notification_targets.profile_id, profileIds));
-        await tx.delete(rro_transition).where(inArray(rro_transition.profile_id, profileIds));
-        await tx.delete(rro_state).where(inArray(rro_state.profile_id, profileIds));
-        await tx.delete(caregiver_consent).where(inArray(caregiver_consent.profile_id, profileIds));
-
-        // Health data written while acting as a dependent profile. These rows
-        // are also matched by user_id below, but `user_id` on them is not
-        // consistent — routes that read the JWT store the auth_id there while
-        // service-side writes store users.id (see db/backfill-profile-ids.ts),
-        // so the profile scope is what actually guarantees they all go.
-        await tx.delete(habit_checkins).where(inArray(habit_checkins.profile_id, profileIds));
-        await tx.delete(habits).where(inArray(habits.profile_id, profileIds));
-        await tx.delete(goals).where(inArray(goals.profile_id, profileIds));
-        await tx.delete(progress_entries).where(inArray(progress_entries.profile_id, profileIds));
-        await tx.delete(health_profiles).where(inArray(health_profiles.profile_id, profileIds));
-        await tx.delete(onboarding_state).where(inArray(onboarding_state.profile_id, profileIds));
-
-        // The profiles themselves last: everything above pointed at them.
-        await tx.delete(profiles).where(inArray(profiles.id, profileIds));
-      }
-
-      // ── Account-scoped ──
-      await tx.delete(user_profiles).where(eq(user_profiles.user_id, userId));
-      await tx.delete(health_profiles).where(eq(health_profiles.user_id, userId));
-      await tx.delete(onboarding_state).where(eq(onboarding_state.user_id, userId));
-      await tx.delete(user_preferences).where(eq(user_preferences.user_id, userId));
-      await tx.delete(progress_entries).where(eq(progress_entries.user_id, userId));
-      await tx.delete(habit_checkins).where(eq(habit_checkins.user_id, userId));
-      await tx.delete(habits).where(eq(habits.user_id, userId));
-      await tx.delete(goals).where(eq(goals.user_id, userId));
-      await tx.delete(achievements).where(eq(achievements.user_id, userId));
-      await tx.delete(reviews).where(eq(reviews.user_id, userId));
-      await tx.delete(saved_items).where(eq(saved_items.user_id, userId));
-    });
-
+    const result = await gdprService.eraseLocal(userId);
     logger.info(
-      { userId, profilesErased: profileIds.length },
+      { userId, profilesErased: result.profiles_erased },
       'GDPR erasure completed for account and its profiles',
     );
-    return { success: true };
+    return { success: true, ...result };
   }
 
   async getUserByIdPublic(userId: string) {

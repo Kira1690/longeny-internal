@@ -8,6 +8,7 @@ import type { CareTrackingController } from '../controllers/care-tracking.contro
 import type { CaseDetailController } from '../controllers/case-detail.controller.js';
 import type { ConsentVerificationController } from '../controllers/consent-verification.controller.js';
 import type { DashboardController } from '../controllers/dashboard.controller.js';
+import type { GdprController } from '../controllers/gdpr.controller.js';
 import type { HealthMapController } from '../controllers/health-map.controller.js';
 import type { InternalController } from '../controllers/internal.controller.js';
 import type { MarketplaceController } from '../controllers/marketplace.controller.js';
@@ -37,6 +38,11 @@ import {
   createConsentVerificationRoutes,
 } from './consent-verification.routes.js';
 import { createDashboardRoutes } from './dashboard.routes.js';
+import {
+  createGdprAdminRoutes,
+  createGdprInternalRoutes,
+  createGdprUserRoutes,
+} from './gdpr.routes.js';
 import { createHealthMapRoutes } from './health-map.routes.js';
 import { createInternalRoutes } from './internal.routes.js';
 import { createMarketplaceRoutes } from './marketplace.routes.js';
@@ -72,6 +78,7 @@ interface Controllers {
   outcomesReporting: OutcomesReportingController;
   adminConsole: AdminConsoleController;
   consentVerification: ConsentVerificationController;
+  gdpr: GdprController;
   /** The service itself, for middleware that must re-check ownership. */
   profileService: ProfileService;
 }
@@ -79,6 +86,9 @@ interface Controllers {
 export function buildRoutes(controllers: Controllers) {
   return new Elysia()
     .use(createUserRoutes(controllers.user, controllers.profileService))
+    .use(createGdprUserRoutes(controllers.gdpr))
+    .use(createGdprAdminRoutes(controllers.gdpr))
+    .use(createGdprInternalRoutes(controllers.gdpr))
     .use(createProviderRoutes(controllers.provider))
     .use(createMarketplaceRoutes(controllers.marketplace))
     .use(createAdminRoutes(controllers.admin))

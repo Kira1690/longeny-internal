@@ -10,7 +10,7 @@ import {
   sessions,
   user_roles,
 } from '../db/schema.js';
-import { anonymizeAuditLogs } from '../services/audit.service.js';
+import { gdprService } from '../gdpr/gdpr.service.js';
 import { getActiveConsents } from '../services/consent.service.js';
 import { verifyAccessToken } from '../services/token.service.js';
 
@@ -159,6 +159,8 @@ export async function handleGdprExport({ params }: any) {
         description: r.description,
         assignedAt: r.assigned_at,
       })),
+      // V-W14-1: every table of the registry.
+      registry: await gdprService.export(credentialId),
     },
   };
 }
@@ -182,26 +184,9 @@ export async function handleGdprDelete({ params }: any) {
     };
   }
 
-  const deletedSessions = await db
-    .delete(sessions)
-    .where(eq(sessions.credential_id, credentialId))
-    .returning();
-  const deletedOauth = await db
-    .delete(oauth_accounts)
-    .where(eq(oauth_accounts.credential_id, credentialId))
-    .returning();
-  const deletedConsents = await db
-    .delete(consents)
-    .where(eq(consents.credential_id, credentialId))
-    .returning();
-  const deletedRoles = await db
-    .delete(user_roles)
-    .where(eq(user_roles.credential_id, credentialId))
-    .returning();
-
-  const auditLogsAnonymized = await anonymizeAuditLogs(credentialId);
-
-  await db.delete(credentials).where(eq(credentials.id, credentialId));
+  const report = await gdprService.erase(credentialId);
+  const rows = (table: string) =>
+    report.tables.filter((t) => t.table === table).reduce((n, t) => n + t.rows, 0);
 
   return {
     success: true,
@@ -209,12 +194,13 @@ export async function handleGdprDelete({ params }: any) {
       message: 'User auth data deleted',
       deleted: true,
       details: {
-        sessionsDeleted: deletedSessions.length,
-        oauthAccountsDeleted: deletedOauth.length,
-        consentsDeleted: deletedConsents.length,
-        rolesDeleted: deletedRoles.length,
-        auditLogsAnonymized,
+        sessionsDeleted: rows('sessions'),
+        oauthAccountsDeleted: rows('oauth_accounts'),
+        consentsDeleted: rows('consents'),
+        rolesDeleted: rows('user_roles'),
+        auditLogsAnonymized: rows('audit_logs'),
       },
+      tables: report.tables,
     },
   };
 }

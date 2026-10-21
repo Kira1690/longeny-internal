@@ -102,7 +102,7 @@ const common = (extra: OpenApiFragment = {}): OpenApiFragment => ({
  */
 export function createRedFlagRoutes(controller: RedFlagController) {
   return new Elysia({ prefix: '/profiles/:id/red-flags' })
-    .onBeforeHandle(({ request, params }) => {
+    .onTransform(({ request, params }) => {
       requestCtx(request).auditProfileId = (params as { id: string }).id;
     })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))

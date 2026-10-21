@@ -53,6 +53,14 @@ const consentSettings = z
     CONSENT_LINK_BASE_URL: z.string().url().default('http://localhost:5173/consent'),
     CONSENT_PUBLIC_RATE_MAX: z.coerce.number().int().min(1).default(20),
     CONSENT_RESEND_RATE_MAX: z.coerce.number().int().min(1).default(5),
+    /**
+     * V-W14-1 (G141): request verified consent automatically when a dependent profile is created.
+     * Default on; "false" or "0" turns it off (existing profiles are never backfilled either way).
+     */
+    CONSENT_AUTO_REQUEST: z
+      .string()
+      .default('true')
+      .transform((v) => !['false', '0', 'off'].includes(v.toLowerCase())),
   })
   .parse(Bun.env);
 

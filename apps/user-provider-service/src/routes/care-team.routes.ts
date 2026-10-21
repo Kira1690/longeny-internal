@@ -31,6 +31,11 @@ const MEMBER_ROW_SHAPE: OpenApiFragment = {
     is_lead: { type: 'boolean' },
     status: { type: 'string', enum: ['pending_consent', 'active', 'removed'] },
     consent_id: { type: 'string', format: 'uuid', nullable: true },
+    consent_basis: {
+      type: 'string',
+      enum: ['caregiver_consent', 'verified_consent'],
+      description: 'What consent_id points at',
+    },
     added_by: { type: 'string', format: 'uuid' },
     removed_by: { type: 'string', format: 'uuid', nullable: true },
     removed_at: { type: 'string', format: 'date-time', nullable: true },
@@ -342,7 +347,7 @@ export function createCareTeamRoutes(controller: CareTeamController) {
         tags: TAGS,
         summary: 'Confirm a proposed member (account owner)',
         description:
-          'Only the account that owns the profile. Moves the member to `active`, records a `care_coordination` caregiver consent granted by the owner and stores its id in `consent_id`. This is the owner’s own word until verified consent ships; the same column will then point at a patient-confirmed consent.',
+          'Only the account that owns the profile. Moves the member to `active`, stores the basis in `consent_id` and `consent_basis`. Where the patient’s consent is already `verified` (their own word by email, or a guardian attestation) the seat rests on that verification (`consent_basis: verified_consent`, `consent_id` = the verification id) and no new row is written; otherwise the owner’s own word is recorded as a `care_coordination` caregiver consent (`consent_basis: caregiver_consent`). Seats confirmed before this change are not re-pointed.',
         ...bearer,
         ...memberParams,
         responses: {

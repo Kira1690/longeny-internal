@@ -17,18 +17,22 @@
  *   AUTH_URL=http://localhost:3281 TEST_BASE_URL=http://localhost:3282 \
  *     bun run apps/user-provider-service/test/admin-console.e2e.ts
  */
+import { resolve } from 'node:path';
 import {
   http,
   AUTH,
   type Json,
+  PASSWORD,
   RUN,
   UP,
   assignRoles,
+  authHttp,
   check,
   clearRateLimit,
   createProfile,
   expectRevoked,
   finish,
+  loginFull,
   loginSuperAdmin,
   makeAdmin,
   makeProvider,
@@ -1058,5 +1062,109 @@ check(
   crossRoute.status,
 );
 await clearRateLimit('admin-console', admin2.credentialId);
+
+// ── 7. Suspending a user ends the account for real (G181, V-W14-2) ──────────────
+section('7. PATCH /admin/users/:id/status disables the sign-in credential (G181)');
+{
+  const victim = await register('victim', 'acon');
+  const session = await loginFull(victim.email, PASSWORD); // a second, live session with a refresh token
+  const rowOf = async () =>
+    (
+      await sql`SELECT id::text AS id, status::text AS status FROM users WHERE auth_id = ${victim.credentialId}::uuid`
+    )[0] as Json;
+  const row = await rowOf();
+  const setStatus = (status: string, reason?: string, base = UP) =>
+    http('PATCH', `/admin/users/${row.id}/status`, admin.token, { status, reason }, base);
+  const actions = async () =>
+    Number(
+      (await sql`SELECT count(*)::int AS n FROM admin_actions WHERE target_id = ${row.id}::uuid`)[0]
+        ?.n,
+    );
+
+  check(
+    'before: the old token works and login works',
+    (await http('GET', '/profiles', victim.token)).status === 200 &&
+      (await authHttp('POST', '/auth/login', null, { email: victim.email, password: PASSWORD }))
+        .status === 200,
+  );
+
+  let r = await setStatus('suspended', 'g181 e2e');
+  check('suspend -> 200', r.status === 200 && r.body?.data?.status === 'suspended', r);
+  check('the users row says suspended', (await rowOf()).status === 'suspended');
+  r = await http('GET', '/profiles', victim.token);
+  check('the access token held before the suspension is refused (401)', r.status === 401, r.status);
+  r = await http('GET', '/profiles', session.accessToken);
+  check('so is the token of the second session (401)', r.status === 401, r.status);
+  r = await authHttp('POST', '/auth/refresh', null, { refreshToken: session.refreshToken });
+  check('the refresh token is refused', r.status === 401 || r.status === 403, r.status);
+  r = await authHttp('POST', '/auth/login', null, { email: victim.email, password: PASSWORD });
+  check('login is refused while suspended', r.status === 401 || r.status === 403, r);
+
+  r = await setStatus('deactivated', 'g181 e2e');
+  check('deactivate -> 200', r.status === 200 && r.body?.data?.status === 'deactivated', r);
+  r = await authHttp('POST', '/auth/login', null, { email: victim.email, password: PASSWORD });
+  check('login is refused while deactivated', r.status === 401 || r.status === 403, r);
+
+  r = await setStatus('active', 'g181 e2e');
+  check('reactivate -> 200', r.status === 200 && r.body?.data?.status === 'active', r);
+  // Disabling invalidates every token issued up to the end of the current second
+  // (includeCurrentSecond), so a token minted in that same second would be refused too. A person
+  // cannot reactivate and sign in within a second; the test waits it out.
+  await Bun.sleep(2100);
+  r = await authHttp('POST', '/auth/login', null, { email: victim.email, password: PASSWORD });
+  check('login works again after reactivation', r.status === 200, r);
+  const fresh = r.body?.data?.accessToken as string;
+  check('and the new token works', (await http('GET', '/profiles', fresh)).status === 200);
+  check(
+    'the old pre-suspension token stays dead (tokens are not resurrected)',
+    (await http('GET', '/profiles', victim.token)).status === 401,
+  );
+
+  // `inactive` is a profile state: it must not touch the credential.
+  r = await setStatus('inactive');
+  check('inactive -> 200', r.status === 200, r);
+  r = await authHttp('POST', '/auth/login', null, { email: victim.email, password: PASSWORD });
+  check('inactive does not disable login', r.status === 200, r.status);
+  r = await setStatus('active');
+  check('back to active -> 200', r.status === 200, r);
+
+  // Fail closed: a user-provider whose auth service is unreachable must not report a suspension.
+  const REPO = resolve(import.meta.dir, '../../..');
+  const deadPort = 3398;
+  const ownPort = 3397;
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
+  const own = Bun.spawn(['bun', 'src/index.ts'], {
+    cwd: resolve(REPO, 'apps/user-provider-service'),
+    env: {
+      ...env,
+      USER_PROVIDER_SERVICE_PORT: String(ownPort),
+      AUTH_SERVICE_URL: `http://127.0.0.1:${deadPort}`,
+    },
+    stdout: 'ignore',
+    stderr: 'ignore',
+  });
+  try {
+    let up = false;
+    for (let i = 0; i < 40 && !up; i++) {
+      await Bun.sleep(500);
+      up = Boolean((await fetch(`http://localhost:${ownPort}/health`).catch(() => null))?.ok);
+    }
+    check('own user-provider with an unreachable auth service is healthy', up);
+    const before = await actions();
+    r = await setStatus('suspended', 'g181 fail closed', `http://localhost:${ownPort}`);
+    check(
+      'auth unreachable: suspend is refused with 503, not reported as done',
+      r.status === 503,
+      r,
+    );
+    check('and the users row is unchanged', (await rowOf()).status === 'active');
+    check('and no admin action was recorded for the failed change', (await actions()) === before);
+    r = await authHttp('POST', '/auth/login', null, { email: victim.email, password: PASSWORD });
+    check('and the account still signs in (nothing half-applied)', r.status === 200, r.status);
+  } finally {
+    own.kill();
+  }
+}
 
 await finish();

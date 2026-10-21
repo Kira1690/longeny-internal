@@ -1,6 +1,7 @@
 import { verifyHmac } from '@longeny/middleware';
 import Elysia from 'elysia';
 import { config } from '../config/index.js';
+import { handleSetCredentialStatus } from '../controllers/account-status.controller.js';
 import {
   handleGdprDelete,
   handleGdprExport,
@@ -118,6 +119,56 @@ const internalRoutes = new Elysia({ prefix: '/internal' })
             },
           },
         }),
+        ...hmacErrors,
+      },
+    },
+  })
+
+  .put('/auth/credentials/:credentialId/status', handleSetCredentialStatus, {
+    detail: {
+      tags: TAGS,
+      summary: 'Suspend, deactivate or re-enable an account',
+      description:
+        'Called by user-provider when an admin changes a user’s status. `suspended` and ' +
+        '`deactivated` refuse login, refresh and Google sign-in, end every session and invalidate ' +
+        'every access token already issued, so the account is locked out at once. `active` ' +
+        'restores it. Idempotent. Unknown credential: 404.',
+      parameters: [
+        ...hmacHeaders,
+        {
+          name: 'credentialId',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+          description: 'Credential id (the JWT `sub`)',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['status'],
+              properties: {
+                status: { type: 'string', enum: ['active', 'suspended', 'deactivated'] },
+                reason: { type: 'string', maxLength: 500 },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        200: okDoc('Status applied', {
+          type: 'object',
+          properties: {
+            credentialId: { type: 'string', format: 'uuid' },
+            previousStatus: { type: 'string' },
+            status: { type: 'string' },
+          },
+        }),
+        400: errorDoc('Malformed id or status', 'BAD_REQUEST'),
+        404: errorDoc('No such credential', 'NOT_FOUND'),
         ...hmacErrors,
       },
     },

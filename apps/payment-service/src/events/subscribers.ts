@@ -151,64 +151,29 @@ async function handleBookingCancelled(event: EventEnvelope<BookingCancelledPaylo
 }
 
 /**
- * Handle user.gdpr.erasure.requested: Anonymize payment data with 7-year retention.
+ * Handle user.gdpr.erasure.requested.
+ *
+ * V-W14-1: the event is published when the erasure is REQUESTED, which starts a 30 day grace period
+ * the account holder can cancel. It used to anonymise and cancel subscriptions on receipt (with a
+ * payload the publisher never sent). Doing that here would defeat the grace period, so the handler
+ * only records the event; the erasure runs from user-provider's orchestrator (POST
+ * /internal/gdpr/erase on this service) after the grace period.
  */
 async function handleGdprErasure(event: EventEnvelope<GdprErasurePayload>) {
-  const { userId, requestId } = event.payload;
-
-  // Idempotency check
   const [existing] = await db
     .select()
     .from(processed_events)
     .where(eq(processed_events.event_id, event.correlationId))
     .limit(1);
-
-  if (existing) {
-    logger.debug({ eventId: event.correlationId }, 'GDPR event already processed, skipping');
-    return;
-  }
-
-  logger.info({ userId, requestId }, 'Handling GDPR erasure request');
-
-  try {
-    const sevenYearsAgo = new Date();
-    sevenYearsAgo.setFullYear(sevenYearsAgo.getFullYear() - 7);
-
-    // Anonymize orders older than 7 years - remove PII notes/metadata
-    await db
-      .update(orders)
-      .set({
-        notes: null,
-        metadata: null,
-        updated_at: new Date(),
-      })
-      .where(and(eq(orders.user_id, userId), lt(orders.created_at, sevenYearsAgo)));
-
-    // Delete gateway customer record (removes Stripe link)
-    await db.delete(gateway_customers).where(eq(gateway_customers.user_id, userId));
-
-    // Mark subscriptions as cancelled
-    await db
-      .update(subscriptions)
-      .set({
-        status: 'cancelled',
-        cancelled_at: new Date(),
-        cancellation_reason: 'GDPR erasure',
-        updated_at: new Date(),
-      })
-      .where(and(eq(subscriptions.user_id, userId), not(eq(subscriptions.status, 'cancelled'))));
-
-    // Mark event as processed
-    await db.insert(processed_events).values({
-      event_id: event.correlationId,
-      event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
-    });
-
-    logger.info({ userId }, 'GDPR erasure completed for payment data');
-  } catch (error) {
-    logger.error({ userId, requestId, error }, 'Failed to process GDPR erasure');
-    throw error;
-  }
+  if (existing) return;
+  logger.info(
+    { requestId: event.payload.requestId },
+    'GDPR erasure requested; nothing erased until the grace period ends',
+  );
+  await db.insert(processed_events).values({
+    event_id: event.correlationId,
+    event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
+  });
 }
 
 export function registerSubscribers() {

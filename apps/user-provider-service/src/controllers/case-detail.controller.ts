@@ -1,5 +1,5 @@
 import { BadRequestError } from '@longeny/errors';
-import type { RequestContext } from '@longeny/middleware';
+import { type RequestContext, clientAddress } from '@longeny/middleware';
 import { caseDetailQuerySchema } from '@longeny/validators';
 import type { CaseDetailService } from '../services/case-detail.service.js';
 
@@ -37,10 +37,7 @@ export class CaseDetailController {
       parsed.data,
       {
         path: url.pathname,
-        ip:
-          request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-          request.headers.get('X-Real-IP') ||
-          null,
+        ip: clientAddress(request),
         userAgent: request.headers.get('User-Agent'),
         correlationId: request.headers.get('X-Correlation-ID'),
         authorization: request.headers.get('Authorization'),

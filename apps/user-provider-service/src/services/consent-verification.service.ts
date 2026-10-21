@@ -2,8 +2,16 @@ import crypto from 'node:crypto';
 import { AppError, ConflictError, UnprocessableEntityError } from '@longeny/errors';
 import { createLogger, decrypt } from '@longeny/utils';
 import { and, desc, eq, gt, sql } from 'drizzle-orm';
-import { MAX_MANUAL_RESENDS, VERIFIED_CONSENT_SCOPE } from '../config/consent-policy.js';
 import {
+  ATTESTATION_DECLARATION_VERSION,
+  type AttestationCategory,
+  MAX_MANUAL_RESENDS,
+  MINOR_ONLY_CATEGORIES,
+  VERIFIED_CONSENT_SCOPE,
+} from '../config/consent-policy.js';
+import {
+  ATTESTATION_CATEGORY_LABELS,
+  ATTESTATION_DECLARATION,
   GUARDIAN_EMAIL,
   LANDING,
   SCOPE_LABELS,
@@ -59,9 +67,9 @@ export interface ConsentScanResult {
 /**
  * ConsentVerificationService — a person's own word, by email (V-W13-4, CARRY-FORWARD A2).
  *
- * Part 1 of the verified-consent design: request, deliver, remind, expire, answer, withdraw, and
- * the state the rest of the platform gates on (`consent-state.ts`). It does NOT touch
- * `caregiver_consent` or `care_team_member.consent_id`; that re-pointing is part 2.
+ * Part 1: request, deliver, remind, expire, answer, withdraw, and the state the rest of the
+ * platform gates on (`consent-state.ts`). Part 2 (V-W14-1): guardian attestation here; the seat
+ * re-pointing lives in `care-team.service.ts` (`consent_basis`).
  *
  * Every write that changes a request is a guarded UPDATE (`WHERE status = 'pending' AND ...`), so
  * two clicks, a click racing the scan, or two scans cannot both win. The email is sent AFTER the
@@ -208,9 +216,137 @@ export class ConsentVerificationService {
     return {
       consent_status: state.status,
       blocks_ai_and_providers: state.blocks,
+      attestation_options: {
+        categories: Object.entries(ATTESTATION_CATEGORY_LABELS).map(([value, label]) => ({
+          value,
+          label,
+        })),
+        declaration: ATTESTATION_DECLARATION,
+      },
       current: rows[0] ? this.view(rows[0]) : null,
       history: rows.map((r) => this.view(r)),
     };
+  }
+
+  /**
+   * Guardian attestation (V-W14-1, G142): the account holder declares that this person can never
+   * answer an email. Account holder only, never for their own profile. The result is a `verified`
+   * row whose method is `guardian_attestation`, with the category, the reason and the declaration
+   * version, visible to the care team beside the status.
+   *
+   *  - a waiting request is converted in place (its link dies: token_hash becomes NULL);
+   *  - none, or an expired one, gets a new row;
+   *  - declined / revoked / already verified are refused: an attestation cannot override a refusal.
+   */
+  async attest(
+    authId: string,
+    profileId: string,
+    input: { category: AttestationCategory; reason: string; declaration: true },
+    now: Date = new Date(),
+  ) {
+    const { account, profile } = await this.profileService.assertOwnership(authId, profileId);
+    if (profile.is_self) {
+      throw new UnprocessableEntityError(
+        'The account holder’s own profile does not need a verification request',
+        'CONSENT_NOT_APPLICABLE',
+      );
+    }
+    const thresholdAge = thresholdFor(config.CONSENT_JURISDICTION);
+    let dob: string | null = null;
+    if (profile.date_of_birth_encrypted) {
+      try {
+        dob = decrypt(profile.date_of_birth_encrypted, this.encryptionKey);
+      } catch {
+        dob = null;
+      }
+    }
+    const { band, respondent } = classifyRespondent({
+      dateOfBirth: dob,
+      relation: profile.relation,
+      thresholdAge,
+      asOf: now,
+    });
+    if (MINOR_ONLY_CATEGORIES.has(input.category) && band === 'adult') {
+      throw new UnprocessableEntityError(
+        'This category applies to a minor; the person on this profile is an adult',
+        'ATTESTATION_CATEGORY_NOT_APPLICABLE',
+      );
+    }
+    const reason = input.reason.trim();
+
+    const row = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`consent-request:${profileId}`}, 0))`,
+      );
+      const [latest] = await tx
+        .select()
+        .from(consent_verification)
+        .where(eq(consent_verification.profile_id, profileId))
+        .orderBy(desc(consent_verification.created_at), desc(consent_verification.id))
+        .limit(1);
+      if (latest?.status === 'verified') {
+        throw new ConflictError('Consent is already verified', 'CONSENT_ALREADY_VERIFIED');
+      }
+      if (latest?.status === 'declined') {
+        throw new ConflictError('The person declined; the ask is over', 'CONSENT_DECLINED');
+      }
+      if (latest?.status === 'revoked') {
+        throw new ConflictError('The person withdrew their consent', 'CONSENT_REVOKED');
+      }
+      const fields = {
+        status: 'verified' as const,
+        verified_at: now,
+        token_hash: null,
+        revoke_token_hash: null,
+        verification_method: 'guardian_attestation' as const,
+        attestation_category: input.category,
+        attestation_reason: reason,
+        attestation_declaration_version: ATTESTATION_DECLARATION_VERSION,
+        updated_at: now,
+      };
+      let saved: Row;
+      let converted = false;
+      if (latest?.status === 'pending') {
+        const [u] = await tx
+          .update(consent_verification)
+          .set(fields)
+          .where(
+            and(eq(consent_verification.id, latest.id), eq(consent_verification.status, 'pending')),
+          )
+          .returning();
+        if (!u)
+          throw new ConflictError('The request changed; read it again', 'CONSENT_NOT_PENDING');
+        saved = u;
+        converted = true;
+      } else {
+        const [c] = await tx
+          .insert(consent_verification)
+          .values({
+            profile_id: profileId,
+            requester_user_id: account.id,
+            respondent,
+            recipient_email: null,
+            jurisdiction: config.CONSENT_JURISDICTION,
+            threshold_age: thresholdAge,
+            age_band: band,
+            scope: [...VERIFIED_CONSENT_SCOPE],
+            expires_at: now,
+            created_at: now,
+            ...fields,
+          })
+          .returning();
+        if (!c) throw new Error('could not record the attestation');
+        saved = c;
+      }
+      await this.audit(tx, saved, 'attested', 'requester', account.id, {
+        category: input.category,
+        declaration_version: ATTESTATION_DECLARATION_VERSION,
+        converted_pending_request: converted,
+        age_band: band,
+      });
+      return saved;
+    });
+    return this.view(row);
   }
 
   /** Exactly one manual re-send per request. The new link replaces the old one. */
@@ -247,7 +383,7 @@ export class ConsentVerificationService {
           eq(consent_verification.id, latest.id),
           eq(consent_verification.status, 'pending'),
           eq(consent_verification.resend_count, latest.resend_count),
-          eq(consent_verification.token_hash, latest.token_hash),
+          eq(consent_verification.token_hash, latest.token_hash as string),
         ),
       )
       .returning();
@@ -270,7 +406,7 @@ export class ConsentVerificationService {
         .where(
           and(
             eq(consent_verification.id, latest.id),
-            eq(consent_verification.token_hash, claimed.token_hash),
+            eq(consent_verification.token_hash, claimed.token_hash as string),
           ),
         );
       const [reverted] = await db
@@ -464,7 +600,7 @@ export class ConsentVerificationService {
             eq(consent_verification.id, v.id),
             eq(consent_verification.status, 'pending'),
             eq(consent_verification.reminders_sent, v.reminders_sent),
-            eq(consent_verification.token_hash, v.token_hash),
+            eq(consent_verification.token_hash, v.token_hash as string),
           ),
         )
         .returning();
@@ -495,7 +631,7 @@ export class ConsentVerificationService {
           .where(
             and(
               eq(consent_verification.id, v.id),
-              eq(consent_verification.token_hash, claimed.token_hash),
+              eq(consent_verification.token_hash, claimed.token_hash as string),
             ),
           );
         result.failed++;
@@ -602,6 +738,8 @@ export class ConsentVerificationService {
     loggedBody: string,
     at: Date,
   ): Promise<boolean> {
+    // An attestation has nobody to write to; nothing is ever sent for one.
+    if (!row.recipient_email) return false;
     const outcome = await this.mailer.send({ to: row.recipient_email, subject, text });
     try {
       await db.insert(notification_log).values({
@@ -619,7 +757,7 @@ export class ConsentVerificationService {
     }
     if (!outcome.delivered) {
       logger.warn(
-        { verificationId: row.id, to: maskEmail(row.recipient_email) },
+        { verificationId: row.id, to: maskEmail(row.recipient_email ?? '') },
         'Consent email not delivered',
       );
     }
@@ -651,7 +789,16 @@ export class ConsentVerificationService {
       profile_id: row.profile_id,
       status: row.status,
       respondent: row.respondent,
-      recipient_email_masked: maskEmail(row.recipient_email),
+      recipient_email_masked: row.recipient_email ? maskEmail(row.recipient_email) : null,
+      verification_method: row.verification_method,
+      attestation:
+        row.verification_method === 'guardian_attestation'
+          ? {
+              category: row.attestation_category,
+              reason: row.attestation_reason,
+              declaration_version: row.attestation_declaration_version,
+            }
+          : null,
       jurisdiction: row.jurisdiction,
       threshold_age: row.threshold_age,
       age_band: row.age_band,

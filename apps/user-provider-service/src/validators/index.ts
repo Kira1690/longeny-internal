@@ -5,6 +5,7 @@ import {
   RRO_STATES,
   RRO_TRANSITION_SOURCES,
 } from '@longeny/types';
+import { uuidSchema } from '@longeny/validators';
 import { z } from 'zod';
 import { careTeamRoleEnum } from '../db/schema.js';
 
@@ -309,6 +310,59 @@ export const resolveProfileSchema = z.object({
 
 const GOAL_STATUSES = ['pending', 'in_progress', 'completed', 'abandoned'] as const;
 
+// ── Progress: review and reminder write schemas (G182, V-W14-2) ──
+//
+// These five bodies had no schema, so an empty or malformed body reached the service as
+// undefined / Invalid Date and answered 500. A schema turns that into a 400 with field errors.
+
+const REVIEW_TARGET_TYPES = ['PROVIDER', 'PROGRAM', 'PRODUCT'] as const;
+const REMINDER_TYPES = ['habit', 'goal', 'wellness', 'custom'] as const;
+const isoInstant = z.string().datetime({ offset: true });
+
+/**
+ * POST /progress/reviews. The target is `targetType` + `targetId`; `providerId` is accepted as the
+ * shorthand for a provider (the field the older shared schema declared). The controller resolves
+ * the pair and answers 400 when neither is present.
+ */
+export const createReviewSchema = z.object({
+  targetType: z.enum(REVIEW_TARGET_TYPES).optional(),
+  targetId: uuidSchema.optional(),
+  providerId: uuidSchema.optional(),
+  rating: z.number().int().min(1).max(5),
+  title: z.string().max(200).optional(),
+  comment: z.string().max(2000).optional(),
+  bookingId: uuidSchema.optional(),
+});
+
+/** PUT /progress/reviews/:id: partial. */
+export const updateReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5).optional(),
+  title: z.string().max(200).optional(),
+  comment: z.string().max(2000).optional(),
+});
+
+/** POST /progress/reviews/:id/response */
+export const reviewResponseSchema = z.object({
+  responseText: z.string().trim().min(1).max(2000),
+});
+
+/** POST /progress/reminders */
+export const createReminderSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  message: z.string().max(2000).optional(),
+  reminderType: z.enum(REMINDER_TYPES),
+  relatedId: uuidSchema.optional(),
+  scheduledAt: isoInstant,
+});
+
+/** PUT /progress/reminders/:id: partial. */
+export const updateReminderSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  message: z.string().max(2000).optional(),
+  scheduledAt: isoInstant.optional(),
+  isActive: z.boolean().optional(),
+});
+
 /** PUT /progress/habits/:id — partial update; `id` comes from the path. */
 export const updateHabitSchema = z.object({
   name: z.string().min(1).max(200).trim().optional(),
@@ -601,3 +655,32 @@ export const consentTokenSchema = z.object({ token: z.string().min(1).max(400) }
 
 /** POST /internal/consent-scan — `asOf` is the test clock; it exists only on this HMAC route. */
 export const consentScanSchema = z.object({ asOf: z.string().datetime().optional() }).strict();
+
+// ── GDPR (V-W14-1) ──
+
+/** Body of the signed internal erasure-scan call. `asOf` and `userId` exist for tests and operator replays. */
+export const gdprErasureScanSchema = z
+  .object({ asOf: z.string().datetime().optional(), userId: z.string().uuid().optional() })
+  .strict();
+
+/** Body of the signed internal immediate erase. */
+export const gdprInternalEraseSchema = z
+  .object({ executed_by: z.enum(['subject', 'admin', 'system']).default('system') })
+  .strict();
+
+/** Admin erasure of another account: schedule it (default) or run it now. */
+export const adminGdprEraseSchema = z
+  .object({
+    immediate: z.boolean().default(false),
+    reason: z.string().trim().min(10).max(500),
+  })
+  .strict();
+
+/** Guardian attestation (V-W14-1): a closed category, a real reason, an explicit declaration. */
+export const consentAttestSchema = z
+  .object({
+    category: z.enum(['minor_no_email', 'incapacity', 'deceased_guardian', 'other_cannot_respond']),
+    reason: z.string().trim().min(20).max(1000),
+    declaration: z.literal(true),
+  })
+  .strict();

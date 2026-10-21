@@ -1,5 +1,5 @@
 import { BadRequestError } from '@longeny/errors';
-import type { RequestContext } from '@longeny/middleware';
+import { type RequestContext, clientAddress } from '@longeny/middleware';
 import {
   adherenceReportQuerySchema,
   adminOutcomesQuerySchema,
@@ -31,10 +31,7 @@ export class OutcomesReportingController {
   private static info(request: Request): ReportRequestInfo {
     return {
       path: new URL(request.url).pathname,
-      ip:
-        request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-        request.headers.get('X-Real-IP') ||
-        null,
+      ip: clientAddress(request),
       userAgent: request.headers.get('User-Agent'),
       correlationId: request.headers.get('X-Correlation-ID'),
     };

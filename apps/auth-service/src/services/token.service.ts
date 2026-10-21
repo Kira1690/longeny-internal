@@ -154,6 +154,12 @@ export async function rotateRefreshToken(
     .where(eq(credentials.id, session.credential_id))
     .limit(1);
 
+  // A suspended or deactivated account cannot mint new tokens from a refresh token it already
+  // holds (V-W14-2): login refuses the account, so refresh must too.
+  if (credential && (credential.status === 'suspended' || credential.status === 'deactivated')) {
+    throw new UnauthorizedError('Account is disabled');
+  }
+
   const identity = await resolveIdentity(session.credential_id);
 
   return generateTokenPair(session.credential_id, credential.email, identity, ipAddress, userAgent);
@@ -164,7 +170,14 @@ export async function rotateRefreshToken(
  */
 export async function blacklistAccessToken(accessToken: string): Promise<void> {
   try {
-    const decoded = jwt.decode(accessToken) as jwt.JwtPayload | null;
+    // The signature is verified (expiry ignored: a token that just expired has nothing left to
+    // revoke, but that is not for this check to decide). The route is public, and `jwt.decode`
+    // trusts whatever the caller typed: anyone who knew a victim's `jti` could sign them out by
+    // posting a made-up token carrying it (found by the route matrix, V-W14-2).
+    const decoded = jwt.verify(accessToken, config.JWT_ACCESS_SECRET, {
+      algorithms: ['HS256'],
+      ignoreExpiration: true,
+    }) as jwt.JwtPayload;
     if (!decoded?.exp || !decoded?.jti) return;
 
     const remainingSeconds = decoded.exp - Math.floor(Date.now() / 1000);
@@ -172,7 +185,7 @@ export async function blacklistAccessToken(accessToken: string): Promise<void> {
       await redis.set(`blacklist:${decoded.jti}`, '1', 'EX', remainingSeconds);
     }
   } catch {
-    // If token can't be decoded, nothing to blacklist
+    // Not a token this service signed: nothing to blacklist
   }
 }
 
@@ -202,10 +215,20 @@ export async function isTokenBlacklisted(
  * Invalidate all tokens for a user issued before now (used by logout-all).
  * TTL matches JWT_ACCESS_EXPIRY so the key auto-clears once all tokens expire.
  */
-export async function invalidateAllUserTokens(userId: string): Promise<void> {
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  // TTL = access token lifetime (15 min = 900s) — no valid token can be older than this
-  await redis.set(`user_invalidated_before:${userId}`, String(nowSeconds), 'EX', 900);
+export async function invalidateAllUserTokens(
+  userId: string,
+  options: { includeCurrentSecond?: boolean } = {},
+): Promise<void> {
+  // Tokens carry `iat` in whole seconds and a token is revoked when `iat < invalidated_before`, so a
+  // token minted in the very second of the call survives an exclusive cut. Disabling an account
+  // sets `includeCurrentSecond`: login and refresh are already refused by then, so nothing
+  // legitimate can have been minted in that second, and every token that exists is revoked.
+  const nowSeconds = Math.floor(Date.now() / 1000) + (options.includeCurrentSecond ? 1 : 0);
+  // TTL = the configured access token lifetime (never below 15 min): no valid token can be older
+  // than this. It was a literal 900, so raising JWT_ACCESS_EXPIRY would have let a logged-out
+  // token come back to life after 15 minutes (V-W14-2).
+  const ttl = Math.max(900, parseDuration(config.JWT_ACCESS_EXPIRY));
+  await redis.set(`user_invalidated_before:${userId}`, String(nowSeconds), 'EX', ttl);
 }
 
 /**
@@ -252,7 +275,9 @@ export async function getActiveSessions(credentialId: string) {
 export async function verifyAccessToken(
   token: string,
 ): Promise<AccessTokenPayload & { iat: number; exp: number }> {
-  const decoded = jwt.verify(token, config.JWT_ACCESS_SECRET) as AccessTokenPayload & {
+  const decoded = jwt.verify(token, config.JWT_ACCESS_SECRET, {
+    algorithms: ['HS256'],
+  }) as AccessTokenPayload & {
     iat: number;
     exp: number;
   };

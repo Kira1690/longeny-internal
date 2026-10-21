@@ -18,9 +18,12 @@ import { db } from '../db/index.js';
  *   revoked         the person withdrew an agreement they had given                  YES
  *
  * `not_requested` and `self_attested` do NOT block: that is the rule that keeps every profile
- * created before verified consent existed working. A profile only becomes blocked when someone
- * starts a request, which is the account holder's choice (part 2 may change the default for NEW
- * profiles; see G141).
+ * created before verified consent existed working. A profile only becomes blocked when a request
+ * exists. Since V-W14-1 a request is made AUTOMATICALLY when a dependent is created (G141), so
+ * blocking is the default for NEW profiles; profiles that already exist stay opt-in until their
+ * account holder, or a lead, asks (no backfill).
+ *
+ * Self profiles stay `not_required`: the holder is the subject (docs/32, G183).
  *
  * "Blocks" means: no AI analysis of the profile's data and no provider-facing surface. The account
  * holder's own surfaces stay open and carry `consent_status` as a label.
@@ -40,6 +43,14 @@ export interface ConsentState {
   blocks: boolean;
   /** The newest consent_verification id, or null when there is none. */
   verification_id: string | null;
+  /**
+   * How the newest request was answered (V-W14-1): `verified_email` (the person, or their guardian,
+   * used the link) or `guardian_attestation` (the account holder declared the person can never
+   * answer). Null when there is no request.
+   */
+  verification_method: string | null;
+  /** The account holder's stated category and reason, for an attestation; null otherwise. */
+  attestation: { category: string; reason: string } | null;
 }
 
 const BLOCKING: ReadonlySet<ConsentStatus> = new Set(['pending', 'declined', 'expired', 'revoked']);
@@ -64,12 +75,14 @@ export async function consentStatesFor(
     sql`, `,
   );
   const rows = (await conn.execute(sql`
-    SELECT p.id, p.is_self, v.id AS vid, v.status,
+    SELECT p.id, p.is_self, v.id AS vid, v.status, v.method, v.att_category, v.att_reason,
            EXISTS (SELECT 1 FROM caregiver_consent c
                     WHERE c.profile_id = p.id AND c.status = 'granted') AS attested
       FROM profiles p
       LEFT JOIN LATERAL (
-        SELECT cv.id, cv.status FROM consent_verification cv
+        SELECT cv.id, cv.status, cv.verification_method AS method,
+               cv.attestation_category AS att_category, cv.attestation_reason AS att_reason
+          FROM consent_verification cv
          WHERE cv.profile_id = p.id ORDER BY cv.created_at DESC, cv.id DESC LIMIT 1
       ) v ON true
      WHERE p.id IN (${ids})
@@ -78,6 +91,9 @@ export async function consentStatesFor(
     is_self: boolean;
     vid: string | null;
     status: string | null;
+    method: string | null;
+    att_category: string | null;
+    att_reason: string | null;
     attested: boolean;
   }>;
   for (const r of rows) {
@@ -85,14 +101,31 @@ export async function consentStatesFor(
     if (r.status) status = r.status as ConsentStatus;
     else if (r.is_self) status = 'not_required';
     else status = r.attested ? 'self_attested' : 'not_requested';
-    out.set(r.id, { status, blocks: statusBlocks(status), verification_id: r.vid });
+    out.set(r.id, {
+      status,
+      blocks: statusBlocks(status),
+      verification_id: r.vid,
+      verification_method: r.method,
+      attestation:
+        r.method === 'guardian_attestation' && r.att_category && r.att_reason
+          ? { category: r.att_category, reason: r.att_reason }
+          : null,
+    });
   }
   return out;
 }
 
 export async function consentStateFor(profileId: string, conn: Conn = db): Promise<ConsentState> {
   const map = await consentStatesFor([profileId], conn);
-  return map.get(profileId) ?? { status: 'not_requested', blocks: false, verification_id: null };
+  return (
+    map.get(profileId) ?? {
+      status: 'not_requested',
+      blocks: false,
+      verification_id: null,
+      verification_method: null,
+      attestation: null,
+    }
+  );
 }
 
 /**

@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { config } from '../config/index.js';
 import { db } from './index.js';
 import { credentials, permissions, role_permissions, roles, user_roles } from './schema.js';
+import { testCredentialsAllowed } from './seed-guard.js';
 
 // ─────────────────────────────────────────────────────────────
 // Permission definitions
@@ -478,6 +479,14 @@ const DEV_SUPER_ADMIN_PASSWORD = 'SuperAdmin123!@#';
  * the caller gates this on NODE_ENV.
  */
 async function seedTestCredentials(roleMap: Record<string, string>) {
+  // Second lock (the caller already checks NODE_ENV): this function can never create the accounts
+  // outside development and test, whoever calls it, and never with a published default password.
+  if (!testCredentialsAllowed(config.NODE_ENV)) {
+    throw new Error(
+      `Refusing to seed test credentials: NODE_ENV=${config.NODE_ENV} (they exist only in development and test)`,
+    );
+  }
+
   const targets = [
     {
       label: 'admin',
@@ -596,7 +605,7 @@ async function main() {
   }
   console.log(`  Created ${mappingCount} role-permission mappings`);
 
-  if (config.NODE_ENV === 'development' || config.NODE_ENV === 'test') {
+  if (testCredentialsAllowed(config.NODE_ENV)) {
     await seedTestCredentials(roleMap);
   } else {
     console.log(`Skipping test credentials: NODE_ENV=${config.NODE_ENV}.`);

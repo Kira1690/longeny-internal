@@ -1,5 +1,10 @@
-import { BadRequestError, NotFoundError } from '@longeny/errors';
-import { buildPaginationMeta, createLogger } from '@longeny/utils';
+import { AppError, BadRequestError, NotFoundError } from '@longeny/errors';
+import {
+  ServiceCallError,
+  buildPaginationMeta,
+  createLogger,
+  createServiceClient,
+} from '@longeny/utils';
 import {
   type InferSelectModel,
   type SQL,
@@ -14,6 +19,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
+import { config } from '../config/index.js';
 import { db } from '../db/index.js';
 import {
   admin_actions,
@@ -29,6 +35,52 @@ import {
 } from '../db/schema.js';
 
 const logger = createLogger('admin-service');
+
+/**
+ * The credential status the auth service must hold for a user status, or null when the auth side
+ * need not change. `suspended` and `deactivated` end the account's access; anything else restores
+ * it, but only when the account was previously disabled (an `inactive` <-> `active` move is a
+ * profile state and never touched the credential).
+ */
+function credentialStatusFor(
+  previous: string,
+  next: string,
+): 'active' | 'suspended' | 'deactivated' | null {
+  if (next === 'suspended' || next === 'deactivated') return next;
+  if (previous === 'suspended' || previous === 'deactivated') return 'active';
+  return null;
+}
+
+async function syncCredentialStatus(
+  authId: string,
+  previous: string,
+  next: string,
+  reason: string | undefined,
+): Promise<void> {
+  const target = credentialStatusFor(previous, next);
+  if (!target) return;
+  const authClient = createServiceClient(
+    'user-provider-service',
+    config.AUTH_SERVICE_URL,
+    config.HMAC_SECRET,
+  );
+  try {
+    await authClient.put(`/internal/auth/credentials/${authId}/status`, { status: target, reason });
+  } catch (error) {
+    if (error instanceof ServiceCallError) {
+      logger.error(
+        { authId, target, authStatus: error.status },
+        'Auth service refused the credential status change',
+      );
+      throw new AppError(
+        'The account status could not be applied to the sign-in service; nothing was changed',
+        502,
+        'AUTH_STATUS_SYNC_FAILED',
+      );
+    }
+    throw error; // unreachable upstream: the error handler answers 503 UPSTREAM_UNAVAILABLE
+  }
+}
 
 /**
  * Sortable columns, whitelisted per resource.
@@ -384,6 +436,13 @@ export class AdminService {
         reason,
         details: { previousStatus: user.status, newStatus: status },
       });
+
+      // G181 (V-W14-2): the credential is what login, refresh and every access token check, so
+      // the account is not really suspended until the auth service says so. The call runs inside
+      // this transaction and FAILS CLOSED: if the auth service cannot be told, the status row and
+      // the audit row roll back and the admin gets an error (502 when auth refused, 503 when it
+      // could not be reached), never a success for an account that still logs in.
+      await syncCredentialStatus(user.auth_id, user.status, status, reason);
 
       return result;
     });

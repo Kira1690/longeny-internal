@@ -4,15 +4,7 @@ import { createLogger } from '@longeny/utils';
 import { eq } from 'drizzle-orm';
 import { redisUrl } from '../config/index.js';
 import { db } from '../db/index.js';
-import {
-  consents,
-  credentials,
-  oauth_accounts,
-  processed_events,
-  sessions,
-  user_roles,
-} from '../db/schema.js';
-import { anonymizeAuditLogs } from '../services/audit.service.js';
+import { processed_events } from '../db/schema.js';
 
 const logger = createLogger('auth-service:subscribers');
 
@@ -21,62 +13,30 @@ let consumer: EventConsumer;
 export function initSubscribers(_: unknown): EventConsumer {
   consumer = new EventConsumer(redisUrl, 'auth-service');
 
-  // Handle GDPR erasure requests
-  consumer.on<{ credentialId: string; userId: string }>(
+  // Handle GDPR erasure requests.
+  // V-W14-1: the event is published when the erasure is REQUESTED, which starts a 30 day grace
+  // period the account holder can cancel. It used to delete the credential on receipt (with a
+  // payload the publisher never sent, so it deleted nothing). Erasing here would defeat the grace
+  // period, so the handler only records the event; the erasure runs from user-provider's
+  // orchestrator (DELETE /internal/gdpr/user-data/:credentialId on this service) after the grace
+  // period.
+  consumer.on<{ authId?: string; requestId?: string }>(
     EVENT_NAMES.GDPR_ERASURE_REQUESTED,
-    async (event: EventEnvelope<{ credentialId: string; userId: string }>) => {
-      const { credentialId } = event.payload;
-
-      logger.info(
-        { credentialId, correlationId: event.correlationId },
-        'Processing GDPR erasure request',
-      );
-
-      // Check idempotency
+    async (event: EventEnvelope<{ authId?: string; requestId?: string }>) => {
       const [existing] = await db
         .select()
         .from(processed_events)
         .where(eq(processed_events.event_id, event.correlationId))
         .limit(1);
-
-      if (existing) {
-        logger.info({ correlationId: event.correlationId }, 'Event already processed, skipping');
-        return;
-      }
-
-      try {
-        // Delete sessions
-        await db.delete(sessions).where(eq(sessions.credential_id, credentialId));
-
-        // Delete OAuth accounts
-        await db.delete(oauth_accounts).where(eq(oauth_accounts.credential_id, credentialId));
-
-        // Delete consents
-        await db.delete(consents).where(eq(consents.credential_id, credentialId));
-
-        // Delete user roles
-        await db.delete(user_roles).where(eq(user_roles.credential_id, credentialId));
-
-        // Anonymize audit logs (preserve for compliance but remove PII)
-        await anonymizeAuditLogs(credentialId);
-
-        // Delete the credential itself
-        await db.delete(credentials).where(eq(credentials.id, credentialId));
-
-        // Mark event as processed
-        await db.insert(processed_events).values({
-          event_id: event.correlationId,
-          event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
-        });
-
-        logger.info({ credentialId, correlationId: event.correlationId }, 'GDPR erasure completed');
-      } catch (error) {
-        logger.error(
-          { credentialId, error, correlationId: event.correlationId },
-          'GDPR erasure failed',
-        );
-        throw error;
-      }
+      if (existing) return;
+      logger.info(
+        { requestId: event.payload.requestId, correlationId: event.correlationId },
+        'GDPR erasure requested; nothing erased until the grace period ends',
+      );
+      await db.insert(processed_events).values({
+        event_id: event.correlationId,
+        event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
+      });
     },
   );
 

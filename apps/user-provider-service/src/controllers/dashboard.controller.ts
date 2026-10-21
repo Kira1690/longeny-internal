@@ -1,5 +1,5 @@
 import { BadRequestError } from '@longeny/errors';
-import type { RequestContext } from '@longeny/middleware';
+import { type RequestContext, clientAddress } from '@longeny/middleware';
 import type { DashboardService } from '../services/dashboard.service.js';
 
 type Store = Pick<RequestContext, 'userId' | 'userRoles' | 'userPermissions'>;
@@ -20,10 +20,7 @@ export class DashboardController {
   private static info(request: Request) {
     return {
       path: new URL(request.url).pathname,
-      ip:
-        request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-        request.headers.get('X-Real-IP') ||
-        null,
+      ip: clientAddress(request),
       userAgent: request.headers.get('User-Agent'),
       correlationId: request.headers.get('X-Correlation-ID'),
       authorization: request.headers.get('Authorization'),

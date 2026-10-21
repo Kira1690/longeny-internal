@@ -463,6 +463,20 @@ export async function createProfile(token: string, spec: string | Record<string,
   if (r.status !== 201) throw new Error(`create profile: ${r.status} ${JSON.stringify(r.body)}`);
   return { id: r.body.data.id as string, data: r.body.data as Json };
 }
+/**
+ * Since V-W14-1 a dependent MINOR (or a profile with its own email) is asked for verified consent
+ * when it is created, and while the request is pending AI and providers are blocked. A suite that is
+ * not about consent but needs clinical work on such a profile settles the question the way a
+ * guardian would: a real attestation through the real endpoint. Returns the response.
+ */
+export async function attestConsent(token: string, profileId: string, category = 'minor_no_email') {
+  return http('POST', `/profiles/${profileId}/consent-verification/attest`, token, {
+    category,
+    reason: 'Test fixture: this child has no guardian address of its own and cannot reply.',
+    declaration: true,
+  });
+}
+
 export const deactivateProfile = (token: string, profileId: string) =>
   http('DELETE', `/profiles/${profileId}`, token);
 

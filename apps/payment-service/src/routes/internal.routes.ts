@@ -1,10 +1,21 @@
 import { verifyHmac } from '@longeny/middleware';
-import { Elysia } from 'elysia';
+import { Elysia, t } from 'elysia';
 import { config } from '../config/index.js';
 import * as internalController from '../controllers/internal.controller.js';
 import { type OpenApiFragment, errorDoc, okDoc } from './swagger-helpers.js';
 
 const TAGS = ['Internal'];
+
+const uuidList = t.Array(t.String({ format: 'uuid' }), { maxItems: 500 });
+/** The subject of an export or erasure; see GdprSubject in @longeny/types. */
+const gdprSubjectBody = t.Object({
+  subject: t.Object({
+    profileIds: uuidList,
+    accountIds: uuidList,
+    providerIds: uuidList,
+    emails: t.Array(t.String({ maxLength: 320 }), { maxItems: 50 }),
+  }),
+});
 
 /**
  * These routes are HMAC-signed service-to-service calls, not bearer-token
@@ -77,6 +88,30 @@ const internalRoutes = new Elysia({ prefix: '/internal' })
         }),
         ...hmacErrors,
       },
+    },
+  })
+
+  .post('/gdpr/export', internalController.exportGdprSubject, {
+    body: gdprSubjectBody,
+    detail: {
+      tags: TAGS,
+      summary: 'Complete export of an account’s payment data (V-W14-1)',
+      description:
+        'Service-to-service only. The orchestrator names the subject (profile ids, account ids, provider ids, emails); every registry table is exported.',
+      parameters: hmacHeaders,
+      responses: { 200: okDoc('Registry export', { type: 'object' }), ...hmacErrors },
+    },
+  })
+
+  .post('/gdpr/erase', internalController.eraseGdprSubject, {
+    body: gdprSubjectBody,
+    detail: {
+      tags: TAGS,
+      summary: 'Erase an account’s payment data (V-W14-1)',
+      description:
+        'Service-to-service only. Financial records inside the seven-year window are anonymised in place; older ones are deleted; the gateway customer is removed and live subscriptions cancelled. Idempotent.',
+      parameters: hmacHeaders,
+      responses: { 200: okDoc('Per-table report', { type: 'object' }), ...hmacErrors },
     },
   })
 

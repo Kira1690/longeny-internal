@@ -21,6 +21,7 @@ import {
   care_plans,
   caregiver_consent,
   clinician_note,
+  consent_verification,
   phi_access_log,
   profile_red_flags,
   reassessment_trigger,
@@ -179,19 +180,50 @@ export class CaseDetailService {
         .where(eq(caregiver_consent.profile_id, profileId))
         .orderBy(desc(caregiver_consent.updated_at));
       const seatConsent = rows.find((r) => r.id === seat.consent_id) ?? null;
+      // V-W14-1: a seat confirmed while the patient's consent was verified points at the
+      // verification itself, not at a caregiver_consent row.
+      let verifiedSeat: {
+        consent_type: string;
+        status: string;
+        granted_at: Date | null;
+        revoked_at: Date | null;
+        basis: string;
+      } | null = null;
+      if (seat.consent_basis === 'verified_consent' && seat.consent_id) {
+        const [v] = await db
+          .select()
+          .from(consent_verification)
+          .where(eq(consent_verification.id, seat.consent_id))
+          .limit(1);
+        if (v) {
+          verifiedSeat = {
+            consent_type: 'care_coordination',
+            status: v.status === 'verified' ? 'granted' : 'revoked',
+            granted_at: v.verified_at,
+            revoked_at: v.revoked_at,
+            basis: 'verified_consent',
+          };
+        }
+      }
       return {
         // V-W13-4: `verified` is true only when the person answered through the emailed link; every
         // other status (including self-attested) is the account holder's own word.
         verified: state.status === 'verified',
         consent_status: state.status,
-        care_team_consent: seatConsent
-          ? {
-              consent_type: seatConsent.consent_type,
-              status: seatConsent.status,
-              granted_at: seatConsent.granted_at,
-              revoked_at: seatConsent.revoked_at,
-            }
-          : null,
+        // How the consent was established: verified_email (the person answered) or
+        // guardian_attestation (the account holder's declaration, with its category and reason).
+        verification_method: state.verification_method,
+        attestation: state.attestation,
+        care_team_consent: verifiedSeat
+          ? verifiedSeat
+          : seatConsent
+            ? {
+                consent_type: seatConsent.consent_type,
+                status: seatConsent.status,
+                granted_at: seatConsent.granted_at,
+                revoked_at: seatConsent.revoked_at,
+              }
+            : null,
         consents: rows.map((r) => ({
           consent_type: r.consent_type,
           status: r.status,

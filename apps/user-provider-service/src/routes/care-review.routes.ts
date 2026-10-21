@@ -106,7 +106,7 @@ const REVIEW_SHAPE: OpenApiFragment = {
 
 function group(prefix: string, action: string, resourceType: string, limiterPrefix: LimitName) {
   return new Elysia({ prefix })
-    .onBeforeHandle(({ request, params }) => {
+    .onTransform(({ request, params }) => {
       requestCtx(request).auditProfileId = (params as { id: string }).id;
     })
     .use(requireAuth({ onRevocationCheckFailure: 'closed' }))

@@ -10,7 +10,7 @@ import { Elysia } from 'elysia';
 import { config } from '../config/index.js';
 import type { ConsentVerificationController } from '../controllers/consent-verification.controller.js';
 import { writePhiAccessLog } from '../services/phi-audit.service.js';
-import { consentVerificationRequestSchema } from '../validators/index.js';
+import { consentAttestSchema, consentVerificationRequestSchema } from '../validators/index.js';
 import { type OpenApiFragment, bodyDoc, documented, errorDoc, okDoc } from './swagger-helpers.js';
 
 const bearer = { security: [{ BearerAuth: [] }] };
@@ -130,6 +130,35 @@ export function createConsentVerificationRoutes(controller: ConsentVerificationC
         ...bearer,
         ...profileParam,
         responses: { 200: okDoc('Consent state', { type: 'object' }), ...ownerErrors },
+      },
+    })
+
+    .post('/:id/consent-verification/attest', controller.attest, {
+      // Same budget as a request: both write a consent record about a person who did not ask.
+      beforeHandle: [permissionGuard('consent:grant'), requestLimiter.guard],
+      body: documented(consentAttestSchema, {
+        category: 'incapacity',
+        reason: 'My father has advanced dementia and cannot read or answer email.',
+        declaration: true,
+      }),
+      detail: {
+        tags: OWNER_TAGS,
+        summary: 'Attest that the person can never answer (guardian attestation)',
+        description:
+          'The fallback for a person who cannot answer an email. Account holder only; never for their own profile. Body: `category` (`minor_no_email`, `incapacity`, `deceased_guardian`, `other_cannot_respond`; the first and third only for a minor, else 422 `ATTESTATION_CATEGORY_NOT_APPLICABLE`), `reason` (20 to 1000 characters) and `declaration: true` (the wording is returned by `GET /profiles/{id}/consent-verification` as `attestation_options`). Result: consent is `verified` with `verification_method: "guardian_attestation"`; the care team sees the method, category and reason beside the status. A waiting request is converted (its link stops working). Refused with 409 when consent is already verified, or the person declined or withdrew: an attestation cannot override a refusal. Audited as `attested`.',
+        ...bearer,
+        ...profileParam,
+        requestBody: bodyDoc(consentAttestSchema),
+        responses: {
+          201: okDoc('Attested', { type: 'object' }),
+          400: errorDoc('Body failed validation', 'VALIDATION_ERROR'),
+          409: errorDoc('Already verified, declined or withdrawn', 'CONSENT_ALREADY_VERIFIED'),
+          422: errorDoc(
+            'Own profile, or a category that does not fit this person',
+            'ATTESTATION_CATEGORY_NOT_APPLICABLE',
+          ),
+          ...ownerErrors,
+        },
       },
     })
 

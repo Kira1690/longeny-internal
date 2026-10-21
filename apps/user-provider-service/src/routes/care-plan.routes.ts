@@ -200,7 +200,7 @@ export function createCarePlanRoutes(controller: CarePlanController) {
     new Elysia({ prefix: '/profiles/:id/care-plans' })
       // Elysia requires one parameter name per path position, and the profile
       // routes call it `id`; the audit row still needs the profile, not the plan.
-      .onBeforeHandle({ as: 'scoped' }, ({ request, params }) => {
+      .onTransform({ as: 'scoped' }, ({ request, params }) => {
         // `params` is undefined on a parameterless route this scoped hook also reaches.
         const profileId = (params as { id: string } | undefined)?.id;
         if (profileId) requestCtx(request).auditProfileId = profileId;

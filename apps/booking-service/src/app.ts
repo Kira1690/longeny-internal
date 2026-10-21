@@ -17,6 +17,7 @@ import { BookingController } from './controllers/booking.controller.js';
 import { CalendarController } from './controllers/calendar.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
 import { NotificationController } from './controllers/notification.controller.js';
+import { GdprService } from './gdpr/gdpr.service.js';
 
 // Routes
 import { buildRoutes } from './routes/index.js';
@@ -46,7 +47,11 @@ export function createApp() {
   const bookingController = new BookingController(bookingService);
   const calendarController = new CalendarController(calendarService, inviteService);
   const notificationController = new NotificationController(notificationService);
-  const internalController = new InternalController(bookingService, notificationService);
+  const internalController = new InternalController(
+    bookingService,
+    notificationService,
+    new GdprService(),
+  );
 
   // ── Elysia app ──
   const app = new Elysia()

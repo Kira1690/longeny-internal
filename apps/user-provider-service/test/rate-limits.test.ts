@@ -14,6 +14,7 @@ import {
   rateLimitKey,
   requestCtx,
   resolveLimit,
+  setPeerAddress,
 } from '@longeny/middleware';
 
 const KEYS = Object.keys(LIMIT_POLICIES) as LimitName[];
@@ -139,32 +140,55 @@ describe('environment overrides', () => {
   });
 });
 
-describe('the key function (G42 / V-W14-2 changes clientAddress and nothing else)', () => {
-  const req = (headers: Record<string, string> = {}) => new Request('http://x/', { headers });
+describe('the key function (G42 closed in V-W14-2: the socket address, not the caller\u2019s claim)', () => {
+  // `peer` is the TCP address the request arrived from (the middleware records it from Bun's
+  // server.requestIP). Trusted proxies are configured by TRUSTED_PROXY_CIDRS; the default is none.
+  const req = (headers: Record<string, string> = {}, peer = '203.0.113.9') => {
+    const r = new Request('http://x/', { headers });
+    setPeerAddress(r, peer);
+    return r;
+  };
 
-  test('address: first X-Forwarded-For, then X-Real-IP, then unknown', () => {
-    expect(clientAddress(req({ 'X-Forwarded-For': '203.0.113.9, 10.0.0.1' }))).toBe('203.0.113.9');
-    expect(clientAddress(req({ 'X-Real-IP': '198.51.100.4' }))).toBe('198.51.100.4');
-    expect(clientAddress(req())).toBe('unknown');
+  test('address: the socket address; X-Forwarded-For and X-Real-IP are ignored from an untrusted peer', () => {
+    expect(clientAddress(req({ 'X-Forwarded-For': '198.51.100.7, 10.0.0.1' }))).toBe('203.0.113.9');
+    expect(clientAddress(req({ 'X-Real-IP': '198.51.100.4' }))).toBe('203.0.113.9');
+    expect(clientAddress(req())).toBe('203.0.113.9');
+    expect(clientAddress(new Request('http://x/'))).toBe('unknown');
   });
 
-  test('ip budget: keyed on the address', () => {
-    expect(rateLimitKey(req({ 'X-Forwarded-For': '203.0.113.9' }), 'login', 'ip')).toBe(
+  test('address: X-Forwarded-For is believed only from a peer inside TRUSTED_PROXY_CIDRS', () => {
+    const saved = process.env.TRUSTED_PROXY_CIDRS;
+    try {
+      process.env.TRUSTED_PROXY_CIDRS = '10.0.0.0/8';
+      const viaProxy = req({ 'X-Forwarded-For': '198.51.100.7, 10.0.0.1' }, '10.0.0.5');
+      expect(clientAddress(viaProxy)).toBe('198.51.100.7');
+      // the same header from a peer outside the list is a claim, not a fact
+      expect(clientAddress(req({ 'X-Forwarded-For': '198.51.100.7' }, '192.0.2.50'))).toBe(
+        '192.0.2.50',
+      );
+    } finally {
+      if (saved === undefined) Reflect.deleteProperty(process.env, 'TRUSTED_PROXY_CIDRS');
+      else process.env.TRUSTED_PROXY_CIDRS = saved;
+    }
+  });
+
+  test('ip budget: keyed on the socket address', () => {
+    expect(rateLimitKey(req({ 'X-Forwarded-For': '198.51.100.7' }), 'login', 'ip')).toBe(
       'ratelimit:login:ip:203.0.113.9',
     );
   });
 
   test('account budget: keyed on the account, whatever the address', () => {
-    const a = req({ 'X-Forwarded-For': '203.0.113.9' });
-    const b = req({ 'X-Forwarded-For': '198.51.100.7' });
+    const a = req({}, '203.0.113.9');
+    const b = req({}, '198.51.100.7');
     requestCtx(a).userId = 'acc-1';
     requestCtx(b).userId = 'acc-1';
     expect(rateLimitKey(a, 'red-flags', 'account')).toBe('ratelimit:red-flags:account:acc-1');
     expect(rateLimitKey(b, 'red-flags', 'account')).toBe(rateLimitKey(a, 'red-flags', 'account'));
   });
 
-  test('account budget with no identity falls back to the address', () => {
-    expect(rateLimitKey(req({ 'X-Forwarded-For': '203.0.113.9' }), 'red-flags', 'account')).toBe(
+  test('account budget with no identity falls back to the socket address', () => {
+    expect(rateLimitKey(req({ 'X-Forwarded-For': '198.51.100.7' }), 'red-flags', 'account')).toBe(
       'ratelimit:red-flags:ip:203.0.113.9',
     );
   });

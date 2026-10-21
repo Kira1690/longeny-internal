@@ -139,6 +139,11 @@ export REPORT_OCR_PROVIDER="${REPORT_OCR_PROVIDER:-fake}"
 # Budgets older suites assert at their exact number ignore it. The "rate limits" suite below starts
 # its OWN instances without this variable and proves the production numbers.
 export LIMITS_MULTIPLIER="${E2E_LIMITS_MULTIPLIER:-1000}"
+# Who may tell a service the client's address (G42, V-W14-2, docs/38). Empty is the production default
+# (trust nothing: the socket address is the client). The suites run client -> gateway -> service all on
+# 127.0.0.1 and give each call its own X-Forwarded-For, so loopback is the one trusted proxy here.
+# The G42 suite starts its own instances and sets this itself.
+export TRUSTED_PROXY_CIDRS="${TRUSTED_PROXY_CIDRS-127.0.0.1/32,::1/128}"
 
 # ── Service management ───────────────────────────────────────────────────────
 
@@ -332,6 +337,10 @@ start_service booking-service       BOOKING_SERVICE_PORT       3003 booking
 start_service ai-content-service    AI_CONTENT_SERVICE_PORT    3004 ai-content
 start_service payment-service       PAYMENT_SERVICE_PORT       3005 payment
 start_service gateway               GATEWAY_PORT               3000 gateway
+# Part 1 of verified consent (V-W13-4) is the OPT-IN behaviour: a dependent is only asked when someone
+# asks. Since V-W14-1 the default is to ask at creation (CONSENT_AUTO_REQUEST), so that suite runs
+# against its own user-provider with the switch off. consent-part-2 proves the default and the switch.
+CONSENT_AUTO_REQUEST=false start_service user-provider-service USER_PROVIDER_SERVICE_PORT 3012 "user-provider (consent opt-in)"
 
 # ── Phase 3 — suites, in dependency order ────────────────────────────────────
 
@@ -355,7 +364,7 @@ fi
 
 # label | base url | path
 for suite in \
-  "profiles+rro|http://localhost:3002|apps/user-provider-service/test/profiles-rro.e2e.ts" \
+  "profiles+rro (opt-in consent instance)|http://localhost:3012|apps/user-provider-service/test/profiles-rro.e2e.ts" \
   "profile scoping|http://localhost:3002|apps/user-provider-service/test/profile-scoping.e2e.ts" \
   "self profile unique|http://localhost:3002|apps/user-provider-service/test/self-profile-unique.e2e.ts" \
   "compliance|http://localhost:3002|apps/user-provider-service/test/compliance.e2e.ts" \
@@ -372,11 +381,13 @@ for suite in \
   "change team+outcome review+reassessment|http://localhost:3002|apps/user-provider-service/test/change-team-outcome-review.e2e.ts" \
   "provider queue+case detail|http://localhost:3002|apps/user-provider-service/test/provider-queue-case.e2e.ts" \
   "health map|http://localhost:3002|apps/user-provider-service/test/health-map.e2e.ts" \
-  "user dashboard|http://localhost:3002|apps/user-provider-service/test/dashboard.e2e.ts" \
+  "user dashboard (opt-in consent instance)|http://localhost:3012|apps/user-provider-service/test/dashboard.e2e.ts" \
   "outcomes+reporting|http://localhost:3002|apps/user-provider-service/test/outcomes-reporting.e2e.ts" \
   "admin console|http://localhost:3002|apps/user-provider-service/test/admin-console.e2e.ts" \
-  "family flows|http://localhost:3002|apps/user-provider-service/test/family-flows.e2e.ts" \
-  "verified consent|http://localhost:3002|apps/user-provider-service/test/verified-consent.e2e.ts" \
+  "family flows (opt-in consent instance)|http://localhost:3012|apps/user-provider-service/test/family-flows.e2e.ts" \
+  "verified consent part 1 (opt-in instance)|http://localhost:3012|apps/user-provider-service/test/verified-consent.e2e.ts" \
+  "verified consent part 2|http://localhost:3002|apps/user-provider-service/test/consent-part-2.e2e.ts" \
+  "gdpr export+erase (all services)|http://localhost:3002|apps/user-provider-service/test/gdpr-export-erase.e2e.ts" \
   "internal jobs (timers' client)|http://localhost:3002|infrastructure/ops/test/internal-jobs.e2e.ts" \
   "rate limits (own production-limit instances)|http://localhost:3002|apps/user-provider-service/test/rate-limits.e2e.ts" \
   "intake+rro|http://localhost:3004|apps/ai-content-service/test/intake-rro.e2e.ts" \
@@ -472,6 +483,13 @@ run_suite "ai-content unit tests" "http://localhost:3004" \
   run_suite "verified consent unit" "http://localhost:3002" \
     bun test apps/user-provider-service/test/verified-consent.test.ts
 
+# GDPR registry completeness (V-W14-1): fails when a table exists in a database that its registry does not list.
+for svc in user-provider ai-content booking payment auth; do
+  [[ -f apps/$svc-service/test/gdpr-registry.test.ts ]] && \
+    run_suite "gdpr registry: $svc" "http://localhost:3002" \
+      bun test apps/$svc-service/test/gdpr-registry.test.ts
+done
+
 [[ -f apps/user-provider-service/test/provider-queue.test.ts ]] && \
   run_suite "provider queue unit" "http://localhost:3002" \
     bun test apps/user-provider-service/test/provider-queue.test.ts
@@ -500,6 +518,13 @@ run_suite "ai-content unit tests" "http://localhost:3004" \
 [[ -f apps/ai-content-service/eval/run-eval.ts ]] && \
   run_suite "ai eval (rules, free)" "http://localhost:3004" \
     bash -c 'cd apps/ai-content-service && bun run eval'
+
+# ── V-W14-2 security (docs/38) ────────────────────────────────────────────────
+run_suite "security: middleware unit (trusted proxy, headers, errors)" "http://localhost:3002" bun test packages/middleware/test
+run_suite "security: G42 forged X-Forwarded-For (own instances)" "http://localhost:3002" bun run testing/security-ratelimit.e2e.ts
+run_suite "security: headers + CORS (all services, gateway)" "http://localhost:3002" bun run testing/security-headers.e2e.ts
+run_suite "security: route matrix (every route of every service)" "http://localhost:3002" bun run testing/route-matrix.e2e.ts
+run_suite "security: production seeds no published-password account" "http://localhost:3001" bun test apps/auth-service/test/seed-guard.test.ts
 
 # ── Summary ──────────────────────────────────────────────────────────────────
 

@@ -1,5 +1,10 @@
 import type { EventPublisher } from '@longeny/events';
+import { createLogger } from '@longeny/utils';
+import { config } from '../config/index.js';
+import type { ConsentVerificationService } from '../services/consent-verification.service.js';
 import type { ProfileService } from '../services/profile.service.js';
+
+const logger = createLogger('profile-controller');
 
 /**
  * ProfileController — multi-profile / family (RRO) endpoints.
@@ -11,6 +16,7 @@ export class ProfileController {
   constructor(
     private profileService: ProfileService,
     private publisher: EventPublisher,
+    private consent?: ConsentVerificationService,
   ) {}
 
   // ── Profiles CRUD ──
@@ -21,8 +27,31 @@ export class ProfileController {
   };
 
   createProfile = async ({ body, store, set }: any) => {
-    const data = await this.profileService.createProfile(store.userId, body);
+    let data = await this.profileService.createProfile(store.userId, body);
     set.status = 201;
+    // V-W14-1 (G141): a dependent's consent is asked for AT CREATION, so blocking is the default
+    // for new profiles. It lives here because ProfileService cannot depend on the consent service
+    // (circular). Failing soft: a profile without a request is the pre-W14 state, and the account
+    // holder can ask by hand. Adults with no email of their own, or only the holder's, are skipped.
+    if (this.consent && config.CONSENT_AUTO_REQUEST) {
+      try {
+        const sent = await this.consent.request(store.userId, data.id, {});
+        data = await this.profileService.getProfile(store.userId, data.id);
+        return {
+          success: true,
+          data: {
+            ...data,
+            consent_request: { requested: true, email_delivered: sent.email_delivered },
+          },
+        };
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        logger.info(
+          { profileId: data.id, code },
+          'No automatic consent request for the new profile',
+        );
+      }
+    }
     return { success: true, data };
   };
 

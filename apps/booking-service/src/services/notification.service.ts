@@ -219,6 +219,16 @@ export class NotificationService {
   }
 
   async updatePreferences(userId: string, data: Record<string, unknown>) {
+    // The owner and the clock are decided here, never by the caller. The controller blanks
+    // `user_id` with `undefined`, and `{ user_id: userId, ...data }` then let that undefined win:
+    // a user with no preferences row yet could not save any (500, NOT NULL), found by the route
+    // matrix in V-W14-2. The caller's own `user_id` / `updated_at` keys are dropped here as well.
+    const fields = Object.fromEntries(
+      Object.entries(data).filter(
+        ([key, value]) => value !== undefined && key !== 'user_id' && key !== 'updated_at',
+      ),
+    );
+
     const [existing] = await db
       .select()
       .from(notification_preferences)
@@ -228,14 +238,16 @@ export class NotificationService {
     if (existing) {
       const [updated] = await db
         .update(notification_preferences)
-        .set({ ...(data as any), updated_at: new Date() })
+        // biome-ignore lint/suspicious/noExplicitAny: body already validated by the route schema
+        .set({ ...(fields as any), updated_at: new Date() })
         .where(eq(notification_preferences.user_id, userId))
         .returning();
       return updated;
     }
     const [created] = await db
       .insert(notification_preferences)
-      .values({ user_id: userId, ...(data as any) })
+      // biome-ignore lint/suspicious/noExplicitAny: body already validated by the route schema
+      .values({ ...(fields as any), user_id: userId })
       .returning();
     return created;
   }

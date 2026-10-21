@@ -1,4 +1,5 @@
 import { BadRequestError, InvalidTokenError } from '@longeny/errors';
+import { clientAddress } from '@longeny/middleware';
 import { uuidSchema } from '@longeny/validators';
 import jwt from 'jsonwebtoken';
 import {
@@ -35,11 +36,7 @@ import {
 } from '../services/token.service.js';
 
 function getIp(request: Request): string {
-  return (
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    request.headers.get('X-Real-IP') ||
-    'unknown'
-  );
+  return clientAddress(request);
 }
 
 function getUserAgent(request: Request): string | undefined {
@@ -187,6 +184,11 @@ export async function handleGoogleAuth({ body, request, set }: any) {
 }
 
 export async function handleVerifyEmail({ body }: any) {
+  // No schema on the route: a missing or non-string token reached the database as `undefined`
+  // and answered 500 (found by the route matrix, V-W14-2).
+  if (typeof body?.token !== 'string' || body.token.length === 0 || body.token.length > 512) {
+    throw new BadRequestError('A verification token is required');
+  }
   await verifyEmail(body.token);
 
   return {

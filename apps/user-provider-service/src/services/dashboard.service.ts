@@ -168,6 +168,7 @@ export class DashboardService {
         // other status (including self-attested) is the account holder's own word.
         verified: state.status === 'verified',
         consent_status: state.status,
+        verification_method: state.verification_method,
         consents: rows.map((r) => ({
           consent_type: r.consent_type,
           status: r.status,

@@ -800,7 +800,66 @@ export const gdpr_erasure_requests = pgTable('gdpr_erasure_requests', {
   completed_at: timestamp('completed_at', { withTimezone: true }),
   cancelled_at: timestamp('cancelled_at', { withTimezone: true }),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  /** V-W14-1: the certificate written when the erasure ran (no personal data in it). */
+  certificate_id: uuid('certificate_id'),
+  /** subject | admin | system: who made it happen. */
+  executed_by: varchar('executed_by', { length: 10 }),
+  /** The last failure, so a retry knows where it stopped. Never holds personal data. */
+  last_error: text('last_error'),
 });
+
+/**
+ * Append-only evidence that an erasure ran (V-W14-1). Holds NO personal data: the subject is the
+ * SHA-256 of users.id (whoever holds the id can check a certificate; nobody can read the id back),
+ * everything else is table names and counts. Written once, by the erasure orchestrator.
+ */
+export const gdpr_erasure_certificate = pgTable(
+  'gdpr_erasure_certificate',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    request_id: uuid('request_id'),
+    subject_hash: varchar('subject_hash', { length: 64 }).notNull(),
+    executed_by: varchar('executed_by', { length: 10 }).notNull(),
+    profile_count: integer('profile_count').notNull(),
+    /** service to table to { action, rows, remaining } */
+    report: jsonb('report').notNull(),
+    registry_digest: varchar('registry_digest', { length: 64 }).notNull(),
+    started_at: timestamp('started_at', { withTimezone: true }).notNull(),
+    completed_at: timestamp('completed_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('gdpr_erasure_certificate_subject_idx').on(table.subject_hash),
+    check(
+      'gdpr_erasure_certificate_executed_by_check',
+      sql`${table.executed_by} IN ('subject','admin','system')`,
+    ),
+    check('gdpr_erasure_certificate_hash_check', sql`${table.subject_hash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/**
+ * The allow-list of the privileged erasure function (migration 0020): which append-only table may
+ * be changed, through which column, how. Reference data written by migrations only. The registry
+ * test compares it with the registry so a new append-only table cannot be forgotten.
+ */
+export const gdpr_privileged_target = pgTable(
+  'gdpr_privileged_target',
+  {
+    table_name: varchar('table_name', { length: 63 }).notNull(),
+    column_name: varchar('column_name', { length: 63 }).notNull(),
+    /** delete | update */
+    operation: varchar('operation', { length: 6 }).notNull(),
+    /** For update: the columns it may overwrite. */
+    settable: jsonb('settable'),
+  },
+  (table) => [
+    uniqueIndex('gdpr_privileged_target_pk').on(
+      table.table_name,
+      table.column_name,
+      table.operation,
+    ),
+  ],
+);
 
 export const data_export_requests = pgTable('data_export_requests', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -1071,12 +1130,25 @@ export const caregiver_consent = pgTable(
     revoked_at: timestamp('revoked_at', { withTimezone: true }),
     document_url: text('document_url'),
     notes: text('notes'),
+    /**
+     * How this consent was established (V-W14-1). Every row written through the caregiver-consent
+     * route is the account holder's own word, so the default is `self_attested`; `verified_email`
+     * / `guardian_attestation` live on `consent_verification`, and this column names the same
+     * vocabulary so both tables can be read together.
+     */
+    verification_method: varchar('verification_method', { length: 24 })
+      .default('self_attested')
+      .notNull(),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('caregiver_consent_profile_idx').on(table.profile_id),
     index('caregiver_consent_account_idx').on(table.account_user_id),
+    check(
+      'caregiver_consent_method_check',
+      sql`${table.verification_method} IN ('self_attested','verified_email','guardian_attestation','document')`,
+    ),
   ],
 );
 
@@ -1450,6 +1522,12 @@ export const care_team_member = pgTable(
     status: careTeamStatusEnum('status').default('pending_consent').notNull(),
     /** caregiver_consent.id for now; a patient-confirmed consent once verified consent ships. */
     consent_id: uuid('consent_id'),
+    /**
+     * What `consent_id` points at (V-W14-1): `caregiver_consent` (the account holder's own word,
+     * every seat confirmed before part 2) or `verified_consent` (a `consent_verification` row the
+     * patient, or an attested guardian, gave). Existing seats keep `caregiver_consent`.
+     */
+    consent_basis: varchar('consent_basis', { length: 20 }).default('caregiver_consent').notNull(),
     /** users.id of the lead or admin who proposed the member. */
     added_by: uuid('added_by').notNull(),
     removed_by: uuid('removed_by'),
@@ -1471,6 +1549,10 @@ export const care_team_member = pgTable(
     uniqueIndex('care_team_member_live_seat_idx')
       .on(table.profile_id, table.provider_user_id)
       .where(sql`${table.status} <> 'removed'`),
+    check(
+      'care_team_member_consent_basis_check',
+      sql`${table.consent_basis} IN ('caregiver_consent','verified_consent')`,
+    ),
   ],
 );
 
@@ -1904,8 +1986,11 @@ export const consent_verification = pgTable(
     requester_user_id: uuid('requester_user_id').notNull(),
     /** subject | guardian */
     respondent: varchar('respondent', { length: 10 }).notNull(),
-    /** Where the link goes. Plain, like profiles.email: the address is needed to send. Never logged unmasked. */
-    recipient_email: text('recipient_email').notNull(),
+    /**
+     * Where the link goes. Plain, like profiles.email: the address is needed to send. Never logged
+     * unmasked. NULL only for a guardian attestation (V-W14-1): nothing was sent.
+     */
+    recipient_email: text('recipient_email'),
     /** Jurisdiction key in force when the request was made (config), e.g. IN-DPDP. */
     jurisdiction: varchar('jurisdiction', { length: 20 }).notNull(),
     /** The age threshold of that jurisdiction at that moment. */
@@ -1915,8 +2000,22 @@ export const consent_verification = pgTable(
     /** What is being consented to (caregiver consent types). */
     scope: jsonb('scope').notNull(),
     status: varchar('status', { length: 10 }).default('pending').notNull(),
-    token_hash: text('token_hash').notNull(),
+    /** NULL only for a guardian attestation (V-W14-1): there is no link to sign. */
+    token_hash: text('token_hash'),
     revoke_token_hash: text('revoke_token_hash'),
+    /**
+     * How the consent was established (V-W14-1): `verified_email` (the person, or their guardian,
+     * answered the emailed link) or `guardian_attestation` (the account holder declared that the
+     * person can never answer: `attestation_*`). Visible to the care team beside the status.
+     */
+    verification_method: varchar('verification_method', { length: 24 })
+      .default('verified_email')
+      .notNull(),
+    /** minor_no_email | incapacity | deceased_guardian | other_cannot_respond */
+    attestation_category: varchar('attestation_category', { length: 30 }),
+    attestation_reason: text('attestation_reason'),
+    /** Version key of the declaration wording the account holder accepted (config/consent-wording.ts). */
+    attestation_declaration_version: varchar('attestation_declaration_version', { length: 20 }),
     expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
     reminders_sent: integer('reminders_sent').default(0).notNull(),
     last_sent_at: timestamp('last_sent_at', { withTimezone: true }),
@@ -1951,6 +2050,15 @@ export const consent_verification = pgTable(
       sql`${table.age_band} IN ('adult','minor','unknown')`,
     ),
     check('consent_verification_threshold_check', sql`${table.threshold_age} BETWEEN 1 AND 100`),
+    check(
+      'consent_verification_method_check',
+      sql`${table.verification_method} IN ('verified_email','guardian_attestation')`,
+    ),
+    check(
+      'consent_verification_method_coherence_check',
+      sql`(${table.verification_method} = 'verified_email' AND ${table.token_hash} IS NOT NULL AND ${table.recipient_email} IS NOT NULL AND ${table.attestation_category} IS NULL AND ${table.attestation_reason} IS NULL AND ${table.attestation_declaration_version} IS NULL)
+        OR (${table.verification_method} = 'guardian_attestation' AND ${table.status} = 'verified' AND ${table.token_hash} IS NULL AND ${table.revoke_token_hash} IS NULL AND ${table.attestation_category} IN ('minor_no_email','incapacity','deceased_guardian','other_cannot_respond') AND char_length(${table.attestation_reason}) >= 20 AND ${table.attestation_declaration_version} IS NOT NULL)`,
+    ),
     check('consent_verification_reminders_check', sql`${table.reminders_sent} BETWEEN 0 AND 10`),
     check('consent_verification_resend_check', sql`${table.resend_count} BETWEEN 0 AND 1`),
     check(
@@ -1994,7 +2102,7 @@ export const consent_verification_audit = pgTable(
     ),
     check(
       'consent_verification_audit_action_check',
-      sql`${table.action} IN ('requested','reminded','resent','verified','declined','expired','revoked')`,
+      sql`${table.action} IN ('requested','reminded','resent','verified','declined','expired','revoked','attested')`,
     ),
     check(
       'consent_verification_audit_actor_check',

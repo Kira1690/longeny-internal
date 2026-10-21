@@ -2,6 +2,7 @@ import { BadRequestError } from '@longeny/errors';
 import type { ZodTypeAny, z } from 'zod';
 import type { ConsentVerificationService } from '../services/consent-verification.service.js';
 import {
+  consentAttestSchema,
   consentScanSchema,
   consentTokenSchema,
   consentVerificationRequestSchema,
@@ -44,6 +45,13 @@ export class ConsentVerificationController {
   request = async ({ params, body, store, set }: OwnerCtx) => {
     const input = parse(consentVerificationRequestSchema, body);
     const data = await this.consent.request(store.userId, params.id, input);
+    set.status = 201;
+    return { success: true, data };
+  };
+
+  attest = async ({ params, body, store, set }: OwnerCtx) => {
+    const input = parse(consentAttestSchema, body);
+    const data = await this.consent.attest(store.userId, params.id, input);
     set.status = 201;
     return { success: true, data };
   };

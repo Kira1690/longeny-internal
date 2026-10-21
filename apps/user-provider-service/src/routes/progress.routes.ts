@@ -6,13 +6,17 @@ import { writePhiAccessLog } from '../services/phi-audit.service.js';
 import type { ProfileService } from '../services/profile.service.js';
 import {
   createGoalSchema,
+  createReminderSchema,
+  createReviewSchema,
   goalProgressSchema,
   habitCheckinBodySchema,
   habitSchema,
   progressEntrySchema,
-  reviewSchema,
+  reviewResponseSchema,
   updateGoalSchema,
   updateHabitSchema,
+  updateReminderSchema,
+  updateReviewSchema,
 } from '../validators/index.js';
 import { type OpenApiFragment, bodyDoc, documented, errorDoc, okDoc } from './swagger-helpers.js';
 
@@ -743,32 +747,22 @@ export function createProgressRoutes(
 
       .post('/reviews', controller.createReview, {
         beforeHandle: WRITE,
-        body: documented(reviewSchema),
+        body: documented(createReviewSchema),
         detail: {
           tags: TAGS,
           summary: 'Submit a review for a provider or program',
           description: describe(
             'One review per account per target; a second one answers 409.',
             ACCOUNT_SCOPED,
-            '\n\n> **Known contract defect.** The handler stores `targetType` and `targetId`, ' +
-              'neither of which this route’s validator declares — and Elysia replaces the body ' +
-              'with the validator’s parsed output, dropping undeclared fields before the ' +
-              'handler runs. The insert therefore reaches the database with both missing and ' +
-              'fails as a **500**, while the declared `providerId` and `bookingId` are accepted ' +
-              'and then discarded. This endpoint cannot succeed until the two schemas are ' +
-              'reconciled; do not build against it yet.',
+            '\n\nName the target with `targetType` (`PROVIDER`, `PROGRAM`, `PRODUCT`) and `targetId`, or send `providerId` as the shorthand for a provider review. `bookingId` is accepted and not stored.',
           ),
           ...bearer,
           ...params(),
-          requestBody: bodyDoc(reviewSchema),
+          requestBody: bodyDoc(createReviewSchema),
           responses: {
             201: okDoc('Review submitted, pending moderation', REVIEW_SHAPE),
             400: validationError,
             409: errorDoc('You have already reviewed this item', 'CONFLICT'),
-            500: errorDoc(
-              '`targetType`/`targetId` were stripped by the route validator and the insert failed — see the note above',
-              'INTERNAL_ERROR',
-            ),
             ...errorsFor('progress:write'),
           },
         },
@@ -849,6 +843,7 @@ export function createProgressRoutes(
 
       .put('/reviews/:id', controller.updateReview, {
         beforeHandle: WRITE,
+        body: documented(updateReviewSchema),
         detail: {
           tags: TAGS,
           summary: 'Edit your own review',
@@ -858,18 +853,9 @@ export function createProgressRoutes(
           ),
           ...bearer,
           ...params(idPathParam('Review id')),
-          requestBody: undeclaredBody(
-            {
-              type: 'object',
-              properties: {
-                rating: { type: 'integer', minimum: 1, maximum: 5 },
-                title: { type: 'string' },
-                comment: { type: 'string' },
-              },
-            },
-            'Partial update — send only what changes.',
-          ),
+          requestBody: bodyDoc(updateReviewSchema),
           responses: {
+            400: validationError,
             200: okDoc('Review after the update', REVIEW_SHAPE),
             ...errorsForResource('progress:write', 'review', 'account'),
           },
@@ -893,6 +879,7 @@ export function createProgressRoutes(
 
       .post('/reviews/:id/response', controller.createReviewResponse, {
         beforeHandle: PROVIDER_WRITE,
+        body: documented(reviewResponseSchema),
         detail: {
           tags: TAGS,
           summary: 'Answer a review (provider only)',
@@ -901,15 +888,9 @@ export function createProgressRoutes(
             'and `admin` roles hold. One response per review — a second answers 409.',
           ...bearer,
           ...params(idPathParam('Review id being answered')),
-          requestBody: undeclaredBody(
-            {
-              type: 'object',
-              required: ['responseText'],
-              properties: { responseText: { type: 'string' } },
-            },
-            'The public reply text.',
-          ),
+          requestBody: bodyDoc(reviewResponseSchema),
           responses: {
+            400: validationError,
             201: okDoc('Response published', {
               type: 'object',
               properties: {
@@ -950,6 +931,7 @@ export function createProgressRoutes(
 
       .post('/reminders', controller.createReminder, {
         beforeHandle: WRITE,
+        body: documented(createReminderSchema),
         detail: {
           tags: TAGS,
           summary: 'Create a wellness reminder',
@@ -960,21 +942,9 @@ export function createProgressRoutes(
           ),
           ...bearer,
           ...params(),
-          requestBody: undeclaredBody(
-            {
-              type: 'object',
-              required: ['title', 'reminderType', 'scheduledAt'],
-              properties: {
-                title: { type: 'string' },
-                message: { type: 'string' },
-                reminderType: { type: 'string', example: 'habit' },
-                relatedId: { type: 'string', format: 'uuid' },
-                scheduledAt: { type: 'string', format: 'date-time' },
-              },
-            },
-            'What to remind the user about, and when.',
-          ),
+          requestBody: bodyDoc(createReminderSchema),
           responses: {
+            400: validationError,
             201: okDoc('Reminder created', REMINDER_SHAPE),
             ...errorsFor('progress:write'),
           },
@@ -1010,6 +980,7 @@ export function createProgressRoutes(
 
       .put('/reminders/:id', controller.updateReminder, {
         beforeHandle: WRITE,
+        body: documented(updateReminderSchema),
         detail: {
           tags: TAGS,
           summary: 'Update a reminder',
@@ -1019,19 +990,9 @@ export function createProgressRoutes(
           ),
           ...bearer,
           ...params(idPathParam('Reminder id')),
-          requestBody: undeclaredBody(
-            {
-              type: 'object',
-              properties: {
-                title: { type: 'string' },
-                message: { type: 'string' },
-                scheduledAt: { type: 'string', format: 'date-time' },
-                isActive: { type: 'boolean' },
-              },
-            },
-            'Partial update — send only what changes.',
-          ),
+          requestBody: bodyDoc(updateReminderSchema),
           responses: {
+            400: validationError,
             200: okDoc('Reminder after the update', REMINDER_SHAPE),
             ...errorsForResource('progress:write', 'reminder', 'account'),
           },

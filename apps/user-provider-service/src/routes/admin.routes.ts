@@ -855,7 +855,7 @@ export function createAdminRoutes(controller: AdminController) {
           tags: TAGS,
           summary: 'Change a user account’s status',
           description:
-            'Suspends, reinstates or deactivates an account, recording the previous status and the reason in the admin audit log. This writes the status column here; it does not revoke the user’s outstanding access tokens on its own, so a suspended user may keep a valid token until it expires — treat suspension as effective from their next login, not instantly.',
+            'Suspends, reinstates or deactivates an account, recording the previous status and the reason in the admin audit log. Suspending or deactivating also disables the sign-in credential through the auth service (all sessions end, every issued access token stops working, login and refresh are refused); reinstating re-enables it. The call is part of the change and fails closed: if the auth service refuses it the status is NOT changed and the answer is 502 `AUTH_STATUS_SYNC_FAILED` (503 when it cannot be reached). `inactive` is a profile state and does not touch the credential.',
           ...bearer,
           parameters: [uuidPath('id', 'Internal `users.id`')],
           requestBody: bodyDoc(adminUserStatusSchema),
@@ -864,6 +864,10 @@ export function createAdminRoutes(controller: AdminController) {
             400: validationError,
             ...adminErrors,
             404: notFound('user'),
+            502: errorDoc(
+              'The auth service refused the credential change; nothing was changed',
+              'AUTH_STATUS_SYNC_FAILED',
+            ),
           },
         },
       })

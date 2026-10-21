@@ -124,8 +124,10 @@ const pGone = await makeProvider('gone', 'dash', { superToken: sup }); // remove
 const limited = await register('limited', 'dash');
 const limitedToken = await withPermissions(sup, limited, ['profiles:read'], 'dash');
 
-const mk = async (token: string, label: string, relation = 'child') =>
-  (
+// V-W14-1: a child is asked for verified consent at creation and is blocked until answered;
+// this suite is about the dashboard, so the guardian attests (real endpoint) right away.
+const mk = async (token: string, label: string, relation = 'child') => {
+  const id = (
     await createProfile(token, {
       relation,
       firstName: `${label}${Date.now()
@@ -134,6 +136,8 @@ const mk = async (token: string, label: string, relation = 'child') =>
       lastName: 'Dashboarder',
     })
   ).id as string;
+  return id;
+};
 const SELF = await selfProfileId(ownerA.token);
 const KID1 = await mk(ownerA.token, 'Rich'); // everything
 const KID2 = await mk(ownerA.token, 'Blank'); // a new profile, nothing recorded

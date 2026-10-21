@@ -24,6 +24,7 @@ import { CareTrackingController } from './controllers/care-tracking.controller.j
 import { CaseDetailController } from './controllers/case-detail.controller.js';
 import { ConsentVerificationController } from './controllers/consent-verification.controller.js';
 import { DashboardController } from './controllers/dashboard.controller.js';
+import { GdprController } from './controllers/gdpr.controller.js';
 import { HealthMapController } from './controllers/health-map.controller.js';
 import { InternalController } from './controllers/internal.controller.js';
 import { MarketplaceController } from './controllers/marketplace.controller.js';
@@ -59,6 +60,7 @@ import { RroDomainService } from './services/rro-domain.service.js';
 import { TransitionReviewService } from './services/transition-review.service.js';
 
 // Routes
+import { gdprService } from './gdpr/gdpr.service.js';
 import { buildRoutes } from './routes/index.js';
 
 export function createApp() {
@@ -84,7 +86,16 @@ export function createApp() {
   const progressController = new ProgressController(progressService);
   const internalController = new InternalController(userService, providerService);
   const onboardingController = new OnboardingController(onboardingService, publisher);
-  const profileController = new ProfileController(profileService, publisher);
+  const consentVerificationService = new ConsentVerificationService(
+    profileService,
+    mailerService,
+    config.ENCRYPTION_KEY,
+  );
+  const profileController = new ProfileController(
+    profileService,
+    publisher,
+    consentVerificationService,
+  );
   const carePlanController = new CarePlanController(
     new CarePlanService(profileService, parentNotifier),
   );
@@ -107,7 +118,7 @@ export function createApp() {
   );
   const adminConsoleController = new AdminConsoleController(new AdminConsoleService());
   const consentVerificationController = new ConsentVerificationController(
-    new ConsentVerificationService(profileService, mailerService, config.ENCRYPTION_KEY),
+    consentVerificationService,
   );
   const careReviewController = new CareReviewController(
     new OutcomeReviewService(careTeam, transitionReview),
@@ -293,6 +304,7 @@ export function createApp() {
         outcomesReporting: outcomesReportingController,
         adminConsole: adminConsoleController,
         consentVerification: consentVerificationController,
+        gdpr: new GdprController(gdprService),
         profileService,
       }),
     );

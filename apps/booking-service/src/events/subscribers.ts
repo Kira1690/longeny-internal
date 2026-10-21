@@ -120,40 +120,28 @@ export function registerSubscribers(
     },
   );
 
-  // ─── user.gdpr.erasure.requested → anonymize ────────────────
-
+  // ─── user.gdpr.erasure.requested ────────────────────────────
+  // V-W14-1: published when the erasure is REQUESTED (a 30 day grace period starts and can be
+  // cancelled). It used to erase on receipt, with a payload the publisher never sent. Erasing here
+  // would defeat the grace period, so the handler only records the event; the erasure runs from
+  // user-provider's orchestrator (POST /internal/gdpr/erase) after the grace period.
   consumer.on<GdprErasurePayload>(
     EVENT_NAMES.GDPR_ERASURE_REQUESTED,
     async (event: EventEnvelope<GdprErasurePayload>) => {
-      const { payload } = event;
-
-      // Idempotency check
       const [existing] = await db
         .select()
         .from(processed_events)
         .where(eq(processed_events.event_id, event.correlationId))
         .limit(1);
-
-      if (existing) {
-        logger.debug({ eventId: event.correlationId }, 'GDPR event already processed');
-        return;
-      }
-
-      try {
-        logger.info({ userId: payload.userId }, 'Processing GDPR erasure request');
-
-        await bookingService.anonymizeUserBookings(payload.userId);
-        await notificationService.deleteUserNotifications(payload.userId);
-
-        await db.insert(processed_events).values({
-          event_id: event.correlationId,
-          event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
-        });
-
-        logger.info({ userId: payload.userId }, 'GDPR erasure completed for booking service');
-      } catch (error) {
-        logger.error({ userId: payload.userId, error }, 'Failed to process GDPR erasure');
-      }
+      if (existing) return;
+      logger.info(
+        { requestId: event.payload.requestId },
+        'GDPR erasure requested; nothing erased until the grace period ends',
+      );
+      await db.insert(processed_events).values({
+        event_id: event.correlationId,
+        event_type: EVENT_NAMES.GDPR_ERASURE_REQUESTED,
+      });
     },
   );
 

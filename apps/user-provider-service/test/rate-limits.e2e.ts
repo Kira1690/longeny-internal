@@ -16,7 +16,7 @@
  *   6. a refused request changes nothing: one email for a repeated consent request, not eleven.
  *
  * The suite starts its OWN service instances without LIMITS_MULTIPLIER (the runner raises the
- * limits for every other suite) and stops only the processes it started. Nothing is signed here:
+ * limits for every other suite) and with TRUSTED_PROXY_CIDRS empty (G42) and stops only the processes it started. Nothing is signed here:
  * accounts come from auth-service, the internal route is called with the real HMAC signature.
  *
  * Run:
@@ -70,7 +70,9 @@ function cleanEnv(extra: Record<string, string> = {}): Record<string, string> {
     if (v === undefined || k.startsWith('LIMITS_') || k === 'LOGIN_RATE_LIMIT_MAX') continue;
     env[k] = v;
   }
-  return { ...env, ...extra };
+  // Trust no proxy either (the production default): the runner trusts loopback for the other
+  // suites, and this one proves the budget follows the socket address, not a header.
+  return { ...env, TRUSTED_PROXY_CIDRS: '', ...extra };
 }
 
 // ── own instances ────────────────────────────────────────────────────────────
@@ -444,27 +446,79 @@ section('3g. auth: per account (change-password 5/min) and per address (verify-e
       ),
     { expectFirst: (s) => s === 400 || s === 401 },
   );
-  const ipA = `203.0.113.${(Date.now() % 200) + 1}`;
-  const ipB = `198.51.100.${(Date.now() % 200) + 1}`;
+  // G42 closed (V-W14-2): the per-address budget is keyed on the SOCKET address. The own auth
+  // instance trusts no proxy (TRUSTED_PROXY_CIDRS is empty, the production default), so a caller's
+  // X-Forwarded-For is a claim and changes nothing. Distinct real clients are distinct loopback
+  // source addresses (127.0.0.0/8 is all local), the approach of testing/security-ratelimit.e2e.ts.
+  const AUTH_V4 = URLS.auth.replace('localhost', '127.0.0.1');
+  const forged = () => `203.0.113.${Math.floor(Math.random() * 250) + 1}`;
   const verify = (ip: string) =>
-    http('POST', '/auth/verify-email', null, { token: 'not-a-real-token-value' }, URLS.auth, {
+    http('POST', '/auth/verify-email', null, { token: 'not-a-real-token-value' }, AUTH_V4, {
       'X-Forwarded-For': ip,
     });
-  const over = await exhaust('auth.verify-email', resolveLimit('auth.verify-email').max, () =>
-    verify(ipA),
-  );
-  check('the per-address 429 names no address', !over.text.includes(ipA), over.text);
-  const other = await verify(ipB);
-  check('a second address is not affected', other.status !== 429, other.status);
-  // Documented, not fixed here (G42 / V-W14-2): the address is the client's own claim.
-  const key = await Bun.$`docker exec w7redis redis-cli GET ratelimit:auth.verify-email:ip:${ipA}`
-    .quiet()
-    .text();
+  const from = async (source: string, forgedFor: string) => {
+    const p = Bun.spawn(
+      [
+        'curl',
+        '-s',
+        '--max-time',
+        '15',
+        '-o',
+        '/dev/null',
+        '-w',
+        '%{http_code}',
+        '--interface',
+        source,
+        '-X',
+        'POST',
+        '-H',
+        'Content-Type: application/json',
+        '-H',
+        `X-Forwarded-For: ${forgedFor}`,
+        '-d',
+        JSON.stringify({ token: 'not-a-real-token-value' }),
+        `${AUTH_V4}/auth/verify-email`,
+      ],
+      { stdout: 'pipe' },
+    );
+    return Number((await new Response(p.stdout).text()).trim());
+  };
+  const max = resolveLimit('auth.verify-email').max;
+  const forgedSeen: string[] = [];
+  const over = await exhaust('auth.verify-email', max, () => {
+    // a fresh forged address on every request: the old rule would count each one separately
+    const f = forged();
+    forgedSeen.push(f);
+    return verify(f);
+  });
+  check('rotating forged X-Forwarded-For from one socket still reaches 429', over.status === 429, {
+    status: over.status,
+  });
   check(
-    'the counter is keyed on the first X-Forwarded-For (G42, open: V-W14-2)',
-    Number(key.trim()) > 20,
-    key.trim(),
+    'the per-address 429 names no address',
+    !over.text.includes('127.0.0.1') && !forgedSeen.some((a) => over.text.includes(a)),
+    over.text,
   );
+  const realOther = `127.0.${20 + (Date.now() % 150)}.${(Date.now() % 240) + 2}`;
+  const other = await from(realOther, forgedSeen[0] as string);
+  check(
+    'a second real source address is not affected (it has its own counter)',
+    other !== 429 && other !== 0,
+    { realOther, status: other },
+  );
+  const redisGet = async (key: string) =>
+    (await Bun.$`docker exec w7redis redis-cli GET ${key}`.quiet().text()).trim();
+  const socketCount = Number(await redisGet('ratelimit:auth.verify-email:ip:127.0.0.1'));
+  check(
+    'the counter is keyed on the socket address (127.0.0.1), not on X-Forwarded-For',
+    socketCount > max,
+    socketCount,
+  );
+  check(
+    'no counter exists under any forged address',
+    (await redisGet(`ratelimit:auth.verify-email:ip:${forgedSeen[0]}`)) === '',
+  );
+  await Bun.$`docker exec w7redis redis-cli DEL ratelimit:auth.verify-email:ip:127.0.0.1 ratelimit:auth.verify-email:ip:${realOther}`.quiet();
 }
 
 // ── 4. the window resets ─────────────────────────────────────────────────────

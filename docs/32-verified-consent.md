@@ -1,4 +1,4 @@
-# Verified consent by email (part 1)
+# Verified consent by email (parts 1 and 2)
 
 Frontend-facing reference for Week 13 (V-W13-4). Base path through the gateway: `/api/v1` (see "Gateway" below for the public routes). Owner routes need `Authorization: Bearer <JWT>`; the three link routes need **no login**. Every answer uses the usual envelope, `{ "success": true, "data": … }` or `{ "success": false, "error": { "code", "message" } }`.
 
@@ -8,7 +8,7 @@ Sources: CARRY-FORWARD A2 (decided), `verified-consent-design.md`, the client's 
 
 Until now consent was the account holder's own claim: a daughter adds her father and records that he agreed; he is never asked. This feature asks **the person themselves** (or, for a child, a parent or guardian) by email and records their answer. The existing self-attested route (`POST /profiles/{id}/consent`) is unchanged and still works.
 
-Part 1 covers: the request, the emailed single-use link, two reminders, expiry at 14 days, one manual re-send, agree / decline / withdraw through the link, and the rule that **an unanswered or refused request blocks AI analysis and every provider surface**. Part 2 (see the end) re-points care team consent at this machinery and adds the GDPR export / erase.
+Part 1 covers: the request, the emailed single-use link, two reminders, expiry at 14 days, one manual re-send, agree / decline / withdraw through the link, and the rule that **an unanswered or refused request blocks AI analysis and every provider surface**. Part 2 (section 8) makes the request automatic for new dependents, adds a guardian attestation for a person who can never answer, re-points care team seats at verified consent, and writes down what consent gates. The GDPR export and erase is `docs/37-gdpr-export-erase.md`.
 
 ## Who answers
 
@@ -236,6 +236,81 @@ SMTP is the existing `SMTP_*` configuration. The wording of every email and page
 
 `/api/v1/profiles/*` covers the owner routes. The two public routes are proxied by the gateway with NO auth middleware (the person has no account; the single-use token in the link is the credential): `GET /api/v1/consent/verify`, `POST /api/v1/consent/verify` and `POST /api/v1/consent/decline`. Nothing else under `/api/v1/consent` is routed. The per-address budget is the `consent-public` budget of docs/33 (20 a minute per address, with the `X-RateLimit-*` headers on every answer, `429` on the 21st), on top of the gateway's own 100 a minute per address. `/internal/*` stays unproxied. The e2e in `apps/gateway/test/gateway-routing.e2e.ts` (section 5e) drives the whole link flow through the gateway. See docs/36-gateway-routes.md (G144).
 
-## 8. Not in part 1
+## 8. Part 2 (V-W14-1)
 
-Part 2 (V-W14-1): re-pointing `care_team_member.consent_id` at verified consent and a consent per team member (A1 D-4), a `verification_method` on `caregiver_consent`, guardian proof (G95), the GDPR export / erase of the new tables, a fallback when the person can never answer (the design's lock to `self_attested`), and the default for new profiles.
+Part 2 finishes what part 1 left open: the default for new profiles, a way out for a person who can never answer an email, the care team re-pointing, and the written rule of what consent gates. Existing part 1 routes and shapes are unchanged; everything below is additive.
+
+### 8.1 Verification is asked for at creation (G141)
+
+`POST /profiles` (a dependent) now starts a verification request **automatically**, the same one `POST /profiles/{id}/consent-verification` makes, so blocking is the default for NEW profiles:
+
+| The new profile is | What happens |
+|---|---|
+| a minor (date of birth under the jurisdiction threshold; or relation `child` with no date of birth) | a guardian request goes to the **account holder's** address; status `pending` |
+| an adult (or an unknown age) with an email of their own, different from the account holder's | the request goes to that address; status `pending` |
+| an adult with no email, or only the account holder's own | nothing is sent; status stays `not_requested`; the holder can ask by hand later |
+| the account holder's own `self` profile | `not_required`, as before (the holder is the subject; no row is written) |
+
+The 201 body of `POST /profiles` is unchanged plus, when a request was made, `consent_request: { "requested": true, "email_delivered": true|false }`, and `consent_status` reflects it. It fails soft: if the mail cannot be sent, the profile exists, the request is `pending` with `email_delivered: false` and the single manual re-send is still available (G148).
+
+**Profiles that already exist are not touched.** There is no backfill: a profile created before this card keeps its status (`not_requested` or `self_attested`) until its account holder, or a lead, asks. Switch for operators: `CONSENT_AUTO_REQUEST` (default `true`; `false`, `0` or `off` restores the opt-in behaviour of part 1 for new profiles).
+
+### 8.2 Guardian attestation (G142)
+
+`POST /profiles/{id}/consent-verification/attest`, bearer token, `consent:grant`, **account holder only**, never for the holder's own profile (422 `CONSENT_NOT_APPLICABLE`).
+
+```json
+{ "category": "incapacity", "reason": "My father has advanced dementia and cannot read or answer email.", "declaration": true }
+```
+
+| Field | Rule |
+|---|---|
+| `category` | `minor_no_email`, `incapacity`, `deceased_guardian`, `other_cannot_respond`. `minor_no_email` and `deceased_guardian` only for a minor (an adult gets 422 `ATTESTATION_CATEGORY_NOT_APPLICABLE`) |
+| `reason` | 20 to 1000 characters, required, free text |
+| `declaration` | must be `true`; the wording (and its version, now `v1`) is returned by `GET /profiles/{id}/consent-verification` as `attestation_options.declaration`, with the four category labels, so the app shows them verbatim |
+
+Result `201`: the request is `verified` with `verification_method: "guardian_attestation"` and `attestation: { category, reason, declaration_version }`.
+
+- A **waiting** request is converted in place (same id); its emailed link stops working at once (404 `CONSENT_LINK_INVALID`). With none, or an expired one, a new row is written (the expired row stays in the history). The attested row has no address and no link.
+- **409** `CONSENT_DECLINED` / `CONSENT_REVOKED` when the person declined or withdrew: an attestation cannot override a refusal. **409** `CONSENT_ALREADY_VERIFIED` when it is already verified.
+- No email is sent. The audit row is `attested` (category and declaration version only; the reason text is not copied into the audit).
+- Who sees what: the **lead and the care team** see the method, the category and the reason on `GET /profiles/{id}/case` (`consent.verification_method`, `consent.attestation`) next to the status; the **account holder** sees the status, method, category and reason on `GET /profiles/{id}/consent-verification` and the method on the dashboard `consent` section. Nobody else.
+- Rate limit: the `consent-request` budget (10 a minute per account), the same as a request, because both write a consent record about someone who did not ask.
+- Not built: a "withdraw" link for an attested row (nobody has an address to send it to). The account holder withdraws by deactivating the profile; a lead who doubts an attestation can say so in a note (G177).
+
+### 8.3 What a care team seat rests on (A1 D-4)
+
+When the account holder confirms a member (`POST /profiles/{id}/care-team/{memberId}/consent`):
+
+| Consent of the profile | The seat |
+|---|---|
+| `verified` (the person's own word, or a guardian attestation) | `consent_basis: "verified_consent"`, `consent_id` = the verification id. **No new `caregiver_consent` row is written.** |
+| anything else | unchanged: a `caregiver_consent` row (`verification_method: "self_attested"`), `consent_basis: "caregiver_consent"` |
+
+Seats confirmed before this change stay as they were (no backfill; G178). `caregiver_consent` gains `verification_method` (always `self_attested` today) and the case detail's `consent.care_team_consent` shows `basis` for a verified-consent seat. The `care_team_member` responses gain `consent_basis`.
+
+What stays for later: a withdrawal by the person ends the seat's access through the consent gate (as in part 1), but the seat row itself is not removed; per-member withdrawal by the person is not a thing (the person withdraws everything or nothing); guardian proof documents (G95).
+
+### 8.4 The rule: what consent gates (G147)
+
+> Consent gates **analysis** (anything an AI does with the record) and **clinician reads** (everything a provider or admin sees). It does **not** gate the patient's own data entry.
+
+While a request is `pending`, `declined`, `expired` or `revoked`, the account holder can still: add progress entries, habits and goals, save onboarding and intake, declare and upload reports, read their own readings and reports, record the self-attested caregiver consent, and see the dashboard and health map (labelled with the status). They cannot: run any AI analysis (classification, summaries, care plan draft, outcome narrative, report sections) and no provider sees the case. Reason: refusing to let a family write down what they know protects nobody, and the data entered is not read by anyone until consent is verified. `consent.e2e` and `consent-part-2.e2e.ts` assert both sides surface by surface.
+
+### 8.5 Wording
+
+Everything a person reads stays in `apps/user-provider-service/src/config/consent-wording.ts` (the attestation categories and declaration are at its end, marked PROPOSED like the rest). Policy numbers (categories, reason length, declaration version) are in `consent-policy.ts`.
+
+### 8.6 Recorded (additions)
+
+`consent_verification` gains `verification_method` (`verified_email` | `guardian_attestation`), `attestation_category`, `attestation_reason`, `attestation_declaration_version`; `recipient_email` and `token_hash` are NULL for an attestation, and the database checks that the two methods carry exactly their own fields. The audit action `attested` is added. `care_team_member` gains `consent_basis`. Migration `0020_gdpr_verified_consent_part2.sql`.
+
+### 8.7 Environment (additions)
+
+| Variable | Default | |
+|---|---|---|
+| `CONSENT_AUTO_REQUEST` | `true` | ask for verified consent when a dependent is created |
+
+### 8.8 Not in part 2
+
+The self profile stays `not_required`: no `account_email` verification is created for it (the account email is not itself verified at registration, and turning it on would change `consent_status` for every account; G180). The GDPR export and erase of these tables are in `docs/37-gdpr-export-erase.md`.

@@ -7,3 +7,5 @@ import * as schema from './schema.js';
 // service config schema, so a missing value fails at boot with a named error.
 const client = postgres(config.PAYMENT_DATABASE_URL);
 export const db = drizzle(client, { schema });
+/** The raw driver handle: the GDPR engine runs parameterised statements through it (V-W14-1). */
+export const sqlClient = client;

@@ -101,7 +101,7 @@ export function createDashboardRoutes(controller: DashboardController) {
   };
 
   return new Elysia()
-    .onBeforeHandle(({ request, params }) => {
+    .onTransform(({ request, params }) => {
       const id = (params as { id?: string } | undefined)?.id;
       if (id) requestCtx(request).auditProfileId = id;
     })

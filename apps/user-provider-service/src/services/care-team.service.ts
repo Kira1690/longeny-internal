@@ -469,28 +469,49 @@ export class CareTeamService {
           throw new ConflictError('This member is already confirmed', 'ALREADY_ACTIVE');
         }
 
-        const [consent] = await tx
-          .insert(caregiver_consent)
-          .values({
+        // V-W14-1: where the patient's consent is VERIFIED (their own word, or a guardian
+        // attestation), the seat rests on that verification and no new self-attested row is
+        // written. Otherwise the owner's own word is recorded as before. Seats confirmed earlier
+        // are not re-pointed (no backfill; G143).
+        const state = await consentStateFor(profileId);
+        const onVerified = state.status === 'verified' && state.verification_id !== null;
+        let consentId: string;
+        let basis: 'verified_consent' | 'caregiver_consent';
+        if (onVerified) {
+          consentId = state.verification_id as string;
+          basis = 'verified_consent';
+        } else {
+          const [consent] = await tx
+            .insert(caregiver_consent)
+            .values({
+              profile_id: profileId,
+              account_user_id: ctx.actorUserId,
+              consent_type: 'care_coordination',
+              status: 'granted',
+              granted_by: ctx.actorUserId,
+              verification_method: 'self_attested',
+              notes: `care_team_member:${member.id}`,
+            })
+            .returning();
+          await tx.insert(caregiver_consent_audit).values({
+            consent_id: consent.id,
             profile_id: profileId,
-            account_user_id: ctx.actorUserId,
-            consent_type: 'care_coordination',
-            status: 'granted',
-            granted_by: ctx.actorUserId,
-            notes: `care_team_member:${member.id}`,
-          })
-          .returning();
-        await tx.insert(caregiver_consent_audit).values({
-          consent_id: consent.id,
-          profile_id: profileId,
-          action: 'granted',
-          actor_user_id: ctx.actorUserId,
-          metadata: { consentType: 'care_coordination', careTeamMemberId: member.id },
-        });
+            action: 'granted',
+            actor_user_id: ctx.actorUserId,
+            metadata: { consentType: 'care_coordination', careTeamMemberId: member.id },
+          });
+          consentId = consent.id;
+          basis = 'caregiver_consent';
+        }
 
         const [updated] = await tx
           .update(care_team_member)
-          .set({ status: 'active', consent_id: consent.id, updated_at: new Date() })
+          .set({
+            status: 'active',
+            consent_id: consentId,
+            consent_basis: basis,
+            updated_at: new Date(),
+          })
           .where(eq(care_team_member.id, member.id))
           .returning();
         await tx.insert(care_team_audit).values({
@@ -498,7 +519,7 @@ export class CareTeamService {
           profile_id: profileId,
           action: 'consented',
           actor_user_id: ctx.actorUserId,
-          metadata: { consent_id: consent.id },
+          metadata: { consent_id: consentId, consent_basis: basis },
         });
         return updated;
       });

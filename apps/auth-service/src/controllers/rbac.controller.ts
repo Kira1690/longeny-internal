@@ -1,4 +1,5 @@
 import { BadRequestError } from '@longeny/errors';
+import { clientAddress } from '@longeny/middleware';
 import { uuidSchema } from '@longeny/validators';
 import { z } from 'zod';
 import { createAuditLog } from '../services/audit.service.js';
@@ -12,11 +13,7 @@ import {
 } from '../services/rbac.service.js';
 
 function getIp(request: Request): string {
-  return (
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    request.headers.get('X-Real-IP') ||
-    'unknown'
-  );
+  return clientAddress(request);
 }
 
 /**

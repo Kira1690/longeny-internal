@@ -40,3 +40,32 @@ export const DEFAULT_EXPIRY_DAYS = 14;
 
 /** Exactly one manual re-send per request; the second is refused 409. */
 export const MAX_MANUAL_RESENDS = 1;
+
+/**
+ * Guardian attestation (V-W14-1, G142): the fallback for a person who can never answer an email.
+ * A conservative, closed list; the free-text reason is required next to it.
+ *
+ *  - minor_no_email      a minor with no guardian address to reach (only offered for a minor)
+ *  - incapacity          the person cannot understand or answer (illness, disability)
+ *  - deceased_guardian   the minor's parent or guardian has died; the account holder cares for them
+ *  - other_cannot_respond  any other reason the person can never answer; the reason must say why
+ */
+export const ATTESTATION_CATEGORIES = [
+  'minor_no_email',
+  'incapacity',
+  'deceased_guardian',
+  'other_cannot_respond',
+] as const;
+export type AttestationCategory = (typeof ATTESTATION_CATEGORIES)[number];
+
+/** Categories that only make sense for a minor. */
+export const MINOR_ONLY_CATEGORIES: ReadonlySet<AttestationCategory> = new Set([
+  'minor_no_email',
+  'deceased_guardian',
+]);
+
+export const ATTESTATION_REASON_MIN = 20;
+export const ATTESTATION_REASON_MAX = 1000;
+
+/** Bump when the declaration wording changes; stored on every attested row. */
+export const ATTESTATION_DECLARATION_VERSION = 'v1';

@@ -247,6 +247,88 @@ check(
   { writeBase, writeAfter },
 );
 
+// ── 2c. review and reminder writers: an empty or malformed body is a 400, never a 500 (G182) ───
+
+section('2c. POST/PUT /progress/{reviews,reminders}: bad bodies answer 400 (G182)');
+{
+  const remindersOf = async () =>
+    Number(
+      (await core`SELECT count(*)::int AS n FROM reminders WHERE user_id = ${ownerRow}::uuid`)[0]
+        ?.n,
+    );
+  const reviewsOf = async () =>
+    Number(
+      (
+        await core`SELECT count(*)::int AS n FROM reviews WHERE user_id = ${owner.credentialId}::uuid`
+      )[0]?.n,
+    );
+  const remBefore = await remindersOf();
+  const revBefore = await reviewsOf();
+  const okReminder = {
+    title: 'Drink water',
+    reminderType: 'wellness',
+    scheduledAt: '2030-01-01T09:00:00Z',
+  };
+  const bads: Array<[string, string, unknown]> = [
+    ['POST /progress/reviews', 'no body', undefined],
+    ['POST /progress/reviews', 'empty object', {}],
+    [
+      'POST /progress/reviews',
+      'rating out of range',
+      { providerId: crypto.randomUUID(), rating: 9 },
+    ],
+    ['POST /progress/reviews', 'rating but no target', { rating: 5 }],
+    [
+      'POST /progress/reviews',
+      'targetId not a uuid',
+      { targetType: 'PROVIDER', targetId: 'x', rating: 4 },
+    ],
+    ['POST /progress/reminders', 'no body', undefined],
+    ['POST /progress/reminders', 'empty object', {}],
+    ['POST /progress/reminders', 'scheduledAt not a date', { ...okReminder, scheduledAt: 'nope' }],
+    ['POST /progress/reminders', 'unknown reminderType', { ...okReminder, reminderType: 'zzz' }],
+    ['POST /progress/reminders', 'blank title', { ...okReminder, title: '  ' }],
+    ['POST /progress/reminders', 'unparseable JSON', '{"not json'],
+  ];
+  for (const [route, why, body] of bads) {
+    const [method, path] = route.split(' ') as [string, string];
+    r = await api(method, path, owner.token, selfId, body);
+    check(`${route}: ${why} -> 400`, r.status === 400, { status: r.status, body: r.body });
+  }
+  check(
+    'none of the refused writes added a review or a reminder',
+    (await remindersOf()) === remBefore && (await reviewsOf()) === revBefore,
+  );
+  r = await api('POST', '/progress/reminders', owner.token, selfId, okReminder);
+  check('POST /progress/reminders with a valid body -> 201', r.status === 201, r);
+  const reminderId = r.body?.data?.id as string;
+  r = await api('PUT', `/progress/reminders/${reminderId}`, owner.token, selfId);
+  check('PUT /progress/reminders/:id with no body -> 400', r.status === 400, r);
+  r = await api('PUT', `/progress/reminders/${reminderId}`, owner.token, selfId, {
+    scheduledAt: 'nope',
+  });
+  check('PUT /progress/reminders/:id with a bad date -> 400', r.status === 400, r);
+  r = await api('PUT', `/progress/reminders/${reminderId}`, owner.token, selfId, {
+    isActive: false,
+  });
+  check('PUT /progress/reminders/:id with a valid partial body -> 200', r.status === 200, r);
+  r = await api('PUT', `/progress/reviews/${crypto.randomUUID()}`, owner.token, selfId);
+  check('PUT /progress/reviews/:id with no body -> 400', r.status === 400, r);
+  r = await api('POST', '/progress/reviews', owner.token, selfId, {
+    targetType: 'PROGRAM',
+    targetId: crypto.randomUUID(),
+    rating: 5,
+    comment: 'G182 check',
+  });
+  check('POST /progress/reviews with a valid body -> 201 (not the old 500)', r.status === 201, r);
+  r = await api('POST', '/progress/reviews', owner.token, selfId, {
+    targetType: 'PROGRAM',
+    targetId: crypto.randomUUID(),
+    rating: 'five',
+  });
+  check('POST /progress/reviews with a string rating -> 400', r.status === 400, r);
+}
+
 // ── 3. The father reads back his own rows ────────────────────────────────────
 
 section('3. The father profile reads back its own rows');

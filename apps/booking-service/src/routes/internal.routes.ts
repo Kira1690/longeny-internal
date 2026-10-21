@@ -1,10 +1,21 @@
 import { verifyHmac } from '@longeny/middleware';
-import { Elysia } from 'elysia';
+import { Elysia, t } from 'elysia';
 import type { BookingController } from '../controllers/booking.controller.js';
 import type { InternalController } from '../controllers/internal.controller.js';
 import { type OpenApiFragment, errorDoc, okDoc } from './swagger-helpers.js';
 
 const TAGS = ['Internal'];
+
+const uuidList = t.Array(t.String({ format: 'uuid' }), { maxItems: 500 });
+/** The subject of an export or erasure; see GdprSubject in @longeny/types. */
+const gdprSubjectBody = t.Object({
+  subject: t.Object({
+    profileIds: uuidList,
+    accountIds: uuidList,
+    providerIds: uuidList,
+    emails: t.Array(t.String({ maxLength: 320 }), { maxItems: 50 }),
+  }),
+});
 
 /**
  * HMAC-signed service-to-service calls, not bearer-token calls, so no
@@ -125,6 +136,30 @@ export function createInternalRoutes(
           }),
           ...hmacErrors,
         },
+      },
+    })
+
+    .post('/gdpr/export', controller.exportSubject, {
+      body: gdprSubjectBody,
+      detail: {
+        tags: TAGS,
+        summary: 'Complete export of an account’s booking data (V-W14-1)',
+        description:
+          'Service-to-service only. The orchestrator names the subject (profile ids, account ids, provider ids, emails); every registry table is exported.',
+        parameters: hmacHeaders,
+        responses: { 200: okDoc('Registry export', { type: 'object' }), ...hmacErrors },
+      },
+    })
+
+    .post('/gdpr/erase', controller.eraseSubject, {
+      body: gdprSubjectBody,
+      detail: {
+        tags: TAGS,
+        summary: 'Erase an account’s booking data (V-W14-1)',
+        description:
+          'Service-to-service only. Bookings are anonymised (kept for the provider), everything else deleted. Idempotent: a second call reports zeros.',
+        parameters: hmacHeaders,
+        responses: { 200: okDoc('Per-table report', { type: 'object' }), ...hmacErrors },
       },
     })
 
