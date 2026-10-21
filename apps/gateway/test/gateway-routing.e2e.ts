@@ -735,13 +735,23 @@ const linkToken = async (tag: string): Promise<string> => {
 };
 
 const depA = await mkDependent('a');
-r = await gw('POST', `/api/v1/profiles/${depA}/consent-verification`, caller.token, {});
+// V-W14-1: creating a dependent already asks for verified consent (CONSENT_AUTO_REQUEST, default on), so
+// the request exists before anyone calls POST. The gateway must show it to the owner (GET), and the
+// owner POST must REACH user-provider with the identity intact: it answers its own 409 for a second
+// request, which only the service itself can say.
+r = await gw('GET', `/api/v1/profiles/${depA}/consent-verification`, caller.token);
 check(
-  'the owner asks for consent through the gateway (authenticated, 201 pending)',
-  r.status === 201 && r.body.data?.status === 'pending',
+  'the owner reads the consent request through the gateway (authenticated, 200, pending since creation)',
+  r.status === 200 && r.body.data?.current?.status === 'pending',
   r.body,
 );
-const verifId: string = r.body.data?.id;
+const verifId: string = r.body.data?.current?.id;
+r = await gw('POST', `/api/v1/profiles/${depA}/consent-verification`, caller.token, {});
+check(
+  'the owner POST reaches user-provider through the gateway (authenticated; 409 CONSENT_REQUEST_PENDING, one request at a time)',
+  r.status === 409 && code(r) === 'CONSENT_REQUEST_PENDING',
+  r.body,
+);
 r = await gw('GET', `/api/v1/profiles/${depA}/consent-verification`);
 check(
   'the owner read stays authenticated at the gateway (401 without a token)',
@@ -773,8 +783,8 @@ check(
 );
 
 const depB = await mkDependent('b');
-r = await gw('POST', `/api/v1/profiles/${depB}/consent-verification`, caller.token, {});
-const verifB: string = r.body.data?.id;
+r = await gw('GET', `/api/v1/profiles/${depB}/consent-verification`, caller.token);
+const verifB: string = r.body.data?.current?.id;
 const tokB = await linkToken('b');
 r = await cgw('POST', `/consent/decline?token=${encodeURIComponent(tokB)}`);
 vrow = (await core`SELECT status FROM consent_verification WHERE id = ${verifB}::uuid`)[0];
