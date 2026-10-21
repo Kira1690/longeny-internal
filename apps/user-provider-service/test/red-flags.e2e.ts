@@ -17,6 +17,7 @@
  *     bun run apps/user-provider-service/test/red-flags.e2e.ts
  * Needs auth-service, user-provider-service, Postgres, Redis, Mailpit (the lead's alert is a real email).
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -169,18 +170,19 @@ async function mailTo(email: string, subjectPart: string) {
   return waitFor(find, (m) => m.length > 0, 6000);
 }
 
-const content = (title: string, keys: string[] = ['morning_walk', 'quad_strength_set']) => ({
-  title,
-  summary: 'Low-impact strengthening.',
-  items: keys.map((item_key) => ({
-    item_key,
-    label: item_key.replace(/_/g, ' '),
-    category: 'movement',
-    frequency: 'daily',
-    target_count: 1,
-  })),
-  notes_for_patient: 'Stop if the knee swells.',
-});
+const content = (title: string, keys: string[] = ['morning_walk', 'quad_strength_set']) =>
+  withUrgentLine({
+    title,
+    summary: 'Low-impact strengthening.',
+    items: keys.map((item_key) => ({
+      item_key,
+      label: item_key.replace(/_/g, ' '),
+      category: 'movement',
+      frequency: 'daily',
+      target_count: 1,
+    })),
+    notes_for_patient: 'Stop if the knee swells.',
+  });
 
 let r: Awaited<ReturnType<typeof http>>;
 

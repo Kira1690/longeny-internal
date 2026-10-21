@@ -17,6 +17,7 @@
  *   AUTH_URL=http://localhost:3261 TEST_BASE_URL=http://localhost:3262 AI_CONTENT_URL=http://localhost:3264 \
  *     bun run apps/user-provider-service/test/outcomes-reporting.e2e.ts
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -122,7 +123,12 @@ const PLAN2 = {
   ],
 };
 async function approvePlan(pid: string, content: Json) {
-  const created = await http('POST', `/profiles/${pid}/care-plans`, p1.token, content);
+  const created = await http(
+    'POST',
+    `/profiles/${pid}/care-plans`,
+    p1.token,
+    withUrgentLine(content),
+  );
   const approved = await http(
     'POST',
     `/profiles/${pid}/care-plans/${created.body?.data?.id}/approve`,

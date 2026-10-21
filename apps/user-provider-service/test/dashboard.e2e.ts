@@ -29,6 +29,7 @@
  * (auth with LOGIN_RATE_LIMIT_MAX=1000, ai-content with REPORT_OCR_PROVIDER=fake REPORT_READER_POLL_MS=300,
  * peers via AUTH_SERVICE_URL / USER_PROVIDER_SERVICE_URL / AI_CONTENT_SERVICE_URL / BOOKING_SERVICE_URL.)
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -612,7 +613,7 @@ const PLAN = {
     },
   ],
 };
-r = await http('POST', `/profiles/${KID1}/care-plans`, p1.token, PLAN);
+r = await http('POST', `/profiles/${KID1}/care-plans`, p1.token, withUrgentLine(PLAN));
 check('plan drafted by the lead (201)', r.status === 201, r.body);
 const planId = r.body.data.id as string;
 r = await http('POST', `/profiles/${KID1}/care-plans/${planId}/approve`, p1.token);
@@ -849,7 +850,10 @@ check(
     dash.care_plan.title === approvedV.title &&
     iso(dash.care_plan.approved_at) === iso(approvedV.approved_at) &&
     dash.care_plan.items_count === (approvedV.items as Json[]).length &&
-    dash.care_plan.items_count === 4,
+    dash.care_plan.items_count === 5 && // four plan items + the urgent-care line
+    !dash.care_plan.next_items.some(
+      (i: Json) => i.item_key === 'general_urgent_care_clinician_line',
+    ),
   dash.care_plan,
 );
 // tasks

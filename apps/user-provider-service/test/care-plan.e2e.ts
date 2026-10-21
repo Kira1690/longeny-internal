@@ -21,6 +21,8 @@ import {
   AUTH,
   type Json,
   UP,
+  URGENT_LINE_KEY,
+  URGENT_LINE_TEXT,
   assignRoles,
   check,
   clearRateLimit,
@@ -37,9 +39,11 @@ import {
   section,
   selfProfileId,
   core as sql,
+  urgentLineItem,
   userRowId,
   waitFor,
   withPermissions,
+  withUrgentLine,
 } from '../../../testing/real-api.js';
 
 await requireServices([
@@ -94,7 +98,7 @@ const memberP3 = await member(A2, p3, 'doctor', p1.token);
 await confirm(A2, memberP3);
 await member(A2, p5, 'doctor', p1.token); // left pending_consent on purpose
 
-const content = (title: string, keys: string[] = ['morning_walk', 'quad_strength_set']) => ({
+const bareContent = (title: string, keys: string[] = ['morning_walk', 'quad_strength_set']) => ({
   title,
   summary: 'Low-impact strengthening.',
   items: keys.map((item_key) => ({
@@ -106,6 +110,8 @@ const content = (title: string, keys: string[] = ['morning_walk', 'quad_strength
   })),
   notes_for_patient: 'Stop if the knee swells.',
 });
+// Every plan the suite approves carries the lead's urgent-care line; bareContent() is the plan without it.
+const content = (title: string, keys?: string[]) => withUrgentLine(bareContent(title, keys));
 const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : null);
 const planRow = async (id: string) =>
   (await sql`SELECT * FROM care_plans WHERE id = ${id}::uuid`)[0] as Json;
@@ -139,7 +145,7 @@ let planId = '';
 
 // ── 4.1 draft ────────────────────────────────────────────────────────────────
 section('4.1 Lead creates a plan: version 1 is a draft; the account holder sees nothing');
-let r = await http('POST', BASE_PATH, p1.token, content('Knee rehab, phase 1'));
+let r = await http('POST', BASE_PATH, p1.token, bareContent('Knee rehab, phase 1'));
 planId = r.body.data?.id;
 check('201 Created', r.status === 201, r);
 check(
@@ -195,8 +201,57 @@ check(
 }
 
 // ── 4.2 approve ──────────────────────────────────────────────────────────────
+section('4.2a The urgent-care line gates approval (G252)');
+const URGENT = 'CARE_PLAN_URGENT_CARE_LINE_REQUIRED';
+const approveNow = () => http('POST', `${BASE_PATH}/${planId}/approve`, p1.token);
+const putPlan = (items: unknown[]) =>
+  http('PUT', `${BASE_PATH}/${planId}`, p1.token, {
+    ...bareContent('Knee rehab, phase 1'),
+    items: [...bareContent('x').items, ...items],
+  });
+const stateBefore = await planSnapshot();
+r = await approveNow();
+check(
+  'a plan with no urgent-care line cannot be approved: 409 URGENT_CARE_LINE_REQUIRED',
+  r.status === 409 && r.body.error?.code === URGENT,
+  r,
+);
+check('the refusal changed no plan row', (await planSnapshot()) === stateBefore);
+for (const [name, line, code] of [
+  [
+    'the AI placeholder (clinician_to_complete, no text)',
+    { ...urgentLineItem(''), instructions: undefined, clinician_to_complete: true },
+    'CARE_PLAN_CLINICIAN_ITEMS_PENDING',
+  ],
+  [
+    'a line with text but still flagged clinician_to_complete',
+    { ...urgentLineItem(), clinician_to_complete: true },
+    'CARE_PLAN_CLINICIAN_ITEMS_PENDING',
+  ],
+  ['an unflagged line with no text', { ...urgentLineItem(''), instructions: undefined }, URGENT],
+  ['an unflagged line of only spaces', urgentLineItem('            '), URGENT],
+  ['an unflagged line too short to mean anything', urgentLineItem('ring us'), URGENT],
+] as const) {
+  r = await putPlan([line]);
+  check(`PUT ${name}: 200 (a draft may hold it)`, r.status === 200, r);
+  r = await approveNow();
+  check(`approve with ${name}: 409 ${code}`, r.status === 409 && r.body.error?.code === code, r);
+}
+r = await putPlan([urgentLineItem()]);
+check('the lead writes the urgent-care line (PUT, 200)', r.status === 200, r);
+check(
+  'the draft holds the written line, not flagged',
+  r.body.data?.items?.some(
+    (i: Json) =>
+      i.item_key === URGENT_LINE_KEY &&
+      i.instructions === URGENT_LINE_TEXT &&
+      i.clinician_to_complete !== true,
+  ),
+  r.body.data,
+);
+
 section('4.2 Lead approves: v1 approved, plan active, audit names the lead');
-r = await http('POST', `${BASE_PATH}/${planId}/approve`, p1.token);
+r = await approveNow();
 check('200 OK', r.status === 200, r);
 check(
   'plan active, v1 approved by p1',
@@ -218,6 +273,16 @@ check(
       versionMatches(r.body.data?.versions[0], vr[0]) &&
       iso(r.body.data?.updated_at) === iso(row?.updated_at),
     { row, vr },
+  );
+}
+{
+  const tk = await sql`SELECT item_key FROM care_plan_task WHERE care_plan_id = ${planId}::uuid`;
+  check(
+    'the approved plan shows the urgent-care line but it created no task (the other items did)',
+    r.body.data?.versions?.[0]?.items?.some((i: Json) => i.item_key === URGENT_LINE_KEY) &&
+      tk.length === 2 &&
+      !tk.some((t: Json) => t.item_key === URGENT_LINE_KEY),
+    { tk, items: r.body.data?.versions?.[0]?.items },
   );
 }
 let audit = await sql`
@@ -329,10 +394,10 @@ check(
 {
   const vr = await versionRows(planId);
   check(
-    'the stored v2 draft equals the response (title, items) and carries p1 as author',
+    'the stored v2 draft equals the response (title, items incl. the urgent-care line) and carries p1 as author',
     vr.length === 2 &&
       versionMatches(r.body.data, vr[1]) &&
-      vr[1]?.items.length === 1 &&
+      vr[1]?.items.length === 2 &&
       vr[1]?.created_by === p1.userId,
     vr[1],
   );

@@ -30,6 +30,7 @@
  * (auth with LOGIN_RATE_LIMIT_MAX=1000, ai-content with REPORT_OCR_PROVIDER=fake REPORT_READER_POLL_MS=300,
  * peers via AUTH_SERVICE_URL / USER_PROVIDER_SERVICE_URL / AI_CONTENT_SERVICE_URL / BOOKING_SERVICE_URL.)
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -775,7 +776,7 @@ const PLAN = {
     },
   ],
 };
-r = await http('POST', `/profiles/${HM}/care-plans`, p1.token, PLAN);
+r = await http('POST', `/profiles/${HM}/care-plans`, p1.token, withUrgentLine(PLAN));
 check('plan drafted by the lead (201)', r.status === 201, r.body);
 const planId = r.body.data.id;
 r = await http('GET', HMAP(HM), ownerA.token);

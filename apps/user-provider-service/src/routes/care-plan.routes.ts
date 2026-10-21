@@ -330,12 +330,15 @@ export function createCarePlanRoutes(controller: CarePlanController) {
           tags: TAGS,
           summary: 'Approve the current draft',
           description:
-            'Lead only: needs `care_plan:approve` **and** the active lead seat on this profile. The draft becomes `approved`, the previous approved version becomes `superseded`, the plan becomes `active`, and an audit row names the approver. Answers **409 `NO_DRAFT_VERSION`** when there is nothing to approve.',
+            'Lead only: needs `care_plan:approve` **and** the active lead seat on this profile. The draft becomes `approved`, the previous approved version becomes `superseded`, the plan becomes `active`, and an audit row names the approver. Answers **409 `NO_DRAFT_VERSION`** when there is nothing to approve, **409 `CARE_PLAN_CLINICIAN_ITEMS_PENDING`** while a `clinician_to_complete` placeholder remains, and **409 `CARE_PLAN_URGENT_CARE_LINE_REQUIRED`** unless the version holds an item with `item_key` `general_urgent_care_clinician_line` whose `instructions` the lead clinician has written (at least 10 characters, not flagged `clinician_to_complete`). That item is shown to the patient but never becomes a task.',
           ...bearer,
           ...planParams,
           responses: {
             200: okDoc('The plan with all versions', PLAN_SHAPE),
-            409: errorDoc('No draft to approve, or the plan is archived', 'NO_DRAFT_VERSION'),
+            409: errorDoc(
+              'No draft to approve, a clinician placeholder is unfilled, the urgent-care line is missing or unwritten (CARE_PLAN_URGENT_CARE_LINE_REQUIRED), or the plan is archived',
+              'NO_DRAFT_VERSION',
+            ),
             ...commonErrors,
           },
         },

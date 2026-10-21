@@ -24,6 +24,7 @@
  *     bun run apps/user-provider-service/test/family-flows.e2e.ts
  * Needs auth, user-provider, ai-content (reports), Postgres, Redis, Mailpit and LocalStack S3.
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -102,18 +103,19 @@ const parentRow = await userRowId(parent.credentialId);
 const adultRow = await userRowId(adult.credentialId);
 
 // ── helpers ──────────────────────────────────────────────────────────────────
-const content = (tag: string) => ({
-  title: `Plan-${tag}-${RUN}`,
-  summary: `Summary ${tag}.`,
-  items: [`walk_${tag}`, `stretch_${tag}`].map((item_key) => ({
-    item_key,
-    label: item_key.replace(/_/g, ' '),
-    category: 'movement',
-    frequency: 'daily',
-    target_count: 1,
-  })),
-  notes_for_patient: `Stop if it hurts (${tag}).`,
-});
+const content = (tag: string) =>
+  withUrgentLine({
+    title: `Plan-${tag}-${RUN}`,
+    summary: `Summary ${tag}.`,
+    items: [`walk_${tag}`, `stretch_${tag}`].map((item_key) => ({
+      item_key,
+      label: item_key.replace(/_/g, ' '),
+      category: 'movement',
+      frequency: 'daily',
+      target_count: 1,
+    })),
+    notes_for_patient: `Stop if it hurts (${tag}).`,
+  });
 const approvedPlan = async (pid: string, lead: { token: string }, tag: string) => {
   const c = await http('POST', `/profiles/${pid}/care-plans`, lead.token, content(tag));
   const a = await http(

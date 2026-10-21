@@ -26,6 +26,7 @@
  * ai-content must run with REPORT_READER_POLL_MS=300 and REPORT_OCR_PROVIDER=fake, and
  * USER_PROVIDER_SERVICE_URL pointing at the user-provider under test.
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -698,7 +699,7 @@ try {
 
   // ═══ 8. PR setup: plan, intake, classification, confirm ═══════════════════════
   section('8. PR: care plan, a real intake and classification, the lead confirms Reverse');
-  r = await http('POST', `/profiles/${PR}/care-plans`, p1.token, PLAN_V1);
+  r = await http('POST', `/profiles/${PR}/care-plans`, p1.token, withUrgentLine(PLAN_V1));
   check('lead drafts a care plan (201)', r.status === 201, r);
   const planId = r.body.data.id as string;
   r = await http('POST', `/profiles/${PR}/care-plans/${planId}/approve`, p1.token);

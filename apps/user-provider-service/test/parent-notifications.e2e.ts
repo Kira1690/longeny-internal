@@ -22,6 +22,7 @@
  *     bun run apps/user-provider-service/test/parent-notifications.e2e.ts
  * Needs auth-service, user-provider-service, Postgres, Redis, Mailpit.
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AUTH,
@@ -139,7 +140,7 @@ const SECRETS = [
 ];
 
 const approve = async (profileId: string, token = lead.token) => {
-  const c = await http('POST', `/profiles/${profileId}/care-plans`, token, PLAN);
+  const c = await http('POST', `/profiles/${profileId}/care-plans`, token, withUrgentLine(PLAN));
   if (c.status !== 201) throw new Error(`draft: ${c.status} ${JSON.stringify(c.body)}`);
   const planId = c.body.data.id as string;
   const a = await http('POST', `/profiles/${profileId}/care-plans/${planId}/approve`, token);

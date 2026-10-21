@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import { resolve } from 'node:path';
 /**
  * GDPR export and erasure of a whole account (V-W14-1): CARRY-FORWARD A4, framework section 12
  * step 1, GDPR Art. 15, 17 and 20, DPDP, diagram "Shared infrastructure". Under the testing
@@ -38,8 +40,7 @@
  * auth with LOGIN_RATE_LIMIT_MAX=1000, ai-content with REPORT_OCR_PROVIDER=fake REPORT_READER_POLL_MS=300.)
  * GDPR_DUMP=<path> writes the export of the rich account to a file, for reading.
  */
-import crypto from 'node:crypto';
-import { resolve } from 'node:path';
+import { URGENT_LINE_KEY, URGENT_LINE_TEXT, withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -333,10 +334,15 @@ r = await ai$('POST', `/profiles/${DAD}/rro/domain-classification`, parent.token
 check('domain classification stored', r.status === 200 && !!r.body?.data?.id, r.body);
 
 // Care plan, tasks, notes, check-ins, red flag, review, narrative.
-r = await http('POST', `/profiles/${DAD}/care-plans`, lead.token, {
-  ...PLAN_V1,
-  title: `Plan ${MARK}`,
-});
+r = await http(
+  'POST',
+  `/profiles/${DAD}/care-plans`,
+  lead.token,
+  withUrgentLine({
+    ...PLAN_V1,
+    title: `Plan ${MARK}`,
+  }),
+);
 check('care plan drafted by the lead', r.status === 201, r.body);
 const PLAN = r.body.data.id as string;
 r = await http('POST', `/profiles/${DAD}/care-plans/${PLAN}/approve`, lead.token);
@@ -656,6 +662,14 @@ check(
       (x) => !('author_user_id' in x) && x.author_role,
     ),
   rowsOf('user_provider', 'clinician_note').map((x) => Object.keys(x)),
+);
+check(
+  'export: the clinician-written urgent-care line is in the exported plan version, and made no task',
+  has('user_provider', 'care_plan_versions', (v) =>
+    (v.items ?? []).some(
+      (i: Json) => i.item_key === URGENT_LINE_KEY && i.instructions === URGENT_LINE_TEXT,
+    ),
+  ) && !rowsOf('user_provider', 'care_plan_task').some((t) => t.item_key === URGENT_LINE_KEY),
 );
 check(
   'export: care plan, tasks, check-in, red flag, outcome review',

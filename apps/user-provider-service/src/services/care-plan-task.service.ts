@@ -2,7 +2,7 @@ import { ForbiddenError } from '@longeny/errors';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { care_plan_task, type care_plan_versions } from '../db/schema.js';
-import { carePlanItemSchema } from '../validators/index.js';
+import { URGENT_CARE_LINE_KEY, carePlanItemSchema } from '../validators/index.js';
 import { type Caller, resolveProfileActor } from './profile-actor.js';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -41,7 +41,11 @@ export async function createTasksForVersion(
   version: Pick<VersionRow, 'id' | 'version' | 'items'>,
   now: Date,
 ) {
-  const items = carePlanItemSchema.array().parse(version.items);
+  // The urgent-care line is shown to the patient in the plan but is not something to tick.
+  const items = carePlanItemSchema
+    .array()
+    .parse(version.items)
+    .filter((item) => item.item_key !== URGENT_CARE_LINE_KEY);
   if (items.length === 0) return;
   await tx.insert(care_plan_task).values(
     items.map((item) => ({

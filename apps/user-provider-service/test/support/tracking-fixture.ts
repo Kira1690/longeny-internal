@@ -32,6 +32,7 @@ import {
   hmac,
   login,
   section,
+  withUrgentLine,
 } from '../../../../testing/real-api.js';
 
 // The generic, service-independent parts now live in testing/real-api.ts (the shared helper).
@@ -298,7 +299,12 @@ export async function setupFixture(tag = 'w11tr'): Promise<Fixture> {
     return add.body?.data?.id as string;
   };
   const approvePlan = async (profileId: string, leadToken: string, content = PLAN_V1) => {
-    const created = await http('POST', `/profiles/${profileId}/care-plans`, leadToken, content);
+    const created = await http(
+      'POST',
+      `/profiles/${profileId}/care-plans`,
+      leadToken,
+      withUrgentLine(content),
+    );
     check('care plan: lead drafts version 1 (201)', created.status === 201, created.body);
     const planId = created.body?.data?.id as string;
     const approved = await http(
@@ -319,7 +325,7 @@ export async function setupFixture(tag = 'w11tr'): Promise<Fixture> {
       'PUT',
       `/profiles/${profileId}/care-plans/${planId}`,
       leadToken,
-      content,
+      withUrgentLine(content),
     );
     check('care plan: lead drafts the next version (200)', put.status === 200, put.body);
     const approved = await http(

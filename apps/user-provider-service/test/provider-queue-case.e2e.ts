@@ -28,6 +28,7 @@
  * (auth-service started with LOGIN_RATE_LIMIT_MAX=1000, ai-content with REPORT_OCR_PROVIDER=fake and
  * REPORT_READER_POLL_MS=300.)
  */
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AI,
@@ -215,7 +216,7 @@ const PLAN = {
   ],
 };
 async function approvedPlan(pid: string) {
-  const c = await http('POST', `/profiles/${pid}/care-plans`, p1.token, PLAN);
+  const c = await http('POST', `/profiles/${pid}/care-plans`, p1.token, withUrgentLine(PLAN));
   check(`plan drafted for ${pid.slice(0, 4)} (201)`, c.status === 201, c.body);
   const a = await http('POST', `/profiles/${pid}/care-plans/${c.body.data.id}/approve`, p1.token);
   check(`plan approved for ${pid.slice(0, 4)} (200)`, a.status === 200, a.body);
@@ -356,7 +357,7 @@ r = await http('POST', `/profiles/${QREV}/red-flags`, p1.token, {
   note: 'Black stools.',
 });
 check('QREV: lead raises a non-acute flag (201)', r.status === 201, r.body);
-r = await http('POST', `/profiles/${QPLAN}/care-plans`, p1.token, PLAN);
+r = await http('POST', `/profiles/${QPLAN}/care-plans`, p1.token, withUrgentLine(PLAN));
 check('QPLAN: a plan is drafted and left unapproved (201)', r.status === 201, r.body);
 await approvedPlan(QOVER);
 await approvedPlan(QFRESH);
@@ -538,13 +539,13 @@ for (const row of q1) {
 }
 const rowOf = (pid: string) => q1.find((x) => x.profile_id === pid) as Json;
 check(
-  'RICH: stage reverse, review_required, 1 open flag, approved plan with a draft carrying 1 clinician item, classified',
+  'RICH: stage reverse, review_required, 1 open flag, approved plan with a draft carrying 2 clinician items, classified',
   rowOf(RICH).stage === 'reverse' &&
     rowOf(RICH).review_required === true &&
     rowOf(RICH).red_flags.open_count === 1 &&
     rowOf(RICH).plan.status === 'approved' &&
     rowOf(RICH).plan.has_draft === true &&
-    rowOf(RICH).plan.pending_clinician_items === 1 &&
+    rowOf(RICH).plan.pending_clinician_items === 2 &&
     rowOf(RICH).last_classification_at !== null,
   rowOf(RICH),
 );
@@ -1154,7 +1155,7 @@ check(
     c.plan.in_effect.status === 'approved' &&
     c.plan.in_effect.title === dbVers[0].title &&
     JSON.stringify(c.plan.in_effect.items) === JSON.stringify(dbVers[0].items) &&
-    c.plan.in_effect.items_count === 2 &&
+    c.plan.in_effect.items_count === 3 && // two plan items + the urgent-care line
     c.plan.in_effect.approved_by === dbVers[0].approved_by &&
     c.plan.in_effect.pending_clinician_items === 0,
   c.plan.in_effect,
@@ -1163,7 +1164,7 @@ check(
   'plan: the draft = version 2 with a clinician placeholder and its generation provenance (care team only)',
   c.plan.draft.version === 2 &&
     c.plan.draft.status === 'draft' &&
-    c.plan.draft.pending_clinician_items === 1 &&
+    c.plan.draft.pending_clinician_items === 2 && // prescription + urgent-care placeholders
     c.plan.draft.items.some((i: Json) => i.clinician_to_complete === true) &&
     JSON.stringify(c.plan.draft.items) === JSON.stringify(dbVers[1].items) &&
     c.plan.draft.generation?.provider === 'rules' &&
@@ -1176,7 +1177,8 @@ const dbTasks =
 check(
   'tasks: the active care_plan_task rows, field for field',
   c.tasks.length === dbTasks.length &&
-    c.tasks.length === 2 &&
+    c.tasks.length === 2 && // the urgent-care line is in the plan but is not a task
+    !c.tasks.some((t: Json) => t.item_key === 'general_urgent_care_clinician_line') &&
     c.tasks.every((t: Json, i: number) => rowDiff(t, dbTasks[i]).length === 0),
   { api: c.tasks.length, db: dbTasks.length },
 );

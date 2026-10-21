@@ -13,6 +13,8 @@ import {
 import {
   type CarePlanContent,
   type CarePlanDraftInput,
+  URGENT_CARE_LINE_KEY,
+  URGENT_CARE_LINE_MIN_LENGTH,
   carePlanItemSchema,
 } from '../validators/index.js';
 import { createTasksForVersion, supersedePlanTasks } from './care-plan-task.service.js';
@@ -473,6 +475,21 @@ export class CarePlanService {
           throw new ConflictError(
             'This draft still holds a line the lead clinician must complete or remove before approval',
             'CARE_PLAN_CLINICIAN_ITEMS_PENDING',
+          );
+        }
+        // Every patient-facing plan carries the "when to seek urgent care" line, and a
+        // clinician wrote it: the item exists, is no longer a placeholder and holds text.
+        const urgent = pending.success
+          ? pending.data.find((item) => item.item_key === URGENT_CARE_LINE_KEY)
+          : undefined;
+        if (
+          !urgent ||
+          urgent.clinician_to_complete === true ||
+          (urgent.instructions ?? '').trim().length < URGENT_CARE_LINE_MIN_LENGTH
+        ) {
+          throw new ConflictError(
+            'The plan must carry the "when to seek urgent care" line, written by the lead clinician, before approval',
+            'CARE_PLAN_URGENT_CARE_LINE_REQUIRED',
           );
         }
 

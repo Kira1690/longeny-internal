@@ -564,7 +564,8 @@ export function rowDiff(
   opts: { ignore?: string[]; allowExtra?: string[] } = {},
 ): string[] {
   const out: string[] = [];
-  const skip = new Set(opts.ignore ?? []);
+  // anonymised_at is GDPR retention bookkeeping (migration 0021); no response carries it.
+  const skip = new Set([...(opts.ignore ?? []), 'anonymised_at']);
   for (const [k, dbv] of Object.entries(row)) {
     if (skip.has(k)) continue;
     if (!(k in (api ?? {}))) {
@@ -612,4 +613,30 @@ export async function requireServices(services: Array<[string, string]>) {
       process.exit(1);
     }
   }
+}
+
+// ── Care plan: the clinician-written urgent-care line (G252) ──────────────────────────────
+/** Key of the item every approved care plan must carry, written by the lead clinician. */
+export const URGENT_LINE_KEY = 'general_urgent_care_clinician_line';
+/** The text a lead writes for it in the fixtures (a real sentence, over the minimum length). */
+export const URGENT_LINE_TEXT =
+  'Contact the care team the same day if symptoms worsen; use local emergency services for anything severe.';
+/** The line as the lead writes it: an item that is no longer a placeholder and holds text. */
+export const urgentLineItem = (instructions: string = URGENT_LINE_TEXT) => ({
+  item_key: URGENT_LINE_KEY,
+  label: 'When to seek urgent care',
+  category: 'safety',
+  frequency: 'daily',
+  target_count: 1,
+  instructions,
+});
+/**
+ * Plan content as the lead submits it through POST/PUT /profiles/:id/care-plans: the given
+ * content plus the urgent-care line (added when the content does not already hold one).
+ * Approval is refused without it, so every fixture that approves a plan uses this.
+ */
+export function withUrgentLine<T extends { items?: Json[] }>(content: T, instructions?: string): T {
+  const items = content.items ?? [];
+  if (items.some((i) => i.item_key === URGENT_LINE_KEY)) return content;
+  return { ...content, items: [...items, urgentLineItem(instructions)] };
 }

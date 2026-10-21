@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 /**
  * Schema-level tests for the Week 10 care team and care plan tables, under the testing
  * improvement principle (prep/testing/README.md): the accounts, providers, profiles, lead
@@ -17,7 +18,7 @@
  * Needs auth-service (AUTH_URL) and user-provider-service (TEST_BASE_URL). Re-runnable: every
  * run registers its own accounts and removes only the probe rows it inserted.
  */
-import crypto from 'node:crypto';
+import { withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AUTH,
@@ -123,10 +124,10 @@ async function probePlan(profileId: string, status: string) {
 }
 
 // The real lead drafts and approves the active plan on A and on B.
-const planContent = {
+const planContent = withUrgentLine({
   title: 'Schema plan',
   items: [{ item_key: 'morning_walk', label: 'Morning walk', frequency: 'daily', target_count: 1 }],
-};
+});
 async function realActivePlan(profileId: string, leadToken: string) {
   const created = await http('POST', `/profiles/${profileId}/care-plans`, leadToken, planContent);
   const approved = await http(

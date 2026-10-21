@@ -422,6 +422,11 @@ export const goalProgressSchema = z.object({
 
 export const CARE_PLAN_FREQUENCIES = ['daily', 'weekly', 'custom'] as const;
 
+/** The clinician-owned "when to seek urgent care" line every approved plan carries. */
+export const URGENT_CARE_LINE_KEY = 'general_urgent_care_clinician_line';
+/** Shortest text (trimmed) that counts as a written urgent-care line. */
+export const URGENT_CARE_LINE_MIN_LENGTH = 10;
+
 /**
  * One trackable line of a care plan. `item_key` is the stable identity the
  * adherence record joins on, so it is a machine key (snake_case) and never the

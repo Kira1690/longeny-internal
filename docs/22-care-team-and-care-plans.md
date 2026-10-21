@@ -301,6 +301,7 @@ A **plan**:
 - **Create** makes version 1 as a `draft`. A profile may have only one plan that is not archived, so create answers **409 `CARE_PLAN_EXISTS`** while a draft or active plan exists. Revise it with `PUT`.
 - **Revise (`PUT`)** never changes an approved version. If the latest version is approved, a new version `n+1` is created as a draft. If the latest version is **already a draft**, that draft's content is replaced, so a plan never holds two drafts. Show the draft version number returned in the response.
 - **Approve** turns the current draft into `approved`, turns the previously approved version into `superseded`, makes the plan `active`, sets `current_version`, and records who approved it. Answers **409 `NO_DRAFT_VERSION`** when the latest version is not a draft.
+- **The urgent-care line.** Every plan, AI-drafted or made by hand, must carry an item with `item_key` `general_urgent_care_clinician_line` (category `safety`) whose `instructions` the lead clinician has written (at least 10 characters after trimming, and no longer flagged `clinician_to_complete`). Approval is refused with **409 `CARE_PLAN_URGENT_CARE_LINE_REQUIRED`** until it is. An AI draft already contains the line as an empty placeholder (`clinician_to_complete: true`, no text); the lead writes the text with `PUT` and approves. A hand-made plan must add the item itself. The line is shown to the patient as part of the plan but is **not a task**: approval creates no task row for it, so it never appears in check-ins or adherence. It is part of the version's `items`, so the data export includes it.
 - **Archive** sets the plan to `archived` and leaves every version as it was. The account holder stops seeing it; care team members still can. A new plan may be created afterwards.
 - Deactivating the profile archives its active plan automatically.
 
@@ -316,6 +317,7 @@ A **plan**:
 | 409 | `CARE_PLAN_EXISTS` | Create while a draft or active plan exists |
 | 409 | `NO_DRAFT_VERSION` | Approve with nothing to approve |
 | 409 | `CARE_PLAN_CLINICIAN_ITEMS_PENDING` | Approve a draft that still holds a `clinician_to_complete` line (the prescription placeholder of an AI draft) |
+| 409 | `CARE_PLAN_URGENT_CARE_LINE_REQUIRED` | Approve a draft that has no `general_urgent_care_clinician_line` item, or whose line is still a placeholder or has no written text |
 | 409 | `CARE_PLAN_ARCHIVED` | Revise, approve or archive a plan that is already archived |
 | 429 | | More than 120 requests a minute per account |
 
@@ -326,7 +328,7 @@ Every request to these routes, refusals included, is written to the PHI access l
 A clinician can ask ai-content for a draft (`POST /profiles/{profileId}/care-plan/draft`, see `10-intake-reports-and-rro-ai.md`). The result is an ordinary **draft** version, with these differences you will see as a care team member or admin:
 
 - the version has a `generation` object: `provider`, `model`, `promptVersion`, `sourceIds`, `generatedAt`, and `fallbackFrom` / `fallbackReason` after a model fallback. It is `null` on a version a clinician wrote, and it is **not** shown to the account holder. Editing the draft keeps it.
-- one item has `category: "prescription"` and `clinician_to_complete: true` (*"Prescription — to be written by the lead clinician"*). The lead replaces it with their own line or deletes it with `PUT`, then approves.
+- one item has `category: "prescription"` and `clinician_to_complete: true` (*"Prescription — to be written by the lead clinician"*). The lead replaces it with their own line or deletes it with `PUT`, then approves. The draft also carries `general_urgent_care_clinician_line` (category `safety`, `clinician_to_complete: true`, no text): the lead writes the urgent-care wording into it and it must stay, because approval needs it (see the urgent-care line above). It is never AI text.
 - if the profile has no open plan, the draft creates the plan and version 1; if the plan's latest version is approved, it is version `n+1`; if the latest version is already a draft, the request is refused (`CARE_PLAN_DRAFT_EXISTS`).
 
 ### Service-to-service

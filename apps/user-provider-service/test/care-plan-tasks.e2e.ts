@@ -10,6 +10,7 @@
  *     bun run apps/user-provider-service/test/care-plan-tasks.e2e.ts
  */
 import crypto from 'node:crypto';
+import { URGENT_LINE_KEY, withUrgentLine } from '../../../testing/real-api.js';
 import {
   http,
   AuditTracker,
@@ -86,8 +87,32 @@ try {
   const mumBefore = await taskRows(mum);
   check('mum: approval created her 3 tasks', mumBefore.length === 3, mumBefore.length);
 
+  // G252: the plan was drafted without the urgent-care line, so it cannot be approved yet.
+  const refused = await http('POST', `/profiles/${dad}/care-plans/${planId}/approve`, p1.token);
+  check(
+    'approval is refused without the urgent-care line: 409 CARE_PLAN_URGENT_CARE_LINE_REQUIRED',
+    refused.status === 409 && refused.body.error?.code === 'CARE_PLAN_URGENT_CARE_LINE_REQUIRED',
+    refused.body,
+  );
+  check('and the refusal made no task', (await taskRows(dad)).length === 0);
+  const written = await http(
+    'PUT',
+    `/profiles/${dad}/care-plans/${planId}`,
+    p1.token,
+    withUrgentLine(PLAN_V1),
+  );
+  check(
+    'the lead writes the urgent-care line into the draft',
+    written.status === 200,
+    written.body,
+  );
   const approved = await http('POST', `/profiles/${dad}/care-plans/${planId}/approve`, p1.token);
   check('lead approves version 1', approved.status === 200, approved.body);
+  check(
+    'the approved version holds the urgent-care line but it created no task',
+    approved.body.data?.versions?.[0]?.items?.some((i: Json) => i.item_key === URGENT_LINE_KEY) &&
+      !(await taskRows(dad)).some((x) => x.item_key === URGENT_LINE_KEY),
+  );
   const [ver1] =
     await core`SELECT * FROM care_plan_versions WHERE care_plan_id = ${planId}::uuid AND version = 1`;
   const rows1 = await taskRows(dad);
@@ -196,7 +221,12 @@ try {
 
   // ── 4. Version 2 supersedes version 1 ───────────────────────────────────────
   section('4. approving version 2 supersedes version 1 tasks');
-  const put = await http('PUT', `/profiles/${dad}/care-plans/${planId}`, p1.token, PLAN_V2);
+  const put = await http(
+    'PUT',
+    `/profiles/${dad}/care-plans/${planId}`,
+    p1.token,
+    withUrgentLine(PLAN_V2),
+  );
   check('lead drafts version 2', put.status === 200, put.body);
   const afterDraft = await taskRows(dad);
   check('a v2 DRAFT changes no task', Bun.deepEquals(afterDraft, rows1));
