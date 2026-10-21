@@ -663,6 +663,11 @@ export const gdprErasureScanSchema = z
   .object({ asOf: z.string().datetime().optional(), userId: z.string().uuid().optional() })
   .strict();
 
+/** Body of the signed internal retention purge. `asOf` is the test clock. */
+export const gdprRetentionPurgeSchema = z
+  .object({ asOf: z.string().datetime().optional() })
+  .strict();
+
 /** Body of the signed internal immediate erase. */
 export const gdprInternalEraseSchema = z
   .object({ executed_by: z.enum(['subject', 'admin', 'system']).default('system') })

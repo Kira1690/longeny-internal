@@ -8,6 +8,7 @@ import {
   eraseWithRegistry,
   exportWithRegistry,
   registryDigest,
+  retentionSummary,
   sha256Hex,
   summariseReports,
 } from '@longeny/types';
@@ -50,6 +51,8 @@ export interface CertificateView {
       tables: Record<string, { action: string; rows: number; remaining: number }>;
       objects_deleted: number;
       notes: string[];
+      /** Tables kept under a retention period: clock, years, rows kept. Counts only. */
+      retention?: Record<string, { clock: string; years: number; rows: number }>;
     }
   >;
   totals: { deleted: number; scrubbed: number; retained_rows: number };
@@ -352,7 +355,13 @@ export class GdprService {
           ...(onlyUserId ? [eq(gdpr_erasure_requests.user_id, onlyUserId)] : []),
         ),
       );
-    const result = { as_of: asOf.toISOString(), evaluated: due.length, erased: 0, failed: 0 };
+    const result: {
+      as_of: string;
+      evaluated: number;
+      erased: number;
+      failed: number;
+      retention_purged?: number;
+    } = { as_of: asOf.toISOString(), evaluated: due.length, erased: 0, failed: 0 };
     for (const r of due) {
       try {
         await this.eraseAccount(r.user_id, { executedBy: 'system', requestId: r.id });
@@ -365,7 +374,49 @@ export class GdprService {
         );
       }
     }
+    // The retention sweep is account-independent: a replay for one account does not run it.
+    if (!onlyUserId) {
+      try {
+        result.retention_purged = (await this.purgeExpiredClinicalRecords(asOf)).deleted;
+      } catch (error) {
+        logger.error(
+          { error: error instanceof Error ? error.message : String(error) },
+          'Clinical record retention purge failed; it will be retried',
+        );
+      }
+    }
     return result;
+  }
+
+  /**
+   * Delete the clinical records of erased patients whose retention period has ended: rows marked
+   * `anonymised_at` (patient link already replaced) written more than CLINICAL_RECORD_RETENTION_YEARS
+   * before `asOf`. Goes through the privileged function, by row id. Counts only.
+   */
+  async purgeExpiredClinicalRecords(asOf: Date) {
+    const years = config.CLINICAL_RECORD_RETENTION_YEARS;
+    const tables: Record<string, number> = {};
+    let deleted = 0;
+    for (const entry of CORE_REGISTRY) {
+      if (entry.retention !== 'clinical') continue;
+      // Table names come from the registry, never from input.
+      const rows = await client.unsafe(
+        `SELECT id::text AS id FROM "${entry.table}"
+          WHERE anonymised_at IS NOT NULL AND created_at < $1::timestamptz - make_interval(years => $2::int)`,
+        [asOf.toISOString(), years],
+      );
+      let n = 0;
+      if (rows.length > 0) {
+        const res = await client.unsafe(
+          'SELECT gdpr_privileged_apply($1::text, $2::text, $3::text, $4::text[], NULL::jsonb) AS n',
+          ['delete', entry.table, 'id', rows.map((r) => String(r.id))],
+        );
+        n = Number(res[0]?.n ?? 0);
+      }
+      tables[entry.table] = n;
+      deleted += n;
+    }
+    return { as_of: asOf.toISOString(), retention_years: years, deleted, tables };
   }
 
   // ── Steps ────────────────────────────────────────────────────────────────────────────────
@@ -434,6 +485,10 @@ export class GdprService {
           tables: summariseReports(local),
           objects_deleted: extra.exportsDeleted,
           notes: [],
+          retention: retentionSummary(CORE_REGISTRY, local, {
+            clinical: config.CLINICAL_RECORD_RETENTION_YEARS,
+            financial: 0,
+          }),
         },
       };
       for (const [name, rep] of Object.entries(extra.downstream)) {
@@ -441,6 +496,7 @@ export class GdprService {
           tables: summariseReports(rep.tables),
           objects_deleted: rep.objects_deleted ?? 0,
           notes: rep.notes ?? [],
+          ...(rep.retention ? { retention: rep.retention } : {}),
         };
       }
       const inserted = await tx.unsafe(

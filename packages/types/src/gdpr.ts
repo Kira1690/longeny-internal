@@ -60,6 +60,12 @@ export type GdprScrub =
   | 'erased_text'
   | 'erased_email'
   | 'random_uuid'
+  /**
+   * An identifier replaced by a fresh random uuid that is stored nowhere (no key, no mapping), so
+   * it cannot be reversed by anyone, us included. Privileged tables: ONE token per replaced id
+   * (a patient's notes stay grouped under one pseudonym); other tables: one per row.
+   */
+  | 'pseudonym'
   | 'now'
   | { literal: string | number | boolean };
 
@@ -85,6 +91,11 @@ export interface GdprTable extends GdprRule {
   actorRefs?: GdprKey[];
   /** A second behaviour for the same table (a provider's seat on somebody else's care team). */
   also?: GdprRule[];
+  /**
+   * retain_by_law only: which retention clock applies. The period is a config value of the
+   * service (`CLINICAL_RECORD_RETENTION_YEARS`, `PAYMENT_RETENTION_YEARS`); the certificate records it.
+   */
+  retention?: 'clinical' | 'financial';
   /** True for a table protected by an append-only trigger: written only through the privileged function. */
   privileged?: boolean;
   /**
@@ -225,6 +236,7 @@ function scrubExpr(value: GdprScrub): string {
     case 'erased_email':
       return `('erased-' || "id"::text || '@erased.invalid')`;
     case 'random_uuid':
+    case 'pseudonym':
       return 'gen_random_uuid()';
     case 'now':
       return 'now()';
@@ -235,7 +247,7 @@ function scrubExpr(value: GdprScrub): string {
 function scrubNeeded(scrub: Record<string, GdprScrub>): string {
   return Object.entries(scrub)
     .map(([col, v]) => {
-      if (v === 'random_uuid') return 'TRUE';
+      if (v === 'random_uuid' || v === 'pseudonym') return 'TRUE';
       if (v === 'now') return `${ident(col)} IS NULL`;
       return `${ident(col)}::text IS DISTINCT FROM (${scrubExpr(v)})::text`;
     })
@@ -511,6 +523,32 @@ export interface GdprServiceErasure {
   /** Objects removed from storage (S3 keys are NOT listed: they embed profile ids). */
   objects_deleted?: number;
   notes?: string[];
+  /** Tables kept under a legal retention period. Counts only. */
+  retention?: Record<string, GdprRetention>;
+}
+
+export interface GdprRetention {
+  clock: 'clinical' | 'financial';
+  years: number;
+  /** Rows kept (after the person was cut loose) by this erasure. */
+  rows: number;
+}
+
+/** What the erasure kept under a retention period, for the certificate (table names and counts only). */
+export function retentionSummary(
+  registry: readonly GdprTable[],
+  reports: readonly GdprTableReport[],
+  years: Record<'clinical' | 'financial', number>,
+): Record<string, GdprRetention> {
+  const out: Record<string, GdprRetention> = {};
+  for (const entry of registry) {
+    if (!entry.retention || entry.class !== 'retain_by_law') continue;
+    const rows = reports
+      .filter((r) => r.table === entry.table && r.class === 'retain_by_law')
+      .reduce((n, r) => n + r.rows, 0);
+    out[entry.table] = { clock: entry.retention, years: years[entry.retention], rows };
+  }
+  return out;
 }
 
 /** The erasure certificate (table `gdpr_erasure_certificate`): ids hashed, counts only. */

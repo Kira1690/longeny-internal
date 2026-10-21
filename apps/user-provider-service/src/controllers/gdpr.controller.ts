@@ -9,6 +9,7 @@ import {
   adminGdprEraseSchema,
   gdprErasureScanSchema,
   gdprInternalEraseSchema,
+  gdprRetentionPurgeSchema,
 } from '../validators/index.js';
 
 function parse<S extends ZodTypeAny>(schema: S, value: unknown): z.infer<S> {
@@ -114,6 +115,17 @@ export class GdprController {
       executedBy: input.executed_by,
     });
     return { success: true, data: outcome };
+  };
+
+  /** POST /internal/gdpr/retention-purge */
+  retentionPurge = async ({ body }: { body: unknown }) => {
+    const input = parse(gdprRetentionPurgeSchema, typeof body === 'object' ? body : {});
+    return {
+      success: true,
+      data: await this.gdpr.purgeExpiredClinicalRecords(
+        input.asOf ? new Date(input.asOf) : new Date(),
+      ),
+    };
   };
 
   /** POST /internal/gdpr/erasure-scan */

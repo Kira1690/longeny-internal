@@ -129,11 +129,23 @@ export function createGdprInternalRoutes(controller: GdprController) {
         },
       },
     })
+    .post('/gdpr/retention-purge', controller.retentionPurge, {
+      detail: {
+        tags: ['Internal'],
+        summary: 'Delete clinical records whose retention period has ended',
+        description: `${S2S} Deletes the clinician notes and outcome reviews of erased patients (patient link already replaced by a random token) that were written more than \`CLINICAL_RECORD_RETENTION_YEARS\` before \`asOf\`. The daily erasure scan runs it too; this route exists to run it alone. Body (optional) \`{ "asOf": "<ISO instant>" }\`. Idempotent. Counts only in the answer.`,
+        responses: {
+          200: okDoc('Counts', { type: 'object' }),
+          400: errorDoc('Body failed validation', 'VALIDATION_ERROR'),
+          401: errorDoc('Bad signature', 'UNAUTHORIZED'),
+        },
+      },
+    })
     .post('/gdpr/erasure-scan', controller.scan, {
       detail: {
         tags: ['Internal'],
         summary: 'Execute the erasure requests whose grace period has ended',
-        description: `${S2S} **There is no scheduler in this repository: an operator job must call this daily** (docs/37 runbook). Body (optional) \`{ "asOf": "<ISO instant>", "userId": "<uuid>" }\` evaluates the scan as of another time and/or for one account; both exist for tests and operator replays. Idempotent.`,
+        description: `${S2S} **There is no scheduler in this repository: an operator job must call this daily** (docs/37 runbook). Body (optional) \`{ "asOf": "<ISO instant>", "userId": "<uuid>" }\` evaluates the scan as of another time and/or for one account; both exist for tests and operator replays. Idempotent. Without \`userId\` the scan also deletes clinical records past their retention period (\`retention_purged\` in the answer).`,
         responses: {
           200: okDoc('Counts', { type: 'object' }),
           400: errorDoc('Body failed validation', 'VALIDATION_ERROR'),

@@ -148,6 +148,13 @@
       "when": 1792561157126,
       "tag": "0020_gdpr_verified_consent_part2",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792571005220,
+      "tag": "0021_gdpr_clinical_retention",
+      "breakpoints": true
     }
   ]
 }

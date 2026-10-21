@@ -22,6 +22,9 @@ const PROFILE = { column: 'profile_id', kind: 'profile' } as const;
 const RETAINED_OPAQUE =
   'Evidence that must outlive the data. Holds opaque ids, an action and a time; no name, address, token or free text.';
 
+const CLINICAL_RETAIN =
+  'Retained as a clinical record (G210, decided by the reviewer; the period is CLINICAL_RECORD_RETENTION_YEARS, default 10, Vijay to set). GDPR Art. 17(3)(b) and (c): a legal duty to keep medical records, and health care.';
+
 export const CORE_REGISTRY: GdprTable[] = [
   // ── Verified consent ────────────────────────────────────────────────────────────────────────
   {
@@ -101,12 +104,13 @@ export const CORE_REGISTRY: GdprTable[] = [
   // ── Care plans, tracking, notes ─────────────────────────────────────────────────────────────
   {
     table: 'clinician_note',
-    class: 'erase',
+    class: 'retain_by_law',
+    retention: 'clinical',
     keys: [PROFILE],
     privileged: true,
+    scrub: { profile_id: 'pseudonym', anonymised_at: 'now' },
     actorRefs: [{ column: 'author_user_id', kind: 'account' }],
-    reason:
-      'Notes ABOUT the patient: erased with the patient. Append-only by trigger, so deleted only through gdpr_privileged_apply(). When the AUTHOR is erased the note stays (it is the care team’s record about someone else) and the author id points at an anonymised account.',
+    reason: `${CLINICAL_RETAIN} The clinician’s own record of care: the text stays, the patient link (profile id) is replaced by a random token that is stored nowhere. Append-only by trigger, so changed and later deleted only through gdpr_privileged_apply(). When the AUTHOR is erased the note stays too and the author id points at an anonymised account.`,
     export: 'rows',
     exportOmit: ['author_user_id'],
     exportReason:
@@ -163,12 +167,13 @@ export const CORE_REGISTRY: GdprTable[] = [
   },
   {
     table: 'care_outcome_review',
-    class: 'erase',
+    class: 'retain_by_law',
+    retention: 'clinical',
     keys: [PROFILE],
     privileged: true,
+    scrub: { profile_id: 'pseudonym', anonymised_at: 'now' },
     actorRefs: [{ column: 'reviewed_by_user_id', kind: 'account' }],
-    reason:
-      'Outcome reviews of the patient. Append-only by trigger; deleted only through gdpr_privileged_apply().',
+    reason: `${CLINICAL_RETAIN} The lead clinician’s signed decision about the patient (decision, note, stage, frozen review point). Patient link replaced by a random token; append-only by trigger, so changed and later deleted only through gdpr_privileged_apply().`,
     export: 'rows',
     exportOmit: ['reviewed_by_user_id'],
     exportReason: 'Clinician identity is third-party data.',

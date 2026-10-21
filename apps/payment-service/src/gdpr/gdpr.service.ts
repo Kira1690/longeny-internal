@@ -5,6 +5,7 @@ import {
   eraseWithRegistry,
   exportWithRegistry,
   indexRegistry,
+  retentionSummary,
   ruleWhere,
   subjectParams,
 } from '@longeny/types';
@@ -17,8 +18,21 @@ import { PAYMENT_REGISTRY } from './registry.js';
 const logger = createLogger('payment:gdpr');
 const client = sqlClient as unknown as GdprClient;
 
-/** Financial records are kept this long; older ones are deleted outright at erasure. */
-export const RETENTION_YEARS = 7;
+/**
+ * Financial records are kept this long; older ones are deleted outright at erasure.
+ * PAYMENT_RETENTION_YEARS (integer 1..30, default 7) — the tax-record period of the operating
+ * jurisdiction; Vijay to confirm (G216). Read here, beside the feature, like the other
+ * service-owned settings; an invalid value stops the service at start.
+ */
+function retentionYears(raw: string | undefined): number {
+  if (raw === undefined || raw === '') return 7;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 30) {
+    throw new Error('PAYMENT_RETENTION_YEARS must be an integer between 1 and 30');
+  }
+  return n;
+}
+export const RETENTION_YEARS = retentionYears(process.env.PAYMENT_RETENTION_YEARS);
 
 /**
  * Export and erasure of everything payment holds about an account (V-W14-1).
@@ -89,7 +103,15 @@ export class GdprService {
       return eraseWithRegistry(tx, PAYMENT_REGISTRY, subject);
     });
     logger.info({ tables: tables.length }, 'GDPR erasure completed (payment)');
-    return { service: 'payment', tables, notes };
+    return {
+      service: 'payment',
+      tables,
+      notes,
+      retention: retentionSummary(PAYMENT_REGISTRY, tables, {
+        clinical: 0,
+        financial: RETENTION_YEARS,
+      }),
+    };
   }
 
   /** Legacy single-id routes: ask user-provider who the user id belongs to. */

@@ -1690,6 +1690,8 @@ export const clinician_note = pgTable(
     author_role: careTeamRoleEnum('author_role').notNull(),
     body: text('body').notNull(),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    /** Set when the patient was erased and the profile id replaced by a random token (V-W14-1). Retention runs from created_at. */
+    anonymised_at: timestamp('anonymised_at', { withTimezone: true }),
   },
   (table) => [
     index('clinician_note_profile_idx').on(table.profile_id, table.created_at),
@@ -1886,6 +1888,8 @@ export const care_outcome_review = pgTable(
     /** reassessment_trigger.id this review closed, if the lead named one. */
     resolved_reassessment_id: uuid('resolved_reassessment_id'),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    /** Set when the patient was erased and the profile id replaced by a random token (V-W14-1). */
+    anonymised_at: timestamp('anonymised_at', { withTimezone: true }),
   },
   (table) => [
     index('care_outcome_review_profile_idx').on(table.profile_id, table.created_at),

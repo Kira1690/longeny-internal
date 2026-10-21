@@ -54,7 +54,7 @@ What is in it, what is not:
 - **Rows of every table that holds the account's data**, keyed by the account's profiles (all statuses), user ids, provider id and addresses. Each table entry has its `class`, `count`, `rows` and, when columns were left out, `omitted_columns` and a `note`.
 - **Decrypted for the data subject:** the encrypted columns of the core database (names, phone, date of birth, health fields, notification destinations) come back in clear under the plain column name. A value written under a retired key comes back `null`; it never fails the export.
 - **Never in it:** password hashes, MFA secrets, verification and reset tokens, token hashes of the consent links, storage keys, checksums, encryption key ids, and the IP address and user agent of the people who READ a record (third-party data).
-- **Clinician notes are in it** (G209): the patient's right of access covers what the care team wrote about them. The author's identity is redacted (`author_role` stays); the same goes for other clinician-authored rows (`created_by`, `approved_by`, ...).
+- **Clinician notes are in it** (G209; they are also what is retained by law after an erasure, G210, section 5.1): the patient's right of access covers what the care team wrote about them. The author's identity is redacted (`author_role` stays); the same goes for other clinician-authored rows (`created_by`, `approved_by`, ...).
 - **Counted, not listed:** usage metering, embeddings and administrative audit entries appear as a count with the reason in `note` (they describe the service, not the person). `completeness.counted_not_listed` lists them.
 - A second call lists the same rows. Each call writes a `data_export_requests` row (`dsar`) and the usual PHI access audit.
 
@@ -74,6 +74,10 @@ Bearer, role `admin` or `super_admin`. Budget `users.sensitive`.
 
 Body (optional): `{ "asOf": "<ISO instant>", "userId": "<uuid>" }`. Executes every `pending` or `processing` request whose grace period ended by `asOf`; `userId` limits it to one account. Both exist for tests and operator replays. Answer: `{ as_of, evaluated, erased, failed }`. Idempotent. **There is no scheduler in this repository: the operator job (the systemd timer, see section 8) must call this daily.**
 
+### 2.4 `POST /internal/gdpr/retention-purge` (HMAC)
+
+Body (optional): `{ "asOf": "<ISO instant>" }`. Deletes the retained clinical records (clinician notes and outcome reviews of erased patients, rows with `anonymised_at` set) that were written more than `CLINICAL_RECORD_RETENTION_YEARS` before `asOf`, through the privileged function, by row id. Answer: `{ as_of, retention_years, deleted, tables }` (counts only). Idempotent. The daily `erasure-scan` runs the same purge when it is called without `userId` (answer field `retention_purged`), so one timer covers both.
+
 ## 3. The registry
 
 Every table of every service is in exactly one class.
@@ -82,26 +86,26 @@ Every table of every service is in exactly one class.
 |---|---|
 | **erase** | the rows of the account are deleted (children before parents) |
 | **anonymise** | the row stays, the columns in `scrub` are overwritten (identifiers, free text); the rest stays for the service |
-| **retain-by-law** | kept for a legal retention period, with the person cut loose or the free text cleared |
+| **retain-by-law** | kept for a legal retention period, with the person cut loose or the free text cleared. Two clocks, both config values: `clinical` (`CLINICAL_RECORD_RETENTION_YEARS`, default 10) and `financial` (`PAYMENT_RETENTION_YEARS`, default 7); the certificate records which clock, how many years and how many rows |
 | **audit-append-only** | evidence that must outlive the data (access logs, consent audit, care team audit); kept; network identifiers and free text are cleared |
 | **reference** | not personal data (dictionaries, configuration, event ids); not touched, not exported |
 
-Scrub values (a fixed vocabulary): `null`, nil uuid, empty object / array, `[erased]`, an `erased-<id>@erased.invalid` address, a random uuid, now, or a literal. Every update carries an `IS DISTINCT FROM` guard, so a second pass finds nothing to change.
+Scrub values (a fixed vocabulary): `null`, nil uuid, empty object / array, `[erased]`, an `erased-<id>@erased.invalid` address, a random uuid, now, or a literal; and `pseudonym` (privileged tables only: the key column becomes a fresh random uuid that is stored nowhere, one per replaced profile). Every update carries an `IS DISTINCT FROM` guard, so a second pass finds nothing to change.
 
 Counts:
 
 | Service | Tables | erase | anonymise | retain-by-law | audit-append-only | reference |
 |---|---|---|---|---|---|---|
-| user-provider (core) | 68 | 48 | 2 | 4 | 5 | 9 |
+| user-provider (core) | 68 | 46 | 2 | 6 | 5 | 9 |
 | ai-content | 30 | 20 | 2 | 0 | 1 | 7 |
 | booking | 11 | 8 | 1 | 0 | 0 | 2 |
 | payment | 10 | 1 | 0 | 8 | 0 | 1 |
 | auth | 10 | 5 | 0 | 0 | 1 | 4 |
-| **total** | **129** | **82** | **5** | **12** | **7** | **23** |
+| **total** | **129** | **80** | **5** | **14** | **7** | **23** |
 
 ### user-provider (core)
 
-**Erased (48):** consent_verification, caregiver_consent, care_team_member, clinician_note (privileged), care_plan_check_in (privileged), check_in_reminder_log, care_plan_task, care_plan_versions, care_plans, care_outcome_review (privileged), reassessment_trigger (privileged), profile_red_flags (privileged), profile_domain_goal (privileged), rro_domain_transition, rro_domain_state, rro_transition, rro_state, profile_outcome, adherence, check_ins, notification_log, notification_targets, habit_checkins, habits, goals, progress_entries, health_profiles, onboarding_state, user_profiles, user_preferences, achievements, saved_items, search_history, reminders, engagement_scores, review_helpful_votes, review_responses, reviews, data_export_requests, availability_overrides, availability_rules, programs, products, search_index, provider_onboarding, provider_verification, provider_admin_checks, profiles.
+**Erased (46):** consent_verification, caregiver_consent, care_team_member, care_plan_check_in (privileged), check_in_reminder_log, care_plan_task, care_plan_versions, care_plans, reassessment_trigger (privileged), profile_red_flags (privileged), profile_domain_goal (privileged), rro_domain_transition, rro_domain_state, rro_transition, rro_state, profile_outcome, adherence, check_ins, notification_log, notification_targets, habit_checkins, habits, goals, progress_entries, health_profiles, onboarding_state, user_profiles, user_preferences, achievements, saved_items, search_history, reminders, engagement_scores, review_helpful_votes, review_responses, reviews, data_export_requests, availability_overrides, availability_rules, programs, products, search_index, provider_onboarding, provider_verification, provider_admin_checks, profiles.
 
 | Table | Class | What happens | Why |
 |---|---|---|---|
@@ -109,6 +113,8 @@ Counts:
 | `caregiver_consent_audit` | audit-append-only | rows kept as they are | Evidence that must outlive the data. Holds opaque ids, an action and a time; no name, address, token or free text. The proof that consent was granted and revoked lawfully (GDPR Art. 17(3)(e): establishment, exercise or defence of legal claims). Append-only by trigger; never written by erasure. |
 | `care_team_audit` | audit-append-only | columns cleared or replaced: metadata | Evidence that must outlive the data. Holds opaque ids, an action and a time; no name, address, token or free text. Who joined or left a patient's care team and when. The row stays (action, time, ids); its metadata is cleared at erasure because it can hold a clinician's free text (an outcome review note is copied into it). |
 | `providers` | anonymise | columns cleared or replaced: business_name, display_name, bio, specialties, credentials, location, website_url, social_links, cancellation_policy, status | The provider row is anonymised, not deleted: bookings, payouts, reviews of the provider and other patients’ care teams reference its id. Name, bio, credentials, location and links are overwritten; the listing is deactivated. |
+| `clinician_note` | retain-by-law (clinical) | columns cleared or replaced: profile_id (random token), anonymised_at; through the privileged function; deleted after the retention period | Retained as a clinical record (G210, decided by the reviewer; the period is `CLINICAL_RECORD_RETENTION_YEARS`, default 10, Vijay to set). GDPR Art. 17(3)(b) and (c). The clinician's own record of care: the text stays, the patient link is replaced by a random token that is stored nowhere. Append-only by trigger. When the AUTHOR is erased the note stays too and the author id points at an anonymised account. |
+| `care_outcome_review` | retain-by-law (clinical) | columns cleared or replaced: profile_id (random token), anonymised_at; through the privileged function; deleted after the retention period | Same basis as `clinician_note`: the lead clinician's signed decision about the patient (decision, note, stage, frozen review point). |
 | `content_flags` | retain-by-law | columns cleared or replaced: reported_by | Trust and safety record of a report about content. Kept; the reporter is cut loose. |
 | `moderation_queue` | retain-by-law | columns cleared or replaced: reported_by | Trust and safety record of a moderation decision. Kept; the reporter is cut loose. |
 | `admin_actions` | retain-by-law | rows kept as they are | Administrative audit: who did what to which record. Kept as evidence (opaque ids, an action, a reason set by an admin); the erasure itself is recorded here. |
@@ -182,9 +188,10 @@ Idempotent end to end: an account that already has a certificate answers it agai
 
 ### 4.1 The append-only tables, and how erasure gets past their triggers
 
-Clinical notes, check-ins, red flags, outcome reviews, domain goals, reassessment triggers and the access logs are append-only by trigger: nobody can edit or delete them, the application included. Erasure must delete some of them. Decision (V-W14-1): **keep the triggers, and add one narrow door.**
+Clinical notes, check-ins, red flags, outcome reviews, domain goals, reassessment triggers and the access logs are append-only by trigger: nobody can edit or delete them, the application included. Erasure must delete or change some of them (notes and outcome reviews are changed, not deleted: section 5.1). Decision (V-W14-1): **keep the triggers, and add one narrow door.**
 
 - A NOLOGIN role `longeny_gdpr_eraser` owns one `SECURITY DEFINER` function, `gdpr_privileged_apply(op, table, column, ids, set)`. Every guard function lets `current_user = 'longeny_gdpr_eraser'` through and nobody else.
+- Vocabulary words beyond blanking: `now`, and `pseudonym`, which is accepted only for the key column itself and gives each id in the call its own fresh `gen_random_uuid()` (never returned, logged or stored, so it cannot be reversed by anyone, this service included; it is not a hash of the id, so it cannot be recomputed either).
 - The function acts only on rows of the table `gdpr_privileged_target` (the allow-list: table, key column, `delete` or `update`, and for an update the columns it may overwrite) and only with the fixed value vocabulary above. Anything else is refused: another table, another column, another value, another operation.
 - Rejected: dropping and re-creating the triggers during erasure (an `ACCESS EXCLUSIVE` lock on live clinical tables, and the application role would have to own them) and a session flag (forgeable by any code path that can run SQL).
 - `EXECUTE` is revoked from PUBLIC. **Operators must grant it to the application's database role** (section 8); in the development stack the application connects as a superuser.
@@ -194,7 +201,7 @@ Clinical notes, check-ins, red flags, outcome reviews, domain goals, reassessmen
 
 ### 5.1 A patient / account holder
 
-Everything keyed to the account or its profiles is deleted: profiles (dependents included), health profile, onboarding, intake, progress, habits, goals, reports and their files, readings, classifications, narratives, care plans, tasks, check-ins, **clinician notes**, red flags, outcome reviews, consent requests and their link tokens, care team seats, notification targets and the log of what was sent, bookings (anonymised, not deleted), the auth credential and sessions.
+Everything keyed to the account or its profiles is deleted: profiles (dependents included), health profile, onboarding, intake, progress, habits, goals, reports and their files, readings, classifications, narratives, care plans, tasks, check-ins, red flags, consent requests and their link tokens, care team seats, notification targets and the log of what was sent, bookings (anonymised, not deleted), the auth credential and sessions.
 
 Kept, and why:
 
@@ -203,13 +210,37 @@ Kept, and why:
 | `users` row | email replaced by `erased-<id>@erased.invalid`, name "Deleted", phone gone, `deactivated`, login link (`auth_id`) replaced | clinician-authored records, bookings and audit rows point at it |
 | access logs (`phi_access_log`, both services) | row kept; IP address and user agent blanked | HIPAA 164.312(b): who read which record |
 | `caregiver_consent_audit`, `consent_verification_audit`, `care_team_audit` | rows kept; free text in `care_team_audit.metadata` cleared | evidence of lawful processing (G218) |
+| **clinician notes and outcome reviews** (`clinician_note`, `care_outcome_review`) | text, author, role, decision and times kept; the patient's profile id replaced by a random token (`anonymised_at` set); deleted by the retention job `CLINICAL_RECORD_RETENTION_YEARS` (default 10) after the note was written | the clinician's record of care, a legal duty to keep medical records (G210) |
 | bookings | user and profile replaced by the nil uuid; title, notes, provider notes, meeting link, cancellation reason, calendar event id cleared | the provider's schedule history |
 | orders, payments, invoices, refunds, subscriptions | person cut loose; free-text descriptions and reasons cleared; orders older than 7 years deleted | tax and accounting retention (G216) |
 | `ai_usage`, `ai_usage_log` | profile and caller cut loose | cost metering |
 | auth `audit_logs` | email, IP, user agent replaced by `[ANONYMIZED]`, metadata emptied | security audit |
 | the erasure certificate | a hash and counts | proof the erasure happened |
 
-Clinical notes are erased with the patient (G210). Whether a statutory medical-record retention period applies to a clinician's note about a patient who asks for erasure is a legal question for the clinical owner; the decision here is the data subject's right, and the registry entry is one line to change.
+#### Clinical records: retained by law, not erased (G210)
+
+Reviewer decision (V-W14-1 follow-up): a clinician's notes about a patient are the clinician's medical record, and a legal duty to keep it overrides the erasure request (GDPR Art. 17(3)(b) and (c)). What the erasure does to them:
+
+- **Kept:** the text, the author id (an opaque id; an erased author points at the anonymised `users` row), the author's role, the decision of a review, its frozen review point, the times.
+- **Cut loose:** the patient link. `profile_id` becomes a fresh random uuid, stored nowhere (no key, no mapping table, not derived from the id), so nobody can map it back, the service included. One token per profile: the notes of one patient stay together under one pseudonym, which keeps the record readable as a record. `anonymised_at` marks the row.
+- **Not touched by the erasure:** the text itself. A clinician may have typed the patient's name or details into a note; that text is the record and is not edited. The record is pseudonymised, not anonymous, and the privacy notice says so (section 10).
+- **Retention period:** `CLINICAL_RECORD_RETENTION_YEARS` (integer 1 to 50, **default 10**, a placeholder until Vijay sets the period for the jurisdiction, G232), counted from the day each note was written. The daily scan (or `POST /internal/gdpr/retention-purge`) deletes the rows past it, through the privileged function, by row id. Changing the value applies to all retained rows at the next run.
+- **Certificate:** `services.user_provider.retention` lists `{ clock: "clinical", years, rows }` per table (counts, no text).
+- **Export:** the patient's export, made BEFORE an erasure, still contains the notes with the author identity redacted (G209). After an erasure nothing identifies the account, so nothing can be exported.
+
+Decision per table (G233; Vijay to confirm the list):
+
+| Table | Decision | Reason |
+|---|---|---|
+| `clinician_note` | retained | clinician-authored clinical record |
+| `care_outcome_review` | retained | the lead's signed clinical decision, with its note |
+| `care_plan_check_in` | erased | the patient's or caregiver's own daily record; the clinician's reading of it is in the notes and reviews |
+| `care_plans`, `care_plan_versions`, `care_plan_task` | erased | the plan is the patient's programme and is also in the export; if the clinical owner treats approved plans as records, the change is the same one line |
+| `profile_red_flags`, `reassessment_trigger`, `profile_domain_goal` | erased | workflow and alert state; the clinical decision they led to is in the review |
+| `rro_transition` | erased | stage history with a reason text; open question G233 for the clinical owner |
+| `care_team_member` | erased (patient) / ended (clinician) | membership, not clinical content; `care_team_audit` keeps who sat on the team and when |
+| `bookings` (`provider_notes`) | cleared | scheduling free text; the clinical note is `clinician_note` |
+| ai-content `outcome_narratives_log` | erased | an AI draft derived from the review; the signed review is the record |
 
 ### 5.2 A clinician (provider)
 
@@ -231,7 +262,11 @@ One row in `gdpr_erasure_certificate` per erased account (append-only). It holds
   "subject_hash": "<sha256 of users.id>", "executed_by": "system | admin | subject",
   "profile_count": 3,
   "services": {
-    "user_provider": { "tables": { "clinician_note": { "action": "deleted", "rows": 2, "remaining": 0 } }, "objects_deleted": 1, "notes": [] },
+    "user_provider": {
+      "tables": { "clinician_note": { "action": "retained", "rows": 2, "remaining": 0 } },
+      "retention": { "clinician_note": { "clock": "clinical", "years": 10, "rows": 2 } },
+      "objects_deleted": 1, "notes": []
+    },
     "ai_content": {}, "booking": {}, "payment": {}, "auth": {}
   },
   "totals": { "deleted": 120, "scrubbed": 14, "retained_rows": 20 },
@@ -240,7 +275,7 @@ One row in `gdpr_erasure_certificate` per erased account (append-only). It holds
 }
 ```
 
-`remaining` is the number of rows still matching the account after the step: 0 for deleted tables, the kept rows for retained ones. A non-zero `remaining` on an `erase` table is a miss, and the e2e fails on it. `registry_digest` ties the certificate to the version of the registries that produced it.
+`remaining` is the number of rows still matching the account after the step: 0 for deleted tables and for retained clinical records (their patient link is gone), the kept rows for others. `retention` records, per service and table, the clock, the period in years and the rows kept under it (payment: `financial`, `PAYMENT_RETENTION_YEARS`). A non-zero `remaining` on an `erase` table is a miss, and the e2e fails on it. `registry_digest` ties the certificate to the version of the registries that produced it.
 
 ## 7. Rules for developers
 
@@ -263,10 +298,26 @@ Without it an erasure fails at the first append-only table with `permission deni
 
 **A failed erasure.** `SELECT id, status, last_error, services_completed FROM gdpr_erasure_requests WHERE status = 'processing';` The services listed in `services_completed` are done. Fix the cause (a service down, a missing grant), then run the scan again (`{"userId": "<users.id>"}` with `asOf` after the grace period limits it to one account). It resumes; nothing is erased twice.
 
+**Retention.** The same daily call deletes the retained clinical records past `CLINICAL_RECORD_RETENTION_YEARS` (`retention_purged` in the answer; section 2.4 to run it alone). Do not shorten the period below the clinical owner's decision: the purge is irreversible. Financial records are different: orders older than `PAYMENT_RETENTION_YEARS` are deleted at the account's erasure; ones that age past it later are not yet swept (G236).
+
 **Redis.** The rate-limit counters and recommendation cache of the account are deleted. `user_invalidated_before:<credentialId>` is kept on purpose (15 minutes): it is what makes access tokens issued so far stop working (G213).
 
 **Not covered by the application.** Backups and replicas (retention policy of the deployment), the mail server (Mailpit in development; the provider's retention in production), logs. Say so in the privacy notice.
 
 ## 9. Environment
 
-No new variable for the export or erasure. Uses the existing `S3_EXPORTS_BUCKET`, the peers' `*_SERVICE_URL`, `HMAC_SECRET` and the AWS settings. `CONSENT_AUTO_REQUEST` is in docs/32.
+Export and erasure use the existing `S3_EXPORTS_BUCKET`, the peers' `*_SERVICE_URL`, `HMAC_SECRET` and the AWS settings. `CONSENT_AUTO_REQUEST` is in docs/32. Two retention settings:
+
+| Variable | Service | Default | Meaning |
+|---|---|---|---|
+| `CLINICAL_RECORD_RETENTION_YEARS` | user-provider | `10` (1 to 50) | how long clinician notes and outcome reviews are kept after the patient's erasure, from the day each was written (G232, Vijay to set) |
+| `PAYMENT_RETENTION_YEARS` | payment | `7` (1 to 30; any other value stops the service at start) | how long financial records are kept; orders older than this are deleted at erasure (G216, Vijay to confirm) |
+
+## 10. Privacy-notice statements (for the client's counsel)
+
+These follow from the design and should appear in the privacy notice (G218, G232, G237):
+
+1. **Audit tables keep pseudonymous ids after erasure.** The care team audit (`care_team_audit`), the caregiver consent audit (`caregiver_consent_audit`), the consent verification audit (`consent_verification_audit`), the access logs (`phi_access_log`, in the core and ai-content databases) and the authentication audit log (auth `audit_logs`) keep opaque identifiers of the erased account, with the action and the time, as evidence of lawful processing and of who accessed which record. They hold no name, address, token, IP address or free text after erasure. The identifiers are pseudonymous, not anonymous: they cannot be tied to a person without the data that the erasure removed.
+2. **Clinical records are kept for a legal period.** A clinician's notes and outcome reviews about a patient are kept for the retention period (10 years until the clinical owner decides otherwise) even after the patient asks for erasure. The patient's identifier is replaced by a random token; the text is kept as written and may contain details the clinician typed.
+3. **Financial records are kept for the tax period** (7 years until confirmed), with the person's link and free text removed.
+4. **Not covered by the application:** backups and replicas, the mail provider, logs (section 8).

@@ -505,6 +505,20 @@ check(
   profileIds.length === 3 && profileIds.includes(SELF),
   profileIds,
 );
+// The clinical records that must be RETAINED (G210): what they hold before the erasure.
+const clinicalBefore = {
+  notes: (await sql`
+    SELECT id::text AS id, profile_id::text AS profile_id, author_user_id::text AS author, body, created_at
+      FROM clinician_note WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY created_at, id`) as Json[],
+  reviews: (await sql`
+    SELECT id::text AS id, profile_id::text AS profile_id, reviewed_by_user_id::text AS author, note, decision, review_point
+      FROM care_outcome_review WHERE profile_id = ANY(${profileIds}::uuid[]) ORDER BY created_at, id`) as Json[],
+};
+check(
+  'fixture: the patient has clinician notes and an outcome review to retain',
+  clinicalBefore.notes.length === 2 && clinicalBefore.reviews.length >= 1,
+  { notes: clinicalBefore.notes.length, reviews: clinicalBefore.reviews.length },
+);
 const pre = await sweep(SUBJECT_PATTERNS);
 const touchedDbs = DB_NAMES.filter((n) => Object.keys(pre[n] ?? {}).length > 0);
 const preTables = DB_NAMES.flatMap((n) => Object.keys(pre[n] ?? {}).map((t) => `${n}.${t}`));
@@ -819,6 +833,7 @@ for (const [m, p, b] of [
   ['GET', `/internal/gdpr/accounts/${PU}/export`, undefined],
   ['POST', `/internal/gdpr/accounts/${PU}/erase`, {}],
   ['POST', '/internal/gdpr/erasure-scan', {}],
+  ['POST', '/internal/gdpr/retention-purge', {}],
 ] as const) {
   r = await hmac(m, p, b, { omitHeaders: true });
   check(`${m} ${p.replace(PU, ':userId')} without a signature -> 401`, r.status === 401, r.body);
@@ -930,6 +945,23 @@ check(
     'ai_content,auth,booking,payment,user_provider' && certRow.report.totals.deleted > 50,
   certRow.report.totals,
 );
+const keptByLaw = certRow.report.services.user_provider.retention ?? {};
+check(
+  'certificate: records the clinical retention (clock, years from CLINICAL_RECORD_RETENTION_YEARS, rows kept) and no text',
+  keptByLaw.clinician_note?.clock === 'clinical' &&
+    keptByLaw.clinician_note?.years === 10 &&
+    keptByLaw.clinician_note?.rows === clinicalBefore.notes.length &&
+    keptByLaw.care_outcome_review?.rows === clinicalBefore.reviews.length &&
+    certRow.report.services.user_provider.tables.clinician_note?.action === 'retained',
+  keptByLaw,
+);
+check(
+  'certificate: records the financial retention of payment (7 years) with row counts',
+  certRow.report.services.payment.retention?.orders?.clock === 'financial' &&
+    certRow.report.services.payment.retention?.orders?.years === 7 &&
+    certRow.report.services.payment.retention?.orders?.rows >= 1,
+  certRow.report.services.payment.retention,
+);
 check(
   'certificate: records the registry digest and who executed it',
   /^[0-9a-f]{64}$/.test(certRow.registry_digest) && certRow.executed_by === 'system',
@@ -943,11 +975,29 @@ console.log(`  after: ${postFlat.length} tables still mention the account (${tot
 for (const [t, c] of postFlat) console.log(`    ${t}: ${c}`);
 
 // Personal TEXT must be gone everywhere: the marker (names, notes, titles, reasons) and the address.
+// Except the clinical records RETAINED BY LAW (G210): the clinicians' own text stays, so the marker
+// that the test typed into it stays. The patient link in them is proven gone below.
+const CLINICAL_KEPT = ['clinician_note', 'care_outcome_review'];
 const textLeft = await sweep([MARK, parent.email]);
+const clinicalText = { ...(textLeft.user_provider ?? {}) } as Record<string, number>;
+for (const t of CLINICAL_KEPT) delete (textLeft.user_provider as Record<string, number>)[t];
 check(
-  'no row in any of the five databases still holds the account’s address or any marker text',
+  'no row in any of the five databases still holds the account’s address or any marker text (except the retained clinical text)',
   total(textLeft) === 0,
   textLeft,
+);
+check(
+  'the retained clinical text is exactly the notes and the review, nothing else',
+  clinicalText.clinician_note === clinicalBefore.notes.length &&
+    (clinicalText.care_outcome_review ?? 0) >= 1,
+  clinicalText,
+);
+const ids = [PU, parent.credentialId, ...profileIds, parent.email];
+const idsInClinical = await sweep(ids);
+check(
+  'the retained clinical records hold NO identifier of the account (profile ids, user ids, address)',
+  CLINICAL_KEPT.every((t) => !(t in (idsInClinical.user_provider ?? {}))),
+  idsInClinical.user_provider,
 );
 
 /**
@@ -959,6 +1009,10 @@ const EXPECTED_RESIDUE: Record<string, string> = {
     'the anonymised account row (bookings, authored records and audit rows point at it)',
   'user_provider.phi_access_log':
     'HIPAA 164.312(b): who accessed which record; IP address and user agent blanked',
+  'user_provider.clinician_note':
+    'retained by law (G210): the text stays, the patient link is a random token (the marker text is in the body)',
+  'user_provider.care_outcome_review':
+    'retained by law (G210): the lead’s decision stays, the patient link is a random token',
   'user_provider.caregiver_consent_audit': 'append-only evidence of every consent change',
   'user_provider.consent_verification_audit':
     'append-only evidence of the consent trail; holds no address, token or reason',
@@ -1040,9 +1094,49 @@ const gone: Array<[string, number]> = [
   ],
 ];
 check(
-  'core: the append-only clinical tables (notes, check-ins, red flags, reviews) and the profile data are empty for the account',
+  'core: no row of the append-only clinical tables (notes, check-ins, red flags, reviews) or the profile data is reachable by the account’s ids',
   gone.every(([, n]) => n === 0),
   gone,
+);
+// G210: the retained clinical records, row by row.
+const notesAfter = (await sql`
+  SELECT id::text AS id, profile_id::text AS profile_id, author_user_id::text AS author, body, created_at, anonymised_at
+    FROM clinician_note WHERE id = ANY(${clinicalBefore.notes.map((n) => n.id as string)}::uuid[]) ORDER BY created_at, id`) as Json[];
+check(
+  'G210: every clinician note of the patient is still there, text and author byte for byte',
+  notesAfter.length === clinicalBefore.notes.length &&
+    notesAfter.every(
+      (n, i) =>
+        n.body === clinicalBefore.notes[i]?.body && n.author === clinicalBefore.notes[i]?.author,
+    ),
+  notesAfter.length,
+);
+check(
+  '  the patient link is gone: a new token that is none of the account’s ids, marked anonymised',
+  notesAfter.every(
+    (n) => !profileIds.includes(n.profile_id) && n.profile_id !== PU && n.anonymised_at !== null,
+  ),
+);
+check(
+  '  one token per patient profile: the two notes stay grouped (one profile), the token is not derivable (not a hash of the id)',
+  new Set(notesAfter.map((n) => n.profile_id)).size === 1 &&
+    notesAfter[0]?.profile_id !== sha(profileIds[0] as string).slice(0, 32),
+);
+const reviewsAfter = (await sql`
+  SELECT id::text AS id, profile_id::text AS profile_id, note, decision, review_point, anonymised_at
+    FROM care_outcome_review WHERE id = ANY(${clinicalBefore.reviews.map((n) => n.id as string)}::uuid[]) ORDER BY created_at, id`) as Json[];
+check(
+  'G210: the outcome review is kept (decision, note, review point), patient link replaced',
+  reviewsAfter.length === clinicalBefore.reviews.length &&
+    reviewsAfter.every(
+      (v, i) =>
+        v.note === clinicalBefore.reviews[i]?.note &&
+        v.decision === clinicalBefore.reviews[i]?.decision &&
+        JSON.stringify(v.review_point) ===
+          JSON.stringify(clinicalBefore.reviews[i]?.review_point) &&
+        !profileIds.includes(v.profile_id) &&
+        v.anonymised_at !== null,
+    ),
 );
 const userAfter = (await sql`SELECT * FROM users WHERE id = ${PU}::uuid`)[0] as Json;
 check(
@@ -1195,12 +1289,73 @@ check(
   ),
 );
 check(
+  'function: a pseudonym may only replace the key column itself (not the text)',
+  await refused(
+    () =>
+      sql`SELECT gdpr_privileged_apply('update', 'clinician_note', 'profile_id', ARRAY[${profileIds[0] as string}], '{"body":"pseudonym"}'::jsonb)`,
+  ),
+);
+check(
+  'function: the note text cannot be blanked through the function (not in the allow-list)',
+  await refused(
+    () =>
+      sql`SELECT gdpr_privileged_apply('update', 'clinician_note', 'profile_id', ARRAY[${profileIds[0] as string}], '{"body":"erased_text"}'::jsonb)`,
+  ),
+);
+check(
   'function: an operation that is not delete or update is refused',
   await refused(
     () =>
       sql`SELECT gdpr_privileged_apply('truncate', 'clinician_note', 'profile_id', ARRAY['x'], NULL::jsonb)`,
   ),
 );
+
+// ── 6e. retention: the retained clinical records are deleted when the period ends ──────────────
+section('6e. clinical retention: kept for CLINICAL_RECORD_RETENTION_YEARS, then deleted');
+const keptIds = [...clinicalBefore.notes, ...clinicalBefore.reviews].map((x) => x.id as string);
+const stillThere = async () =>
+  ((await sql`SELECT count(*)::int AS n FROM clinician_note WHERE id = ANY(${keptIds}::uuid[])`)[0]
+    ?.n as number) +
+  ((
+    await sql`SELECT count(*)::int AS n FROM care_outcome_review WHERE id = ANY(${keptIds}::uuid[])`
+  )[0]?.n as number);
+r = await hmac('POST', '/internal/gdpr/retention-purge', {});
+check(
+  'a purge today deletes none of them (they are days old, the period is 10 years)',
+  r.status === 200 && r.body.data.retention_years === 10 && (await stillThere()) === keptIds.length,
+  r.body,
+);
+const controlNotes = (
+  await sql`SELECT count(*)::int AS n FROM clinician_note WHERE anonymised_at IS NULL`
+)[0]?.n as number;
+r = await hmac('POST', '/internal/gdpr/retention-purge', {
+  asOf: new Date(Date.now() + 9 * 365 * DAY).toISOString(),
+});
+check(
+  'a purge 9 years on still deletes none of them',
+  r.status === 200 && (await stillThere()) === keptIds.length,
+  r.body,
+);
+r = await hmac('POST', '/internal/gdpr/retention-purge', {
+  asOf: new Date(Date.now() + 11 * 365 * DAY).toISOString(),
+});
+check(
+  'a purge 11 years on deletes them (through the privileged function)',
+  r.status === 200 && r.body.data.deleted >= keptIds.length && (await stillThere()) === 0,
+  r.body,
+);
+check(
+  '  and only records of ERASED patients: every other patient’s notes are untouched',
+  ((await sql`SELECT count(*)::int AS n FROM clinician_note WHERE anonymised_at IS NULL`)[0]
+    ?.n as number) === controlNotes && controlNotes >= 2,
+  controlNotes,
+);
+r = await hmac('POST', '/internal/gdpr/retention-purge', {
+  asOf: new Date(Date.now() + 11 * 365 * DAY).toISOString(),
+});
+check('a second purge deletes nothing', r.status === 200 && r.body.data.deleted === 0, r.body);
+r = await hmac('POST', '/internal/gdpr/retention-purge', { asOf: 'tomorrow' });
+check('purge with a bad asOf -> 400', r.status === 400, r.body);
 
 // ── 7. a clinician is erased by an admin ───────────────────────────────────────────────────────
 section(

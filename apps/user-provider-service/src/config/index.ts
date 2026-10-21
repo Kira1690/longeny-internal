@@ -65,6 +65,20 @@ const consentSettings = z
   .parse(Bun.env);
 
 /**
+ * GDPR clinical-record retention (V-W14-1, G210).
+ *
+ *  - CLINICAL_RECORD_RETENTION_YEARS: how long clinician notes and outcome reviews are kept after a
+ *    patient's erasure (patient link replaced by a random token; text kept). Counted from the day the
+ *    note was written; the daily erasure scan deletes older ones. Default 10: a placeholder until
+ *    Vijay sets the period for the jurisdiction (G232).
+ */
+const gdprSettings = z
+  .object({
+    CLINICAL_RECORD_RETENTION_YEARS: z.coerce.number().int().min(1).max(50).default(10),
+  })
+  .parse(Bun.env);
+
+/**
  * Account-holder notifications (V-W13-8, docs/34-parent-notifications.md).
  *
  *  - APP_LINK_BASE_URL: the address the "open Longeny" line of those emails points at. One generic
@@ -85,6 +99,7 @@ export const config = {
   ...parsed,
   ...checkInSettings,
   ...consentSettings,
+  ...gdprSettings,
   ...parentNotificationSettings,
   BOOKING_SERVICE_URL: parsed.BOOKING_SERVICE_URL ?? 'http://localhost:3003',
 };

@@ -16,6 +16,7 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
   {
     table: 'refunds',
     class: 'retain_by_law',
+    retention: 'financial',
     keys: [],
     via: { column: 'order_id', parent: 'orders' },
     scrub: { reason: 'erased_text', rejection_reason: 'null' },
@@ -30,6 +31,7 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
   {
     table: 'payments',
     class: 'retain_by_law',
+    retention: 'financial',
     keys: [],
     via: { column: 'order_id', parent: 'orders' },
     scrub: {
@@ -45,6 +47,7 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
   {
     table: 'invoices',
     class: 'retain_by_law',
+    retention: 'financial',
     keys: [USER],
     scrub: { user_id: 'nil_uuid', pdf_url: 'null' },
     reason:
@@ -54,6 +57,7 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
   {
     table: 'order_items',
     class: 'retain_by_law',
+    retention: 'financial',
     keys: [],
     via: { column: 'order_id', parent: 'orders' },
     scrub: { description: 'erased_text' },
@@ -64,6 +68,7 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
   {
     table: 'orders',
     class: 'retain_by_law',
+    retention: 'financial',
     keys: [USER, PROFILE],
     scrub: { user_id: 'nil_uuid', profile_id: 'nil_uuid', notes: 'null', metadata: 'null' },
     reason:
@@ -73,6 +78,7 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
   {
     table: 'subscriptions',
     class: 'retain_by_law',
+    retention: 'financial',
     keys: [USER],
     scrub: {
       user_id: 'nil_uuid',
@@ -96,6 +102,7 @@ export const PAYMENT_REGISTRY: GdprTable[] = [
   {
     table: 'payouts',
     class: 'retain_by_law',
+    retention: 'financial',
     keys: [{ column: 'provider_id', kind: 'provider' }],
     reason:
       'Payouts to providers are financial records kept for the retention period; they hold a provider id, amounts and dates only.',
