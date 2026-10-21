@@ -206,16 +206,18 @@ for (const svc of ['user-provider', 'ai-content', 'auth']) {
   );
   const internal = rows.filter((r) => r.path.startsWith('/internal/'));
   check(
-    `${svc}: ${internal.length} HMAC /internal routes carry no account limiter (exempt by design)`,
-    internal.length > 0 && internal.every((r) => r.lims.length === 0),
-    internal.filter((r) => r.lims.length).map((r) => `${r.method} ${r.path} ${r.lims}`),
+    `${svc}: ${internal.length} HMAC /internal routes carry no account limiter (exempt by design; only a per-service limiter, G157, is allowed)`,
+    internal.length > 0 && internal.every((r) => r.lims.every((l) => /,service\]$/.test(l))),
+    internal
+      .filter((r) => r.lims.some((l) => !/,service\]$/.test(l)))
+      .map((r) => `${r.method} ${r.path} ${r.lims}`),
   );
   // Every limiter printed must be a registry entry at the registry's production number.
   const wrong: string[] = [];
   const seen = new Set<string>();
   for (const r of rows)
     for (const l of r.lims) {
-      const m = /^(.+)\[(\d+)\/(\d+)s,(ip|account)(,writes)?\]$/.exec(l);
+      const m = /^(.+)\[(\d+)\/(\d+)s,(ip|account|service)(,writes)?\]$/.exec(l);
       if (!m) {
         wrong.push(l);
         continue;
