@@ -692,7 +692,7 @@ export class AdminService {
       .orderBy(analytics_snapshots.period_start);
 
     const newUsers = await db.execute(
-      sql`SELECT DATE(created_at) AS date, COUNT(*)::int AS count FROM users WHERE created_at >= ${startDate} AND created_at <= ${endDate} GROUP BY DATE(created_at) ORDER BY date ASC`,
+      sql`SELECT DATE(created_at) AS date, COUNT(*)::int AS count FROM users WHERE created_at >= ${startDate.toISOString()}::timestamptz AND created_at <= ${endDate.toISOString()}::timestamptz GROUP BY DATE(created_at) ORDER BY date ASC`,
     );
 
     return { snapshots, newUsers: Array.isArray(newUsers) ? newUsers : [] };
@@ -934,7 +934,7 @@ export class AdminService {
       .orderBy(analytics_snapshots.period_start);
 
     const newProviders = await db.execute(
-      sql`SELECT DATE(created_at) AS date, COUNT(*)::int AS count FROM providers WHERE created_at >= ${startDate} AND created_at <= ${endDate} GROUP BY DATE(created_at) ORDER BY date ASC`,
+      sql`SELECT DATE(created_at) AS date, COUNT(*)::int AS count FROM providers WHERE created_at >= ${startDate.toISOString()}::timestamptz AND created_at <= ${endDate.toISOString()}::timestamptz GROUP BY DATE(created_at) ORDER BY date ASC`,
     );
 
     return { snapshots, newProviders: Array.isArray(newProviders) ? newProviders : [] };
